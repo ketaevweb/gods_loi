@@ -28,3 +28,7 @@ Audio="*res://scripts/autoload/Audio.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

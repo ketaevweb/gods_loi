@@ -1,0 +1,28 @@
+# Autoload Events — глобальная шина сигналов.
+# Правила проекта: у автозагрузок нет class_name; обращение по имени Events.
+# Никакой логики — только объявление сигналов.
+extends Node
+
+# Мир и время
+signal location_changed(location_id: String)
+signal time_changed(hour: int, minute: int, day: int)
+
+# Экономика и инвентарь
+signal gold_changed(gold: int)
+signal inventory_changed()
+
+# Квесты и диалоги
+signal quest_updated(quest_id: String)
+signal dialogue_started(npc_id: String)
+
+# Бой
+signal battle_started(enemies: Array)
+signal battle_ended(result: String)
+
+# Прогресс персонажей
+signal xp_gained(character_id: String, amount: int)
+signal level_up(character_id: String, new_level: int)
+
+# Система и настройки
+signal settings_changed()
+signal game_loaded()
