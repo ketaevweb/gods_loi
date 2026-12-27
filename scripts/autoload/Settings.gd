@@ -15,7 +15,7 @@ const DEFAULTS: Dictionary = {
 	"vol_voice": 0.8,          # громкость speech
 	"brightness": 1.0,         # яркость
 	"difficulty": 1,           # 0 Easy, 1 Normal, 2 Hard
-	"mouse_sens": 0.25,        # чувствительность мыши
+	"mouse_sens": 0.02,        # чувствительность мыши
 }
 
 const SETTINGS_PATH: String = "user://settings.json"

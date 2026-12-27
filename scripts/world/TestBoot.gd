@@ -10,7 +10,7 @@ var _player: CharacterBody3D
 var _camera: Camera3D
 var _yaw: float = 0.0    # вращение вокруг вертикали (мышь по X)
 var _pitch: float = 0.0  # наклон камеры (мышь по Y)
-var _speed: float = 5.0
+var _speed: float = 0.1
 var _paused: bool = false  # своё состояние паузы, НЕ get_tree().paused
 var _hud_label: Label
 var _pause_overlay: Control
