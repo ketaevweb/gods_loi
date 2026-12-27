@@ -130,6 +130,9 @@ func _register_input_map() -> void:
 	_define_action("run", [_key(KEY_SHIFT)])
 	# Отладка уровней (только для разработки).
 	_define_action("debug_levelup", [_key(KEY_F9)])
+	# Отладка сейв/лоад слота 1 (только для разработки; UI слотов — P3).
+	_define_action("debug_save", [_key(KEY_F10)])
+	_define_action("debug_load", [_key(KEY_F11)])
 
 
 ## Перезарагистрация действия с нуля: erase -> add -> add_event.

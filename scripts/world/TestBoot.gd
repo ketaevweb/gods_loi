@@ -1,19 +1,21 @@
-# Тестовый мир этапа P1: окружение, пол, игрок от первого лица, HUD, пауза.
-# Собирается целиком кодом; ссылок на несуществующие классы нет —
-# персонаж берётся из Game.get_active_character() (Dictionary).
+# Тестовый мир (этап P1, расширен в P2): окружение, пол, игрок от первого лица,
+# HUD, пауза + PartyHUD и StatsWindow, F9-debug уровней.
+# Собирается целиком кодом; персонажи — Character из Game.get_active_character().
 extends Node3D
 
 const GRAVITY: float = 9.8
 const PITCH_LIMIT: float = 1.4  # ~80° вверх/вниз, чтобы камера не переворачивалась
+const FALLBACK_SPEED: float = 5.0  # если партия пуста (не должно случаться в мире)
 
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _yaw: float = 0.0    # вращение вокруг вертикали (мышь по X)
 var _pitch: float = 0.0  # наклон камеры (мышь по Y)
-var _speed: float = 0.1
+var _speed: float = FALLBACK_SPEED
 var _paused: bool = false  # своё состояние паузы, НЕ get_tree().paused
 var _hud_label: Label
 var _pause_overlay: Control
+var _stats_window: Node = null  # CanvasLayer (скрипт StatsWindow.gd), доступ по сигналам
 
 
 func _ready() -> void:
@@ -23,10 +25,13 @@ func _ready() -> void:
 	_build_player()
 	_build_hud()
 	_build_pause_overlay()
+	_build_party_hud()
+	_build_stats_window()
+	_update_speed_from_active()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	# walk_speed активного героя из Game (значение по умолчанию на случай пустой партии).
-	var character := Game.get_active_character()
-	_speed = float(character.get("walk_speed", 5.0))
+	# Скорость активного героя (Character.walk_speed) + реакция на смену героя и уровни.
+	Events.active_character_changed.connect(_on_active_changed)
+	Events.level_up.connect(_on_level_up)
 	print("[TestBoot] ready, location=", Game.current_location, " party=", Game.party.size())
 
 
@@ -40,6 +45,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause"):
 		_set_paused(not _paused)
+		return
+	# F9 — отладочный +1 уровень активному герою (калибровка мануала стр. 9).
+	if event.is_action_pressed("debug_levelup"):
+		Game.debug_levelup()
+		return
+	# F10/F11 — отладочные сейв/лоад слота 1 (UI слотов сознательно в P3).
+	if event.is_action_pressed("debug_save"):
+		var saved := SaveSystem.save_slot(1)
+		print("[TestBoot] debug_save slot 1 -> %s" % saved)
+		return
+	if event.is_action_pressed("debug_load"):
+		var loaded := SaveSystem.load_slot(1)
+		print("[TestBoot] debug_load slot 1 -> %s" % loaded)
 
 
 func _physics_process(delta: float) -> void:
@@ -173,23 +191,54 @@ func _build_pause_overlay() -> void:
 	add_child(_pause_overlay)
 
 
+## HUD партии внизу слева + золото внизу справа (мануал стр. 8).
+## Решение: отдельный CanvasLayer-ребёнок TestBoot, layer=2 (HUD=1, StatsWindow=3).
+func _build_party_hud() -> void:
+	var party_hud := (load("res://scripts/ui/PartyHUD.gd") as GDScript).new()
+	add_child(party_hud)
+
+
+## Окно статистики (Alt+I). Слой 3; закрытие через сигнал closed — TestBoot
+## возвращает курсор в захват, только если мир не на паузе.
+func _build_stats_window() -> void:
+	_stats_window = (load("res://scripts/ui/StatsWindow.gd") as GDScript).new()
+	add_child(_stats_window)
+	_stats_window.connect("closed", _on_stats_closed)
+
+
 # ---------- HUD ----------
 
 func _update_hud() -> void:
 	if _hud_label == null:
 		return
-	var character := Game.get_active_character()
-	var character_name := String(character.get("name", "-"))
+	var ch := Game.get_active_character()
+	var character_name := "—" if ch == null else ch.data.display_name
 	var day_night := "ночь" if Game.is_night() else "день"
-	# Время в левом верхнем углу (мануал, p.8).
-	_hud_label.text = "WASD/стрелки — движение, мышь — обзор, Shift — бег, Esc — пауза\n%s | %02d:%02d, день %d (%s) | Золото: %d" % [
+	# Время в левом верхнем углу (мануал, p.8). Золото теперь только в PartyHUD.
+	_hud_label.text = "WASD/стрелки — движение, мышь — обзор, Shift — бег, Esc — пауза, Alt+I — статы, F9 — уровень, F10/F11 — сейв/лоад\n%s | %02d:%02d, день %d (%s)" % [
 		character_name,
 		Game.get_hour(),
 		Game.get_minute(),
 		Game.day,
 		day_night,
-		Game.gold,
 	]
+
+
+# ---------- Скорость и события партии ----------
+
+func _update_speed_from_active() -> void:
+	var ch := Game.get_active_character()
+	# Character.walk_speed (м/с), пересчитан в recalc_stats() по dex и снаряжению.
+	_speed = FALLBACK_SPEED if ch == null else ch.walk_speed
+
+
+func _on_active_changed(_index: int) -> void:
+	_update_speed_from_active()
+
+
+func _on_level_up(_character_id: String, _new_level: int) -> void:
+	# Уровень мог изменить dex -> walk_speed; перечитываем.
+	_update_speed_from_active()
 
 
 # ---------- Пауза ----------
@@ -200,3 +249,9 @@ func _set_paused(paused: bool) -> void:
 		_pause_overlay.visible = paused
 	# Пауза освобождает курсор, снятие — захватывает обратно.
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+
+
+## Окно статов закрыто: захватываем курсор, если мир не на паузе.
+func _on_stats_closed() -> void:
+	if not _paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

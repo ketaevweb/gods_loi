@@ -1,0 +1,343 @@
+# Окно статистики персонажа (CanvasLayer,Alt+I — мануал стр. 9 Statistics ALT+I).
+# Вёрстка по скриншоту: заголовок, xp-бар, Health/Mana, Melee/Magic/Critical,
+# Food/Water, Walk Speed, Statuses, Jobs, справа статы и Defences (нули — «—»),
+# внизу кнопки Journal / Equipment / Preview (print-заглушки до P3+).
+# Слой выше HUD (layer 3): см. PROJECT_MAP. Данные — Game.get_active_character().
+extends CanvasLayer
+
+signal closed
+
+const DEFENCE_ORDER: Array[String] = ["pierce", "crush", "fire", "poison", "ice", "death", "holy"]
+const DEFENCE_LABELS: Dictionary = {
+	"pierce": "Pierce",
+	"crush": "Crush",
+	"fire": "Fire",
+	"poison": "Poison",
+	"ice": "Ice",
+	"death": "Death",
+	"holy": "Holy",
+}
+
+# Отображаемое имя -> свойство Character (int_stat, т.к. "int" — тип GDScript).
+const STAT_FIELDS: Dictionary = {
+	"Str": "str",
+	"Dex": "dex",
+	"Int": "int_stat",
+	"Vit": "vit",
+	"Luck": "luck",
+}
+
+var _root: Control
+var _title: Label
+var _xp_bar: ProgressBar
+var _xp_value: Label
+var _hp_bar: ProgressBar
+var _hp_value: Label
+var _mp_bar: ProgressBar
+var _mp_value: Label
+var _melee_value: Label
+var _magic_value: Label
+var _crit_value: Label
+var _food_bar: ProgressBar
+var _food_value: Label
+var _water_bar: ProgressBar
+var _water_value: Label
+var _walk_value: Label
+var _status_value: Label
+var _job_mage_label: Label
+var _job_fighter_label: Label
+var _stat_values: Dictionary = {}  # stat -> Label
+var _defence_values: Dictionary = {}  # def_type -> Label
+
+
+func _ready() -> void:
+	layer = 3
+	_build_ui()
+	_refresh()
+	Events.xp_gained.connect(_on_progress_changed)
+	Events.level_up.connect(_on_progress_changed)
+	Events.inventory_changed.connect(_refresh)
+	Events.active_character_changed.connect(_on_active_changed)
+	Events.game_loaded.connect(_refresh)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Alt+I (действие stats) — открыть/закрыть; Esc закрывает ТОЛЬКО открытое
+	# окно (перехват только пока окно открыто — иначе Esc работает как пауза мира).
+	if event.is_action_pressed("stats"):
+		_toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if _root.visible and event.is_action_pressed("pause"):
+		_toggle()
+		get_viewport().set_input_as_handled()
+
+
+func _toggle() -> void:
+	_root.visible = not _root.visible
+	if _root.visible:
+		_refresh()
+		# Окно с кнопками — курсор должен быть виден.
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		# Возврат курсора решает владелец мира (TestBoot): он знает про паузу.
+		closed.emit()
+
+
+# ---------- Построение UI ----------
+
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.visible = false
+	add_child(_root)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	panel.add_child(margin)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	margin.add_child(column)
+
+	_title = Assets.make_label("", 26)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
+	column.add_child(_title)
+
+	# XP-бар: процент xp / xp_to_next (на скриншоте стр. 9 бар показывает 53.0%).
+	var xp_row := HBoxContainer.new()
+	xp_row.add_theme_constant_override("separation", 8)
+	column.add_child(xp_row)
+	var xp_caption := Assets.make_label("XP", 15)
+	xp_caption.custom_minimum_size = Vector2(90.0, 0.0)
+	xp_row.add_child(xp_caption)
+	_xp_bar = _make_bar(Color(0.45, 0.65, 0.3))
+	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_row.add_child(_xp_bar)
+	_xp_value = Assets.make_label("0%", 15)
+	xp_row.add_child(_xp_value)
+
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 24)
+	column.add_child(split)
+
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(left)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(right)
+
+	# --- Левая колонка: жизнь/мана/мощь/еда/вода/скорость/статусы/профессии ---
+	var health_row := _make_row(left, "Health", _make_bar(Color(0.75, 0.2, 0.2)))
+	_hp_bar = health_row["bar"]
+	_hp_value = health_row["value"]
+	var mana_row := _make_row(left, "Mana", _make_bar(Color(0.25, 0.45, 0.8)))
+	_mp_bar = mana_row["bar"]
+	_mp_value = mana_row["value"]
+
+	_melee_value = _make_value_row(left, "Melee Power")
+	_magic_value = _make_value_row(left, "Magic Power")
+	_crit_value = _make_value_row(left, "Critical")
+
+	var food_row := _make_row(left, "Food", _make_bar(Color(0.3, 0.7, 0.3)))
+	_food_bar = food_row["bar"]
+	_food_value = food_row["value"]
+	var water_row := _make_row(left, "Water", _make_bar(Color(0.25, 0.5, 0.8)))
+	_water_bar = water_row["bar"]
+	_water_value = water_row["value"]
+
+	_walk_value = _make_value_row(left, "Walk Speed")
+
+	_status_value = _make_value_row(left, "Status")
+
+	_add_header(left, "Jobs")
+	_job_mage_label = Assets.make_label("", 14)
+	left.add_child(_job_mage_label)
+	_job_fighter_label = Assets.make_label("", 14)
+	left.add_child(_job_fighter_label)
+
+	# --- Правая колонка: статы и защиты ---
+	_add_header(right, "Attributes")
+	for stat_caption in STAT_FIELDS:
+		_stat_values[String(stat_caption)] = _make_value_row(right, String(stat_caption))
+	_add_header(right, "Defences")
+	for def_type in DEFENCE_ORDER:
+		_defence_values[def_type] = _make_value_row(right, String(DEFENCE_LABELS[def_type]))
+
+	# --- Нижние кнопки-заглушки ---
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(buttons)
+	buttons.add_child(_make_stub_button("Journal", _on_journal_pressed))
+	buttons.add_child(_make_stub_button("Equipment", _on_equipment_pressed))
+	buttons.add_child(_make_stub_button("Preview", _on_preview_pressed))
+
+
+func _panel_style() -> StyleBoxFlat:
+	# Тёмная панель с «орнаментальной» золотой рамкой-плейсхолдером.
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.08, 0.09, 0.96)
+	style.border_color = Color(0.62, 0.55, 0.35)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 6.0
+	style.content_margin_bottom = 6.0
+	return style
+
+
+func _make_bar(fill_color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.value = 0.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(180.0, 16.0)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	bg.border_color = Color(0.35, 0.35, 0.35)
+	bg.set_border_width_all(1)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
+
+
+## Строка «подпись + бар + значение»; возвращает bar и value для обновления.
+func _make_row(parent: Control, caption_text: String, bar: ProgressBar) -> Dictionary:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var caption := Assets.make_label(caption_text, 15)
+	caption.custom_minimum_size = Vector2(100.0, 0.0)
+	row.add_child(caption)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(bar)
+	var value := Assets.make_label("-", 15)
+	row.add_child(value)
+	return {"bar": bar, "value": value}
+
+
+## Строка «подпись + значение» без бара.
+func _make_value_row(parent: Control, caption_text: String) -> Label:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var caption := Assets.make_label(caption_text, 15)
+	caption.custom_minimum_size = Vector2(100.0, 0.0)
+	row.add_child(caption)
+	var value := Assets.make_label("-", 15)
+	row.add_child(value)
+	return value
+
+
+func _add_header(parent: Control, text: String) -> void:
+	var header := Assets.make_label(text, 16)
+	header.add_theme_color_override("font_color", Color(0.85, 0.8, 0.65))
+	parent.add_child(header)
+
+
+func _make_stub_button(text: String, handler: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(120.0, 34.0)
+	button.pressed.connect(handler)
+	return button
+
+
+# ---------- Обновление данных ----------
+
+func _refresh() -> void:
+	var ch := Game.get_active_character()
+	if ch == null:
+		_title.text = "Нет активного персонажа"
+		return
+	_title.text = "%s: lvl %d" % [ch.data.display_name, ch.hero_level]
+
+	# XP-бар (xp / xp_to_next).
+	var to_next := ch.xp_to_next()
+	var xp_ratio := 1.0 if to_next <= 0 else clampf(float(ch.xp) / float(to_next), 0.0, 1.0)
+	_xp_bar.value = xp_ratio
+	_xp_value.text = "%.1f%%" % (xp_ratio * 100.0)
+
+	# Health / Mana (стр. 9: 180/180, 21/72).
+	_hp_bar.value = 1.0 if ch.max_hp <= 0 else clampf(float(ch.hp) / float(ch.max_hp), 0.0, 1.0)
+	_hp_value.text = "%d/%d" % [ch.hp, ch.max_hp]
+	_mp_bar.value = 1.0 if ch.max_mp <= 0 else clampf(float(ch.mp) / float(ch.max_mp), 0.0, 1.0)
+	_mp_value.text = "%d/%d" % [ch.mp, ch.max_mp]
+
+	_melee_value.text = "%d" % ch.get_melee_power()
+	_magic_value.text = "%d" % ch.get_magic_power()
+	_crit_value.text = "%d%% for x%.2f" % [roundi(ch.get_crit_chance() * 100.0), ch.get_crit_multiplier()]
+
+	_food_bar.value = clampf(ch.food / Character.FOOD_MAX, 0.0, 1.0)
+	_food_value.text = "%d%%" % roundi(ch.food)
+	_water_bar.value = clampf(ch.water / Character.WATER_MAX, 0.0, 1.0)
+	_water_value.text = "%d%%" % roundi(ch.water)
+
+	# units = round(walk_speed * 10) — соответствие «Walk Speed: 68» мануала.
+	_walk_value.text = "%d" % ch.get_walk_speed_units()
+
+	# Statuses: на P2 пусто — точка расширения.
+	if ch.statuses.is_empty():
+		_status_value.text = "—"
+	else:
+		var names: Array[String] = []
+		for entry in ch.statuses:
+			names.append(String(entry.get("name", "?")))
+		_status_value.text = ", ".join(names)
+
+	_job_mage_label.text = "Mage job at level %s" % String(ch.job_mage.get("rank", "?"))
+	_job_fighter_label.text = "Fighter job at level %s" % String(ch.job_fighter.get("rank", "?"))
+
+	for stat_caption in _stat_values:
+		(_stat_values[stat_caption] as Label).text = "%d" % ch.get(String(STAT_FIELDS[stat_caption]))
+	for def_type in _defence_values:
+		var value := ch.get_defence(String(def_type))
+		(_defence_values[def_type] as Label).text = "—" if value <= 0 else "%d" % value
+
+
+# ---------- События ----------
+
+func _on_progress_changed(_id: String, _amount_or_level: int) -> void:
+	_refresh()
+
+
+func _on_active_changed(_index: int) -> void:
+	_refresh()
+
+
+# Кнопки-заглушки (мануал стр. 9-11): Journal (ALT+J) — P3, Equipment/Preview — P4+.
+func _on_journal_pressed() -> void:
+	print("StatsWindow: Journal — окно журнала появится на этапе P3")
+
+
+func _on_equipment_pressed() -> void:
+	print("StatsWindow: Equipment — окно снаряжения появится на этапе инвентаря")
+
+
+func _on_preview_pressed() -> void:
+	print("StatsWindow: Preview — предпросмотр модели появится позже")

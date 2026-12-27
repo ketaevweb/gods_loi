@@ -23,6 +23,9 @@ signal battle_ended(result: String)
 signal xp_gained(character_id: String, amount: int)
 signal level_up(character_id: String, new_level: int)
 
+# Смена активного персонажа партии (клик по портрету, смены в бою)
+signal active_character_changed(index: int)
+
 # Система и настройки
 signal settings_changed()
 signal game_loaded()
