@@ -354,6 +354,7 @@ func _on_inventory_drop(item_id: String, count: int) -> void:
 				var pos := _player.global_position + forward * 1.0
 				pos.y = 0.0
 				_spawn_ground_item(pos, item_id, count)
+				BlackBox.log("ground.drop", {"item": item_id, "count": count, "pos": pos})
 				print("[TestBoot] drop: %s x%d на землю перед игроком" % [item_id, count])
 
 
@@ -377,10 +378,12 @@ func _try_pickup() -> void:
 				if ch == null:
 								return
 				if ch.add_to_inventory(nearest.item_id, nearest.count):
+								BlackBox.log("ground.pickup", {"item": nearest.item_id, "count": nearest.count, "ok": true})
 								print("[TestBoot] pickup: %s x%d -> %s (Load %.1f kg)" % [
 												nearest.item_id, nearest.count, ch.data.display_name, ch.get_total_load()])
 								nearest.queue_free()
 				else:
+								BlackBox.log("ground.pickup", {"item": nearest.item_id, "ok": false})
 								push_warning("Inventory full: %s не помещается — предмет остался на земле" % nearest.item_id)
 
 

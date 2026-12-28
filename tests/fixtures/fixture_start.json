@@ -1,0 +1,234 @@
+{
+	"game": {
+		"active_index": 0,
+		"current_location": "castle",
+		"day": 1,
+		"difficulty": 1,
+		"formation": [],
+		"gold": 100,
+		"party": [
+			{
+				"dex": 14,
+				"equipment": {
+					"armor": "leather_vest",
+					"artifact1": "",
+					"artifact2": "",
+					"boots": "leather_boots",
+					"gloves": "",
+					"helmet": "",
+					"shield": "",
+					"weapon": "sword_rusty"
+				},
+				"food": 65.0,
+				"free_stat_points": 0,
+				"growth_index": 0,
+				"hero_level": 1,
+				"hp": 82,
+				"id": "vivien",
+				"int": 16,
+				"inventory": {
+					"items": [
+						{
+							"count": 2,
+							"item_id": "bread"
+						},
+						{
+							"count": 1,
+							"item_id": "waterskin_small"
+						},
+						{
+							"count": 2,
+							"item_id": "minor_mana_potion"
+						}
+					]
+				},
+				"job_fighter": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"job_mage": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"luck": 15,
+				"max_hp": 82,
+				"max_mp": 54,
+				"mp": 54,
+				"statuses": [],
+				"str": 18,
+				"vit": 20,
+				"walk_speed": 5.35,
+				"water": 88.0,
+				"xp": 0
+			},
+			{
+				"dex": 10,
+				"equipment": {
+					"armor": "leather_cuirass",
+					"artifact1": "",
+					"artifact2": "",
+					"boots": "leather_boots",
+					"gloves": "leather_gloves",
+					"helmet": "leather_cap",
+					"shield": "wooden_shield",
+					"weapon": "sword_rusty"
+				},
+				"food": 65.0,
+				"free_stat_points": 0,
+				"growth_index": 0,
+				"hero_level": 1,
+				"hp": 145,
+				"id": "ervin",
+				"int": 18,
+				"inventory": {
+					"items": [
+						{
+							"count": 3,
+							"item_id": "bread"
+						},
+						{
+							"count": 1,
+							"item_id": "waterskin_full"
+						},
+						{
+							"count": 3,
+							"item_id": "minor_heal_potion"
+						}
+					]
+				},
+				"job_fighter": {
+					"level": 2,
+					"rank": "Adept",
+					"xp": 100
+				},
+				"job_mage": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"luck": 21,
+				"max_hp": 145,
+				"max_mp": 59,
+				"mp": 59,
+				"statuses": [],
+				"str": 21,
+				"vit": 41,
+				"walk_speed": 6.825,
+				"water": 88.0,
+				"xp": 0
+			},
+			{
+				"dex": 16,
+				"equipment": {
+					"armor": "mage_robe",
+					"artifact1": "",
+					"artifact2": "",
+					"boots": "leather_boots",
+					"gloves": "",
+					"helmet": "",
+					"shield": "",
+					"weapon": "bow_short"
+				},
+				"food": 65.0,
+				"free_stat_points": 0,
+				"growth_index": 0,
+				"hero_level": 1,
+				"hp": 64,
+				"id": "lyra",
+				"int": 22,
+				"inventory": {
+					"items": [
+						{
+							"count": 1,
+							"item_id": "bread"
+						},
+						{
+							"count": 1,
+							"item_id": "waterskin_small"
+						}
+					]
+				},
+				"job_fighter": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"job_mage": {
+					"level": 2,
+					"rank": "Adept",
+					"xp": 100
+				},
+				"luck": 18,
+				"max_hp": 64,
+				"max_mp": 69,
+				"mp": 69,
+				"statuses": [],
+				"str": 12,
+				"vit": 14,
+				"walk_speed": 5.94,
+				"water": 88.0,
+				"xp": 0
+			},
+			{
+				"dex": 18,
+				"equipment": {
+					"armor": "leather_vest",
+					"artifact1": "",
+					"artifact2": "",
+					"boots": "leather_boots",
+					"gloves": "leather_gloves",
+					"helmet": "",
+					"shield": "",
+					"weapon": "bow_short"
+				},
+				"food": 65.0,
+				"free_stat_points": 0,
+				"growth_index": 0,
+				"hero_level": 1,
+				"hp": 70,
+				"id": "kael",
+				"int": 12,
+				"inventory": {
+					"items": [
+						{
+							"count": 2,
+							"item_id": "dried_meat"
+						},
+						{
+							"count": 1,
+							"item_id": "waterskin_small"
+						}
+					]
+				},
+				"job_fighter": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"job_mage": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
+				"luck": 20,
+				"max_hp": 70,
+				"max_mp": 44,
+				"mp": 44,
+				"statuses": [],
+				"str": 14,
+				"vit": 16,
+				"walk_speed": 6.54,
+				"water": 88.0,
+				"xp": 0
+			}
+		],
+		"rng_state": "-7751912382566491497",
+		"seed_applied": 12345,
+		"time_minutes": 360,
+		"world_flags": {}
+	},
+	"timestamp": "2026-12-28T18:07:08",
+	"version": 1
+}

@@ -5,16 +5,17 @@
 
 | Путь | Назначение | Этап |
 |---|---|---|
-| `project.godot` | Конфиг: 1280×720 canvas_items, Forward+ (features-тег), autoload-порядок Events→DB→Settings→Game→**ModalStack**→SaveSystem→Audio, без [input] | P1 (нормализован редактором 4.7.2), +P3 |
+| `project.godot` | Конфиг: 1280×720 canvas_items, Forward+ (features-тег), autoload-порядок Events→DB→Settings→Game→**ModalStack→BlackBox**→SaveSystem→Audio (P4.6), без [input] | P1 (нормализован редактором 4.7.2), +P3 |
 | `icon.svg`, `icon.svg.import` | Иконка проекта (шаблонная) | P0 |
 | `scenes/Main.tscn` | Единственная сцена: Node Main + Main.gd (uid-версия редактора) | P1 |
 | `scripts/Main.gd` | Корень: меню ↔ мир; окна main_menu (Options/Load); **_spawn_world(force)** — единственная точка мира, force=true = пересоздание по загрузке слота | P1, P3-миграция |
 | `scripts/autoload/Events.gd` | Шина сигналов: location/time/gold/inventory/quest/battle/dialogue/xp/level_up/active_character_changed/settings/game_loaded | P1, +P2 |
 | `scripts/autoload/DB.gd` | Загрузчик `res://data/*.json` → tables; get_table + get_*; **+P4: get_item_data(id) → ItemData с кэшем**; не падает без данных | P1, +P4 |
 | `scripts/autoload/Settings.gd` | DEFAULTS (мануал p.6, mouse_sens 0.02 — правка приёмки P1), Input Map кодом (22 действия: 15 Alt/интерфейс + pause/run + F9/F10/F11), user://settings.json, set_value → Events.settings_changed | P1, +P2 |
-| `scripts/autoload/Game.gd` | Состояние: золото/время/день/локация; party: Array[Character] из DB; debug_levelup (F9), set_stats_for_test; serialize/deserialize | P1, P2-миграция |
-| `scripts/autoload/ModalStack.gd` | **Менеджер модальных окон**: push/pop/top/is_any_open, modal_changed, автоочистка tree_exited; pop() = queue_free верхнего; иерархия перехвата Esc; **P4.5: фиксы INFERENCE_ON_VARIANT (поймано реальным движком)** | P3, +P4.5 |
-| `scripts/autoload/SaveSystem.gd` | user://saves, слоты 0–5, save/load/autosave/list_saves/**delete_slot**, защита от битого JSON | P1, +P3 |
+| `scripts/autoload/Game.gd` | Состояние: золото/время/день/локация; party: Array[Character] из DB; debug_levelup (F9), set_stats_for_test; serialize/deserialize; **P4.6: rng (единственный источник случайности), new_game(seed) + CLI --seed=N, rng_state/seed_applied в сейве** | P1, P2-миграция, +P4.6 |
+| `scripts/autoload/ModalStack.gd` | **Менеджер модальных окон**: push/pop/top/is_any_open, modal_changed, автоочистка tree_exited; pop() = queue_free верхнего; иерархия перехвата Esc; **P4.5: фиксы INFERENCE_ON_VARIANT (поймано реальным движком)**; **P4.6: modal.push/pop в BlackBox** | P3, +P4.5 |
+| `scripts/autoload/BlackBox.gd` | **P4.6: чёрный ящик** — журнал действий `user://blackbox.log` (кольцо 500 строк и в памяти, и в файле; append сразу — выживает краш; flush на save/load; ротация .1 при >1 МБ); dump_tail для баг-репортов; 17 точек интеграции (Game/Character/SaveSystem/ModalStack/EscMenu/TestBoot) | P4.6 |
+| `scripts/autoload/SaveSystem.gd` | user://saves, слоты 0–5, save/load/autosave/list_saves/**delete_slot**, защита от битого JSON; **P4.6: лог save/load/delete в BlackBox + flush** | P1, +P3 |
 | `scripts/autoload/Audio.gd` | Шины Music/SFX/Voice + плееры, play_music/sfx/voice (тихий игнор отсутствующих), apply_volumes по settings_changed | P1 |
 | `scripts/core/CharacterData.gd` | class_name CharacterData (Resource): шаблон героя — статы, growth_cycle, job_defs, экипировка, **starting_inventory (P4)**, портрет; from_dict/to_dict | P2, +P4 |
 | `scripts/core/StatsFormula.gd` | class_name StatsFormula: калиброванные формулы (см. docs/BALANCE.md) с примерами Ervin lvl 14 | P2 |
@@ -43,10 +44,13 @@
 | `docs/ACCEPTANCE.md` | Чеклист ручной приёмки (P1 + P2 + P3 + P4) | P1–P4 |
 | `docs/CHANGELOG.md` | История этапов (строка на этап) | P1–P4 |
 | `docs/BALANCE.md` | **Таблица калибровки формул** (Ervin lvl 14) + **вес/лимит Str, расчёт 39.9 kg (P4)**; основа боя P6 и баланса P9 | P3, +P4 |
-| `docs/TESTING.md` | **P4.5: как запустить тесты на реальном Godot, архитектура TestRunner/Assert, ограничения headless, добавление новых тестов** | P4.5 |
+| `docs/TESTING.md` | **P4.5: как запустить тесты на реальном Godot, архитектура TestRunner/Assert, ограничения headless; P4.6: Determinism (правило randf-запрета, CLI --seed), Screenshots (Xvfb+GL), BlackBox (чтение при баге), Fixtures** | P4.5, +P4.6 |
+| `docs/ANTI_PATTERNS.md` | **P4.6: 10 классических багов RPG «плохо/хорошо» из практики P1–P4.6** — чек-лист приёмки P5+ | P4.6 |
 | `tests/TestRunner.gd` + `tests/TestRunner.tscn` | **P4.5: раннер тестов на реальном движке** — запуск `godot --headless res://tests/TestRunner.tscn` (сцена — решение этапа: в `--script`-режиме нет автозагрузок); скан-компиляция всех .gd с `can_instantiate()`, изоляция Game.new_game(), SUMMARY + exit code | P4.5 |
 | `tests/Assert.gd` | **P4.5: статические ассерты** (begin_case/end_case, провал не прерывает — push_error + счётчик) | P4.5 |
-| `tests/test_*.gd` (9 модулей) | **P4.5: 39 кейсов** — modal_stack, stats_formula (Ervin ±1%), items_data, inventory (лимиты 35/65/95 kg), equipment (двуручное/soul-bound/артефакты/+5 melee), save_load (+миграция), time, settings, esc_hierarchy (реальные окна + pickup/drop + RMB-clamp + SubViewport API + rebuild + probe dispatch) | P4.5 |
+| `tests/test_*.gd` (12 модулей) | **P4.5: 39 кейсов + P4.6: 17 кейсов = 56** — +determinism (seed/CLI/save-load rng), +blackbox (7), +fixtures (6) | P4.5, +P4.6 |
+| `tests/fixtures/*.json` | **P4.6: golden saves** (5 шт., формат save_slot): start / ervin_14 / mid_inventory / p4_complete / old_p1_save; перегенерация `FixtureTool.generate_all()` детерминирована (seed 12345) | P4.6 |
+| `tests/ScreenshotRunner.gd` + `.tscn` | **P4.6: визуальные скриншоты этапа** — 8 сценариев + SubViewport; реальный рендер Xvfb+gl_compatibility (llvmpipe), headless → null-кадры; PNG в user://screenshots/ (не в git) | P4.6 |
 | `vendor/` (вне репо) | **P4.5: Godot 4.7.2-stable binary** — живёт в песочнице ВНЕ проекта (не res://, не git, не архив); в .gitignore добавлен `vendor/` на случай релокации | P4.5 |
 | `.gitignore` | `.godot/`, `/android/`, `dist/`, **`vendor/` (P4.5)** | P1, +P4.5 |
 | `.gitattributes`, `.editorconfig` | Шаблонные настройки репозитория/редактора | P0 |

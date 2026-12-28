@@ -30,6 +30,7 @@ func push(node: Node) -> void:
                 push_warning("ModalStack.push: узел уже в стеке — %s" % node.name)
                 return
         _stack.append(node)
+        BlackBox.log("modal.push", {"name": String(node.name)})
         # Автоочистка: окно может исчезнуть мимо pop() (queue_free владельцем мира
         # при пересоздании, свободе сцены) — стек не «залипает».
         node.tree_exited.connect(_on_node_exited.bind(node))
@@ -44,6 +45,7 @@ func pop() -> void:
                 return
         var top: Node = _stack.pop_back()
         if is_instance_valid(top):
+                BlackBox.log("modal.pop", {"name": String(top.name)})
                 top.queue_free()
         modal_changed.emit(not _stack.is_empty())
 

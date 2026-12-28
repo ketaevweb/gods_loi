@@ -1,6 +1,34 @@
 # STATUS — Gods LoI SE Remake
 
-Этап: **P4.5 (тестовая инфраструктура на реальном Godot 4.7.2)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+Этап: **P4.6 (детерминизм, скриншоты, BlackBox, golden saves)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+
+## Что сделано (P4.6)
+
+- **Блок 1 — Детерминизм**: `Game.rng` (единственный источник случайности в геймплее), `new_game(seed: int = -1)` — seed >= 0 детерминирован, seed < 0 — CLI `--seed=N` (после `--`, `OS.get_cmdline_user_args()`), иначе randomize; `_seed_applied` пишется в сейв. **rng_state сериализуется СТРОКОЙ** (`str(rng.state)` — uint64 в JSON-number теряет точность > 2^53), deserialize восстанавливает состояние; старый сейв без rng_state — warning + randomize (не падает). Правило «никаких randf()/randomize() вне Game.gd и tests/» закреплено зеркалом **check_rand.py** (сейчас 0 нарушений). Тесты: одинаковый seed → одинаковая последовательность, разные seed → разные, save→load → следующий randf == 4-й элемент эталона (состояние, а не пересев), CLI `--seed=777` два прогона → **first_randf = 0.154416725039 в обоих**.
+- **Блок 2 — Скриншоты**: `tests/ScreenshotRunner.tscn` + `ScreenshotRunner.gd` (отдельная сцена — не смешивает ассерты со скриншотами). **Реальный рендер работает в песочнице**: Xvfb + `--rendering-method gl_compatibility` → Mesa llvmpipe (OpenGL 4.5) даёт настоящие пиксели. **9 скриншотов** (8 сценариев + SubViewport-превью), самопроверка кадра `_report_pixels` (уникальные квантованные цвета): все 9 «осмысленные» (10–43 цвета); скопированы в `download/screenshots_p4.6/`. 03_stats — **визуальное золотое доказательство калибровки**: Ervin lvl 14 с цифрами мануала (HP 183/183, Melee 256, Crit 15%×1.50, Pierce/Crush 298, Food 65/Water 88, Apprentice/Adept) — база приёмки P6. Label3D «Iron dagger» читается на фоне мира (аргумент для Р3). SubViewport-превью НЕ чёрное: видна капсула-плейсхолдер с боксами снаряжения (аргумент для Р1).
+- **Блок 3 — BlackBox**: новый autoload (порядок …ModalStack→**BlackBox**→SaveSystem…), `user://blackbox.log`, формат `[HH:MM:SS.mmm] event k1=v1 …` (реальное время, мс из unix-времени), кольцевой буфер MAX_LINES=500 (память И файл: при переполнении файл перезаписывается из буфера), append на каждый вызов (журнал выживает краш; при бое >1000 вызовов/с — перевести на буфер, точка одна — flush(), решение задокументировано), flush() принудительно на save/load, ротация blackbox.log → blackbox.log.1 при >1 МБ на старте (один резервный файл), Vector3 → "x/y/z" без пробелов. **17 точек интеграции**: game.new_game/gold.add/time.day_change/party.set_active, save/load/delete, equip/unequip/inv.add/inv.drop/item.use, modal.push/modal.pop, escm.open/escm.close, ground.pickup/ground.drop. Никаких Events-сигналов (без циклов/нагрузки). dump_tail(n) для баг-репортов P5+.
+- **Блок 4 — Golden saves**: `tests/FixtureTool.gd` — фикстуры в РОВНО формате save_slot (решение задокументировано): `fixture_start` (new_game 12345), `fixture_ervin_14` (lvl 14, 30/10/18/45/21, Apprentice/Adept, food 65/water 88), `fixture_mid_inventory` (Load 26.0/65), `fixture_p4_complete` (все типы предметов + артефакты в обоих слотах), `fixture_old_p1_save` (id/level/hp/mp + без rng_state — тест обеих ветвей миграции). `load_fixture` == «JSON → Game.deserialize без FileAccess на user://» (консистентно с реальными сейвами); `generate_all(write_to_disk)` — детерминированная перегенерация (seed 12345, без randf()), in-memory режим для теста (не мутирует репо); тест: две генерации идентичны, коммит == генератору, Ervin-цифры ±10%, Load 26.0 в [25;28], миграция P1 без падения.
+- **docs/ANTI_PATTERNS.md** (новый): 10 классических багов RPG с «плохо/хорошо» из практики P1–P4.6 (quest softlock, item loss, миграция, re-subscription, ModalStack leak, phantom inventory, stale UI, RNG рассинхрон, Variant-типизация, молчаливый провал ресурса). Чек-лист приёмки P5+.
+- Документация: TESTING.md (+Determinism/Screenshots/BlackBox/Fixtures), PROJECT_MAP.md, ACCEPTANCE.md (раздел P4.6), CHANGELOG.md. check_p1: autoload-список + BlackBox → **60/60**.
+
+## Найдено и исправлено в P4.6 (реальный Godot)
+
+1. **`String(int)` не существует в 4.7.2**: `String(rng.state)` в Game.serialize — Parse Error «No constructor of String matches String(int)» → autoload Game не загружался. Фикс: `str(rng.state)` (глобальная функция; внутри Game нет затенения). gdtoolkit молчал.
+2. **`FileAccess.open(WRITE)` не создаёт каталог**: фикстуры писались в несуществующий `res://tests/fixtures/` — записи молча проваливались (open → null), тесты грузили пустоту. Фикс: `DirAccess.make_dir_recursive_absolute` в `_write_fixture` + .gitkeep. Занесено в ANTI_PATTERNS #10.
+3. **Файл BlackBox рос без ограничения**: кольцо 500 было только в памяти, append на диске писал все 600 строк. Фикс: на переполнении кольца файл перезаписывается из буфера (≤ MAX_LINES строк).
+4. **`\s` в GDScript-строке — невалидный escape** (Parse Error): RegEx-паттерн с `\s` в обычной строке — нужен `"\\s"`. Поймано скан-компиляцией.
+5. **Сломанный тестовый модуль зависал прогон**: `script.new()` на GDScript с parse error бросает runtime-ошибку и рвёт корутину раннера → quit не вызывался, timeout. Фикс: проверка `can_instantiate()` перед `.new()` в цикле MODULES (тот же приём, что в скан-компиляции).
+6. **JSON-сравнение фикстур**: `JSON.parse_string` превращает все числа в float (100 → 100.0), повторный stringify разошёлся с in-memory генерацией. Фикс: сравнение на уровне текста с regex-нормализацией timestamp.
+7. **`GDScript.new()` снова**: `var menu := (...).new()` в ScreenshotRunner — INFERENCE_ON_VARIANT (warning-as-error). Фикс: `var menu: Node = ...` (тот же класс ловушки, что P4.5).
+
+## UNVERIFIED_API (изменения P4.6)
+
+- **Новое знание headless 4.7.2**: `get_viewport().get_texture().get_image()` в `--headless` возвращает **null** (не чёрный PNG) — задокументировано в ScreenshotRunner/TESTING; не влияет на игру (headless — только тестовый режим).
+- **Р1 (картинка превью)** — появилась АВТОМАТИЧЕСКАЯ аргументация: под Xvfb+GL SubViewport рендерит не чёрный кадр, на `04_inventory_preview.png` видна капсула-плейсхолдер с боксами снаряжения (модель, а не тестовый мир). Финальное слово остаётся за ручной приёмкой на движке пользователя ( Forward+ vs gl_compatibility).
+- **Р3 (Label3D)** — аргумент: «Iron dagger» читаем на 02_world.png. Приёмка не меняется.
+- **Р5 (edge scroll)** — без изменений: план P5 (видимый курсор).
+- Р2 (drag-вращение), Р4 (прыжок шапки) — без изменений, ручная приёмка.
+- `xvfb-run -a` в песочнице требует xauth (отсутствует) — рабочая альтернатива: ручной `Xvfb :99` + DISPLAY (зафиксировано в TESTING.md).
 
 ## Что сделано (P4.5)
 
@@ -82,8 +110,8 @@ Alt+I / Esc / I-Tab (in_game)
    ├─ 2) EscMenu (layer 30): Esc = Continue, guard top() == self
    │
    └─ 3) TestBoot (мир): гейтит ВСЁ через ModalStack.is_any_open() —
-                 при открытом окне игнорирует pause/stats/inventory/interact/debug;
-                 движение/камера в _physics_process тоже остановлены.
+								 при открытом окне игнорирует pause/stats/inventory/interact/debug;
+								 движение/камера в _physics_process тоже остановлены.
 ```
 Порядок обеспечен слоями (3 < 30 < 40 < 42 < 43 < 44 < 45), стеком (`top()`) и гейтом `is_any_open()`. Подокна (Equipment/Preview) пушат их РОДИТЕЛИ (StatsWindow/InventoryWindow) — у самих окон только `pop()`; схема идентична «Options поверх EscMenu» из P3.
 

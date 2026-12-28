@@ -8,6 +8,7 @@
 extends Node
 
 const MODULES: Array[String] = [
+        "res://tests/test_determinism.gd",
         "res://tests/test_modal_stack.gd",
         "res://tests/test_stats_formula.gd",
         "res://tests/test_items_data.gd",
@@ -17,6 +18,8 @@ const MODULES: Array[String] = [
         "res://tests/test_time.gd",
         "res://tests/test_settings.gd",
         "res://tests/test_esc_hierarchy.gd",
+        "res://tests/test_blackbox.gd",
+        "res://tests/test_fixtures.gd",
 ]
 
 
@@ -28,11 +31,14 @@ func _ready() -> void:
                 Engine.get_version_info()["string"], str(DisplayServer.get_name() == "headless"),
         ])
         _check_all_scripts_compile()
+        _test_cli_seed_if_present()
         for path in MODULES:
                 var script: Variant = load(path)
-                if script == null:
+                # can_instantiate(): load() может вернуть ресурс даже при parse error —
+                # .new() на таком скрипте ломает корутину и прогон зависает (P4.6).
+                if script == null or not (script is GDScript and (script as GDScript).can_instantiate()):
                         Assert.begin_case("module %s loads" % path)
-                        Assert.fail("load() вернул null — скрипт не компилируется")
+                        Assert.fail("load() вернул null или неинстанцируемый GDScript — скрипт не компилируется")
                         Assert.end_case()
                         continue
                 # Изоляция: свежее состояние игры перед каждым модулем (требование промпта).
@@ -44,6 +50,36 @@ func _ready() -> void:
         # Финальный кадр, чтобы очередь queue_free из модулей отработала без шума.
         await get_tree().process_frame
         get_tree().quit(1 if Assert.total_failed > 0 else 0)
+
+
+## CLI-детерминизм (P4.6): прогон с "-- --seed=777" проверяет, что Game применил
+## seed из OS.get_cmdline_user_args(). Первый randf печатается в известном
+## формате — агент/CI сравнивает значения ДВУХ прогонов между собой.
+## Без --seed кейс пропускается (обычный прогон не должен требовать аргументов).
+func _test_cli_seed_if_present() -> void:
+        var expected := -1
+        for arg in OS.get_cmdline_user_args():
+                var text := String(arg)
+                if text.begins_with("--seed=") and text.trim_prefix("--seed=").is_valid_int():
+                        expected = int(text.trim_prefix("--seed="))
+        if expected < 0:
+                return
+        Assert.begin_case("determinism: CLI --seed=%d применён Game.new_game()" % expected)
+        Game.new_game()  # без аргумента — seed обязан прийти из командной строки
+        Assert.assert_eq(Game._seed_applied, expected, "_seed_applied == %d" % expected)
+        var first: float = Game.rng.randf()
+        print("[CLI_SEED] first_randf=%.12f (seed %d)" % [first, expected])
+        # Стабильность внутри одного прогона: повторная new_game с тем же CLI-seed
+        # даёт то же первое значение.
+        Game.new_game()
+        var second: float = Game.rng.randf()
+        Assert.assert_approx(second, first, 1e-9, "повторный new_game() с тем же CLI-seed — то же первое randf")
+        Assert.end_case()
+
+
+## Обёртка фикстур для читаемости кейсов (реальная логика — tests/FixtureTool.gd).
+func load_fixture(name: String) -> bool:
+        return FixtureTool.load_fixture(name)
 
 
 ## Все .gd проекта (scripts + tests) обязаны грузиться в контексте проекта —

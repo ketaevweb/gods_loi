@@ -1,0 +1,40 @@
+{
+	"game": {
+		"active_index": 0,
+		"current_location": "castle",
+		"day": 1,
+		"difficulty": 1,
+		"formation": [],
+		"gold": 100,
+		"party": [
+			{
+				"hp": 82,
+				"id": "vivien",
+				"level": 1,
+				"mp": 54
+			},
+			{
+				"hp": 145,
+				"id": "ervin",
+				"level": 1,
+				"mp": 59
+			},
+			{
+				"hp": 64,
+				"id": "lyra",
+				"level": 1,
+				"mp": 69
+			},
+			{
+				"hp": 70,
+				"id": "kael",
+				"level": 1,
+				"mp": 44
+			}
+		],
+		"time_minutes": 360,
+		"world_flags": {}
+	},
+	"timestamp": "2026-12-28T18:07:08",
+	"version": 1
+}
