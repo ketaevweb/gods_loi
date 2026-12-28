@@ -13,7 +13,7 @@
 | `scripts/autoload/DB.gd` | Загрузчик `res://data/*.json` → tables; get_table + get_*; **+P4: get_item_data(id) → ItemData с кэшем**; не падает без данных | P1, +P4 |
 | `scripts/autoload/Settings.gd` | DEFAULTS (мануал p.6, mouse_sens 0.02 — правка приёмки P1), Input Map кодом (22 действия: 15 Alt/интерфейс + pause/run + F9/F10/F11), user://settings.json, set_value → Events.settings_changed | P1, +P2 |
 | `scripts/autoload/Game.gd` | Состояние: золото/время/день/локация; party: Array[Character] из DB; debug_levelup (F9), set_stats_for_test; serialize/deserialize | P1, P2-миграция |
-| `scripts/autoload/ModalStack.gd` | **Менеджер модальных окон**: push/pop/top/is_any_open, modal_changed, автоочистка tree_exited; pop() = queue_free верхнего; иерархия перехвата Esc | P3 |
+| `scripts/autoload/ModalStack.gd` | **Менеджер модальных окон**: push/pop/top/is_any_open, modal_changed, автоочистка tree_exited; pop() = queue_free верхнего; иерархия перехвата Esc; **P4.5: фиксы INFERENCE_ON_VARIANT (поймано реальным движком)** | P3, +P4.5 |
 | `scripts/autoload/SaveSystem.gd` | user://saves, слоты 0–5, save/load/autosave/list_saves/**delete_slot**, защита от битого JSON | P1, +P3 |
 | `scripts/autoload/Audio.gd` | Шины Music/SFX/Voice + плееры, play_music/sfx/voice (тихий игнор отсутствующих), apply_volumes по settings_changed | P1 |
 | `scripts/core/CharacterData.gd` | class_name CharacterData (Resource): шаблон героя — статы, growth_cycle, job_defs, экипировка, **starting_inventory (P4)**, портрет; from_dict/to_dict | P2, +P4 |
@@ -32,7 +32,7 @@
 | `scripts/ui/SaveLoadWindow.gd` | **Слоты сохранения (layer 45)**: 6 слотов, режимы save/load/both, метаданные list_saves, Delete; slot_loaded(slot) | P3 |
 | `scripts/ui/StatsWindow.gd` | Окно статистики (Alt+I, layer 3) по скриншоту стр. 9; create-on-demand через ModalStack; **P4: кнопки Equipment/Preview открывают окна поверх** | P2, P3, P4 |
 | `scripts/ui/PartyHUD.gd` | Портреты партии + HP/MP бары (клик = смена активного), «N Gold» внизу справа | P2 |
-| `scripts/world/TestBoot.gd` | Тестовый мир: окружение, игрок, HUD времени, PartyHUD; P3: EscMenu/окна/опции к миру; **P4: I/Tab — инвентарь (гейт ModalStack), E — подбор GroundItem (pickup_radius 2.0, переполнение → warning и предмет остаётся), _spawn_test_items (iron_dagger/potion/bread×3), drop перед игроком**; slot_loaded_relayed | P1–P4 |
+| `scripts/world/TestBoot.gd` | Тестовый мир: окружение, игрок, HUD времени, PartyHUD; P3: EscMenu/окна/опции к миру; **P4: I/Tab — инвентарь (гейт ModalStack), E — подбор GroundItem (pickup_radius 2.0, переполнение → warning и предмет остаётся), _spawn_test_items (iron_dagger/potion/bread×3), drop перед игроком**; slot_loaded_relayed; **P4.5: фиксы INFERENCE_ON_VARIANT** | P1–P4.5 |
 | `scripts/world/GroundItem.gd` | **class_name GroundItem**: предмет на земле — бокс цвета типа + Label3D «Имя xN» + Area3D; spawn_at, pickup_radius; группа ground_items | P4 |
 | `scripts/util/Assets.gd` | class_name Assets: exists/load_tex/color_material/make_label/placeholder_mesh | P1 |
 | `data/.gitkeep` | Папка JSON-данных для DB | P1 |
@@ -43,6 +43,11 @@
 | `docs/ACCEPTANCE.md` | Чеклист ручной приёмки (P1 + P2 + P3 + P4) | P1–P4 |
 | `docs/CHANGELOG.md` | История этапов (строка на этап) | P1–P4 |
 | `docs/BALANCE.md` | **Таблица калибровки формул** (Ervin lvl 14) + **вес/лимит Str, расчёт 39.9 kg (P4)**; основа боя P6 и баланса P9 | P3, +P4 |
-| `.gitignore` | `.godot/`, `/android/`, `dist/` | P1 |
+| `docs/TESTING.md` | **P4.5: как запустить тесты на реальном Godot, архитектура TestRunner/Assert, ограничения headless, добавление новых тестов** | P4.5 |
+| `tests/TestRunner.gd` + `tests/TestRunner.tscn` | **P4.5: раннер тестов на реальном движке** — запуск `godot --headless res://tests/TestRunner.tscn` (сцена — решение этапа: в `--script`-режиме нет автозагрузок); скан-компиляция всех .gd с `can_instantiate()`, изоляция Game.new_game(), SUMMARY + exit code | P4.5 |
+| `tests/Assert.gd` | **P4.5: статические ассерты** (begin_case/end_case, провал не прерывает — push_error + счётчик) | P4.5 |
+| `tests/test_*.gd` (9 модулей) | **P4.5: 39 кейсов** — modal_stack, stats_formula (Ervin ±1%), items_data, inventory (лимиты 35/65/95 kg), equipment (двуручное/soul-bound/артефакты/+5 melee), save_load (+миграция), time, settings, esc_hierarchy (реальные окна + pickup/drop + RMB-clamp + SubViewport API + rebuild + probe dispatch) | P4.5 |
+| `vendor/` (вне репо) | **P4.5: Godot 4.7.2-stable binary** — живёт в песочнице ВНЕ проекта (не res://, не git, не архив); в .gitignore добавлен `vendor/` на случай релокации | P4.5 |
+| `.gitignore` | `.godot/`, `/android/`, `dist/`, **`vendor/` (P4.5)** | P1, +P4.5 |
 | `.gitattributes`, `.editorconfig` | Шаблонные настройки репозитория/редактора | P0 |
 | `scripts/*.gd.uid` | uid-файлы скриптов (созданы редактором 4.7.2, коммитятся) | P1 (приёмка) |
