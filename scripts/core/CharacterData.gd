@@ -39,8 +39,10 @@ var growth_cycle: Array[String] = []
 # уровни профессий покупаются у мастеров — торговля/мастера будут позже.
 var job_defs: Dictionary = {}
 
-# Слоты снаряжения: slot -> item_id (строки-заглушки; DB их пока не валидирует).
+# Слоты снаряжения: slot -> item_id (с P4 валидируются через DB.get_item_data).
 var starting_equipment: Dictionary = {}
+# Стартовая сумка: [{"id": "bread", "count": 3}, ...] (решение P4 — см. STATUS).
+var starting_inventory: Array[Dictionary] = []
 # Нельзя снять/перенести (мануал, p.11 Equipment: soul-bounded).
 var soulbound_items: Array[String] = []
 
@@ -81,6 +83,15 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	if raw_equipment is Dictionary:
 		cd.starting_equipment = raw_equipment
 
+	var raw_starting_inv: Variant = d.get("starting_inventory", [])
+	if raw_starting_inv is Array:
+		for entry in raw_starting_inv:
+			if entry is Dictionary:
+				cd.starting_inventory.append({
+					"id": String(entry.get("id", "")),
+					"count": maxi(int(entry.get("count", 1)), 1),
+				})
+
 	var raw_soulbound: Variant = d.get("soulbound_items", [])
 	if raw_soulbound is Array:
 		for entry in raw_soulbound:
@@ -112,6 +123,7 @@ func to_dict() -> Dictionary:
 		"growth_cycle": growth_cycle.duplicate(),
 		"job_defs": job_defs.duplicate(true),
 		"starting_equipment": starting_equipment.duplicate(true),
+		"starting_inventory": starting_inventory.duplicate(true),
 		"soulbound_items": soulbound_items.duplicate(),
 		"portrait_path": portrait_path,
 		"portrait_color": portrait_color.to_html(true),

@@ -1,7 +1,8 @@
 # class_name Character — живой персонаж партии (поверх шаблона CharacterData).
 # Мануал: статы str/dex/int/vit/luck (p.12), уровни героя и профессий (p.12-13),
-# еда/вода и скорости (стр. 9). Никаких ссылок на несуществующие классы —
-# предметы это строки-id, бонусы снаряжения пока нулевые (точка расширения).
+# еда/вода и скорости (стр. 9). P4: инвентарь (Inventory) и снаряжение (Equipment)
+# подключены к recalc_stats — бонусы надетых предметов идут в формулы P2 до вызова
+# StatsFormula; стартовое снаряжение даёт 0 бонусов, калибровка Ervin lvl 14 не смещается.
 class_name Character
 extends RefCounted
 
@@ -43,8 +44,10 @@ var walk_speed: float = 5.0    # м/с; в UI показываем units = round
 var job_mage: Dictionary = {}
 var job_fighter: Dictionary = {}
 
-# Слоты снаряжения: slot -> item_id (строки-заглушки, P2 без эффектов).
-var equipment: Dictionary = {}
+# Слоты снаряжения (P4): Equipment над слотами weapon..artifact2.
+var equipment: Equipment
+# Сумка (P4): стаки предметов, вес, split.
+var inventory: Inventory
 var statuses: Array[Dictionary] = []
 
 # Пересчитанные параметры (recalc_stats) — кэш для UI/боя.
@@ -59,6 +62,8 @@ var defences: Dictionary = {}
 var free_stat_points: int = 0
 # Сколько очков роста уже распределено (детерминизм growth_cycle при загрузке).
 var _growth_index: int = 0
+# Бонусы статов надетых предметов (заполняет _equipment_bonuses в recalc_stats).
+var _stat_bonuses: Dictionary = {}
 
 
 func _init(character_data: CharacterData, level: int = 1) -> void:
@@ -71,7 +76,11 @@ func _init(character_data: CharacterData, level: int = 1) -> void:
 	luck = data.base_luck
 	food = START_FOOD
 	water = START_WATER
-	equipment = data.starting_equipment.duplicate(true)
+	equipment = Equipment.from_dict(data.starting_equipment)
+	inventory = Inventory.new()
+	for entry in data.starting_inventory:
+		# Стартовый набор — без weight-гейта (owner=null): Load'а ещё нет.
+		inventory.add_item(String(entry.get("id", "")), int(entry.get("count", 1)), null)
 	job_mage = _make_job("mage")
 	job_fighter = _make_job("fighter")
 	# Прямое создание с level>1 даёт те же статы, что и level_up_hero() столько раз.
@@ -84,27 +93,49 @@ func _init(character_data: CharacterData, level: int = 1) -> void:
 
 # ---------- Пересчёт ----------
 
-## Пересчёт всех производных параметров через StatsFormula с учётом снаряжения.
+## Пересчёт всех производных параметров через StatsFormula с учётом снаряжения (P4).
+## Эффективные статы = базовые + бонусы предметов; при нулевых бонусах итог
+## совпадает с калибровкой P2 (Ervin lvl 14 в допуске ±10%, check_p2 зелёный).
 func recalc_stats() -> void:
-	var bonuses := _equipment_bonuses()  # P2: все нули — точка расширения под предметы
-	max_hp = StatsFormula.calc_max_hp(hero_level, vit) + data.base_hp \
+	var bonuses := _equipment_bonuses()
+	var eff_str: int = str + int(_stat_bonuses.get("str", 0))
+	var eff_dex: int = dex + int(_stat_bonuses.get("dex", 0))
+	var eff_int: int = int_stat + int(_stat_bonuses.get("int", 0))
+	var eff_vit: int = vit + int(_stat_bonuses.get("vit", 0))
+	var eff_luck: int = luck + int(_stat_bonuses.get("luck", 0))
+	max_hp = StatsFormula.calc_max_hp(hero_level, eff_vit) + data.base_hp \
 			+ data.growth_hp_per_level * (hero_level - 1)
-	max_mp = StatsFormula.calc_max_mp(hero_level, int_stat) + data.base_mp \
+	max_mp = StatsFormula.calc_max_mp(hero_level, eff_int) + data.base_mp \
 			+ data.growth_mp_per_level * (hero_level - 1)
-	melee_power = StatsFormula.calc_melee_power(str, dex, hero_level, bonuses["weapon"])
-	magic_power = StatsFormula.calc_magic_power(int_stat, hero_level, bonuses["focus"])
-	crit_chance = StatsFormula.calc_crit_chance(luck)
+	melee_power = StatsFormula.calc_melee_power(eff_str, eff_dex, hero_level, bonuses["weapon"])
+	magic_power = StatsFormula.calc_magic_power(eff_int, hero_level, bonuses["focus"])
+	crit_chance = StatsFormula.calc_crit_chance(eff_luck)
 	crit_multiplier = StatsFormula.calc_crit_multiplier()
-	walk_speed = StatsFormula.calc_walk_speed(data.base_walk_speed, dex, bonuses["armor_penalty"])
+	walk_speed = StatsFormula.calc_walk_speed(data.base_walk_speed, eff_dex, bonuses["armor_penalty"])
 	defences.clear()
+	var armor_by_type: Dictionary = bonuses["armor_by_type"]
 	for def_type in StatsFormula.ALL_DEF_TYPES:
-		defences[def_type] = StatsFormula.calc_defence(def_type, vit, str, hero_level, bonuses["armor"])
+		defences[def_type] = StatsFormula.calc_defence(
+				def_type, eff_vit, eff_str, hero_level, int(armor_by_type.get(def_type, 0)))
 
 
-## Бонусы от надетых предметов. Точка расширения: на P4 здесь будет lookup
-## item_id -> бонусы через DB.get_item(); сейчас нули, чтобы не ломать калибровку.
+## Бонусы от надетых предметов через Equipment.get_all_bonuses() (P4).
+## Заполняет _stat_bonuses для эффективных статов и Inventory.get_weight_limit.
+## armor_penalty оставлен 0.0 (решение P4 в STATUS): влияние веса брони на скорость
+## отложено до P5/P6, чтобы не смещать walk-units приёмки P2.
 func _equipment_bonuses() -> Dictionary:
-	return {"weapon": 0, "focus": 0, "armor": 0, "armor_penalty": 0.0}
+	var agg := equipment.get_all_bonuses()
+	_stat_bonuses = agg["stats"]
+	return {
+		"weapon": int(agg["melee_bonus"]),
+		"focus": int(agg["magic_bonus"]),
+		"armor_by_type": agg["defences"],
+		"armor_penalty": 0.0,
+	}
+
+
+func get_effective_str() -> int:
+	return str + int(_stat_bonuses.get("str", 0))
 
 
 # ---------- Уровень героя ----------
@@ -260,6 +291,107 @@ func restore_mana(amount: int) -> void:
 	mp = mini(mp + amount, max_mp)
 
 
+# ---------- Инвентарь и снаряжение (P4) ----------
+
+## Load: вес надетого + вес сумки (формат мануала «Load: 39.9 kg», стр. 11).
+func get_total_load() -> float:
+	return equipment.get_total_weight() + inventory.get_total_weight()
+
+
+## Лимит переносимого веса (формула в Inventory.get_weight_limit: 20 + str*1.5).
+func get_weight_limit() -> float:
+	return Inventory.get_weight_limit(self)
+
+
+## Добавить в сумку (с weight-гейтом); false — «Инвентарь полон» (вызывающий
+## оставляет GroundItem на земле — мануал p.10).
+func add_to_inventory(item_id: String, count: int = 1) -> bool:
+	if inventory.add_item(item_id, count, self):
+		Events.inventory_changed.emit()
+		return true
+	return false
+
+
+## Выбросить из сумки (GroundItem спавнит TestBoot по сигналу UI).
+func drop_from_inventory(item_id: String, count: int = 1) -> bool:
+	if not inventory.remove_item(item_id, count):
+		return false
+	Events.inventory_changed.emit()
+	return true
+
+
+## Надеть предмет из сумки (slot пустой -> preferred_slot: для artifact первый
+## свободный из artifact1/artifact2). Двуручное снимает щит автоматически (решение P4).
+func equip_from_inventory(item_id: String, slot_arg: String = "") -> bool:
+	var item := DB.get_item_data(item_id)
+	if item == null:
+		push_warning("Character.equip_from_inventory: неизвестный предмет '%s'" % item_id)
+		return false
+	if inventory.count_item(item_id) < 1:
+		return false
+	if item.soulbound or data.soulbound_items.has(item_id):
+		push_warning("Character.equip_from_inventory: '%s' soul-bound — нельзя надеть из инвентаря" % item_id)
+		return false
+	var slot := slot_arg if not slot_arg.is_empty() else equipment.preferred_slot(item)
+	if not equipment.can_equip(item, slot):
+		return false
+	if item.item_type == "weapon" and item.two_handed and not equipment.get_equipped("shield").is_empty():
+		var shield_id := equipment.unequip("shield")
+		if not shield_id.is_empty():
+			# Щит уже переносился — возврат без weight-гейта (Load не меняется).
+			inventory.add_item(shield_id, 1, null)
+	var old_id := equipment.unequip(slot)
+	if not old_id.is_empty():
+		inventory.add_item(old_id, 1, null)
+	if not inventory.remove_item(item_id, 1):
+		return false
+	equipment.equip(item_id, slot)
+	recalc_stats()
+	Events.inventory_changed.emit()
+	return true
+
+
+## Снять слот в сумку; false — слот пуст или soul-bound (мануал p.11).
+func unequip_to_inventory(slot: String) -> bool:
+	var item_id := equipment.unequip(slot)
+	if item_id.is_empty():
+		return false
+	# Предмет уже переносился — возврат без weight-гейта (Load не меняется).
+	inventory.add_item(item_id, 1, null)
+	recalc_stats()
+	Events.inventory_changed.emit()
+	return true
+
+
+## Использовать предмет (potion/food/water, мануал p.10): лечит/кормит/лечит
+## статусы и расходует 1 из стака. Не-расходуемое (в т.ч. зелье без эффекта
+## до P6-статусов) — false и предмет не тратится.
+func use_item(item_id: String) -> bool:
+	var item := DB.get_item_data(item_id)
+	if item == null or inventory.count_item(item_id) < 1:
+		return false
+	if not item.is_usable():
+		return false
+	if item.heal_hp > 0:
+		heal(item.heal_hp)
+	if item.heal_mp > 0:
+		restore_mana(item.heal_mp)
+	if item.food_value > 0.0:
+		food = minf(food + item.food_value, FOOD_MAX)
+	if item.water_value > 0.0:
+		water = minf(water + item.water_value, WATER_MAX)
+	if not item.cure_statuses.is_empty():
+		var kept: Array[Dictionary] = []
+		for entry in statuses:
+			if not item.cure_statuses.has(String(entry.get("name", ""))):
+				kept.append(entry)
+		statuses = kept
+	if not inventory.remove_item(item_id, 1):
+		return false
+	Events.inventory_changed.emit()
+	return true
+
+
 # ---------- Сериализация ----------
 
 func to_dict() -> Dictionary:
@@ -284,7 +416,8 @@ func to_dict() -> Dictionary:
 		"walk_speed": walk_speed,
 		"job_mage": job_mage.duplicate(true),
 		"job_fighter": job_fighter.duplicate(true),
-		"equipment": equipment.duplicate(true),
+		"inventory": inventory.to_dict(),
+		"equipment": equipment.to_dict(),
 		"statuses": statuses_copy,
 		"growth_index": _growth_index,
 		"free_stat_points": free_stat_points,
@@ -322,9 +455,19 @@ static func from_dict(d: Dictionary, character_data: CharacterData) -> Character
 	var raw_jobs_fighter: Variant = d.get("job_fighter", {})
 	if raw_jobs_fighter is Dictionary and not (raw_jobs_fighter as Dictionary).is_empty():
 		ch.job_fighter = raw_jobs_fighter
-	var raw_equipment: Variant = d.get("equipment", {})
+	var raw_equipment: Variant = d.get("equipment", null)
 	if raw_equipment is Dictionary:
-		ch.equipment = raw_equipment
+		# Формат P2/P3 и P4 совпадает (slot -> item_id): старые сейвы читаются как есть.
+		ch.equipment = Equipment.from_dict(raw_equipment)
+	else:
+		missing.append("equipment")  # P1-сейвы: дефолт из starting_equipment
+	var raw_inventory: Variant = d.get("inventory", null)
+	if raw_inventory is Dictionary:
+		ch.inventory = Inventory.from_dict(raw_inventory)
+	else:
+		# Миграция P1-P3 -> P4 (решение в STATUS): сумка пуста, снаряжение стартовое.
+		missing.append("inventory")
+		ch.inventory.clear()
 	var raw_statuses: Variant = d.get("statuses", [])
 	if raw_statuses is Array:
 		for entry in raw_statuses:

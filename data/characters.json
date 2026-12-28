@@ -29,7 +29,12 @@
         "xp_sources": ["melee_kills"]
       }
     },
-    "starting_equipment": {"weapon": "sword_rusty", "armor": "leather_vest"},
+    "starting_equipment": {"weapon": "sword_rusty", "armor": "leather_vest", "boots": "leather_boots"},
+    "starting_inventory": [
+      {"id": "bread", "count": 2},
+      {"id": "waterskin_small", "count": 1},
+      {"id": "minor_mana_potion", "count": 2}
+    ],
     "soulbound_items": ["vivien_gods_shard"],
     "portrait_path": "res://assets/portraits/vivien.png",
     "portrait_color": "#6e4f9e",
@@ -65,7 +70,12 @@
         "xp_sources": ["melee_kills", "arena_wins"]
       }
     },
-    "starting_equipment": {"weapon": "sword_rusty", "armor": "leather_cuirass"},
+    "starting_equipment": {"weapon": "sword_rusty", "shield": "wooden_shield", "armor": "leather_cuirass", "helmet": "leather_cap", "boots": "leather_boots", "gloves": "leather_gloves"},
+    "starting_inventory": [
+      {"id": "bread", "count": 3},
+      {"id": "waterskin_full", "count": 1},
+      {"id": "minor_heal_potion", "count": 3}
+    ],
     "soulbound_items": ["ervin_family_blade"],
     "portrait_path": "res://assets/portraits/ervin.png",
     "portrait_color": "#9c4444",
@@ -101,7 +111,11 @@
         "xp_sources": ["ranged_kills"]
       }
     },
-    "starting_equipment": {"weapon": "bow_short", "armor": "mage_robe"},
+    "starting_equipment": {"weapon": "bow_short", "armor": "mage_robe", "boots": "leather_boots"},
+    "starting_inventory": [
+      {"id": "bread", "count": 1},
+      {"id": "waterskin_small", "count": 1}
+    ],
     "soulbound_items": ["lyra_focus_crystal"],
     "portrait_path": "res://assets/portraits/lyra.png",
     "portrait_color": "#3f7fae",
@@ -137,7 +151,11 @@
         "xp_sources": ["ranged_kills"]
       }
     },
-    "starting_equipment": {"weapon": "bow_short", "armor": "leather_vest"},
+    "starting_equipment": {"weapon": "bow_short", "armor": "leather_vest", "boots": "leather_boots", "gloves": "leather_gloves"},
+    "starting_inventory": [
+      {"id": "dried_meat", "count": 2},
+      {"id": "waterskin_small", "count": 1}
+    ],
     "soulbound_items": [],
     "portrait_path": "res://assets/portraits/kael.png",
     "portrait_color": "#4f8c5a",
