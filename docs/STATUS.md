@@ -1,6 +1,47 @@
 # STATUS — Gods LoI SE Remake
 
-Этап: **P4 (inventory, equipment, weight, drop/pickup, preview)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+Этап: **P4.5 (тестовая инфраструктура на реальном Godot 4.7.2)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+
+## Что сделано (P4.5)
+
+- **Движок в песочнице**: скачан официальный **Godot 4.7.2-stable (official.ed1daf0bf)** — точное совпадение с движком пользователя; бинарник в `vendor/godot/` ВНЕ проекта (не в res://, не в git, не в архиве), symlink `godot`; `vendor/` добавлен в .gitignore. Подробности и команды — **docs/TESTING.md**.
+- **Smoke**: `godot --headless --import` и `godot --headless --quit-after 60 res://scenes/Main.tscn` — **0 errors, 0 warnings**.
+- **Скан-компиляция всех 38 .gd реальным движком** (scripts + tests) — 0 сломанных; ResourceLoader-скан дополнен `can_instantiate()` (load() может вернуть ресурс даже при parse error — поймано на собственном тесте).
+- **Тестовый фреймворк без плагинов** (GUT запрещён правилом): `tests/TestRunner.gd` + `tests/TestRunner.tscn` (единственная тестовая сцена — решение этапа: в режиме `--script` автозагрузки НЕ создаются, проверено зондом) + `tests/Assert.gd` + 9 модулей. **Итог: 39/39 PASS, exit 0, полный прогон ~0.6 c.**
+- Замены зеркал реальными тестами: калибровка Ervin lvl 14 полным конвейером (test_stats_formula, ±1%), Inventory/Equipment (test_inventory/test_equipment — те же числа, что в check_p4, но через настоящие классы), save/load roundtrip + миграция (test_save_load), время/ночь (test_time), settings-файл (test_settings), ModalStack (test_modal_stack), items.json/characters.json (test_items_data).
+- **Иерархия Esc проверена на РЕАЛЬНЫХ окнах** (test_esc_hierarchy): EscMenu→Options→EscMenu, Stats→Equipment/Preview→Esc→возврат, инвентарь+гейт мира; синтетический ввод через `InputEventAction`; **probe доказал: реальный `Input.parse_input_event` доставляется в headless** — Esc из движка закрыл EscMenu.
+- Pickup/drop на живом мире: teleport игрока к iron_dagger → подбор (GroundItem исчез, в сумке +1), drop → GroundItem перед игроком с Label3D и item_id/count.
+- check_p1 обновлён: разрешены тестовые сцены `tests/*.tscn` (исключение P4.5, коммент в зеркале). Регрессия: **check_p1 53/53, check_p2 81/81, check_p3 38/38, check_p4 134/134**.
+
+## Найдено и исправлено в P4.5 (реальный Godot, не gdtoolkit)
+
+1. **`ModalStack.gd:45` — INFERENCE_ON_VARIANT как ОШИБКА**: `var top := _stack.pop_back()` — `pop_back()` статически возвращает Variant; в 4.7.2 этот warning по умолчанию трактуется как error → **autoload ModalStack не компилировался** («Failed to create an autoload»). Фикс: явный тип `var top: Node = _stack.pop_back()`. gdtoolkit это молчал — главный аргумент за движок-прогон.
+2. **`TestBoot.gd:216` — то же**: `var party_hud := (load(...) as GDScript).new()` → `GDScript.new()` возвращает Variant. Фикс: `var party_hud: Node = ...`.
+3. **`TestBoot.gd:339` — то же**: `var ground_item := (...).new()` → фикс через явное приведение `as GroundItem` (статическая типизация + контроль spawn_at).
+4. **Вывод**: после фиксов 27/27 скриптов проекта компилируются движком без единого warning-as-error; все 5 уникальных срабатываний (3 места) закрыты.
+
+## UNVERIFIED_API (состояние после P4.5)
+
+### Закрыто автотестами в P4.5
+
+| Бывший # | Что проверено | Тест |
+|---|---|---|
+| P4-1 (API-часть) | SubViewport превью: `own_world_3d=true`, `get_texture() != null`, камера на месте — API работает в headless | test_esc_hierarchy: «inventory: … SubViewport API (#1)» |
+| P4-3 | RMB-панель при `get_mouse_position()==(0,0)` clamp-ится в экран (≥4,4 и внутри 1280×720) — не уезжает | test_esc_hierarchy: «RMB-панель у курсора с clamp (#3)» |
+| P4-5 | Порядок Esc на CanvasLayer-ребёнке: Stats→Equipment поверх→Esc→Stats→Esc; + РЕАЛЬНЫЙ dispatch Esc закрыл EscMenu | test_esc_hierarchy: nesting-кейсы + probe |
+| P4-6 | `rebuild` ×2 не задваивает геометрию (капсула + боксы надетого; после повторного и rebuild(null) — стабильно) | test_esc_hierarchy: «rebuild x2 не задвоивает (#6)» |
+| P4-7 | Старый сейв без inventory/equipment: не падает, дефолты (пустая сумка + стартовое); в логе РОВНО одна warning-строка на персонажа | test_save_load: миграция PASS; лог прогона: 4 строки на 4 героев |
+| P4-4 (наличие) | У GroundItem есть Label3D с непустым текстом; spawn_at/item_id/count корректны при drop | test_esc_hierarchy: ground_item/drop кейсы |
+
+### Требует ручной приёмки (headless не может — визуал/UX)
+
+| # | Что проверить | Почему не headless |
+|---|---|---|
+| Р1 | P4-1 (картинка): в превью виден персонаж-плейсхолдер, а не тестовый мир | headless рендерит чёрную текстуру SubViewport |
+| Р2 | P4-2: LMB-drag вращение модели в превью/PreviewWindow (зум колесом) | drag-жесты осмысленно не симулируются |
+| Р3 | P4-4 (читаемость): Label3D различим на фоне мира из CAPTURED-обзора | визуальная читаемость |
+| Р4 | P4-8: шапка инвентаря не «прыгает» при refresh-замене портрета | layout-визуал |
+| Р5 | P3 edge scroll в MOUSE_MODE_CAPTURED (перенос из P3, план — видимый курсор P5) | позиция мыши в headless фиксирована (0,0) |
 
 ## Зафиксировано из приёмки P1–P3 (база)
 
@@ -41,8 +82,8 @@ Alt+I / Esc / I-Tab (in_game)
    ├─ 2) EscMenu (layer 30): Esc = Continue, guard top() == self
    │
    └─ 3) TestBoot (мир): гейтит ВСЁ через ModalStack.is_any_open() —
-         при открытом окне игнорирует pause/stats/inventory/interact/debug;
-         движение/камера в _physics_process тоже остановлены.
+                 при открытом окне игнорирует pause/stats/inventory/interact/debug;
+                 движение/камера в _physics_process тоже остановлены.
 ```
 Порядок обеспечен слоями (3 < 30 < 40 < 42 < 43 < 44 < 45), стеком (`top()`) и гейтом `is_any_open()`. Подокна (Equipment/Preview) пушат их РОДИТЕЛИ (StatsWindow/InventoryWindow) — у самих окон только `pop()`; схема идентична «Options поверх EscMenu» из P3.
 
@@ -81,19 +122,9 @@ Alt+I / Esc / I-Tab (in_game)
 - Сетка инвентаря при >80 стаках скроллится (GridContainer в ScrollContainer) — не ожидается на P4, поддержано.
 - Пикап/Drop не проверяют дистанцию по вертикали (предметы лежат на y≈0) — бессмысленно до локаций P5.
 
-## UNVERIFIED_API (проверить в Godot 4.7.2 при приёмке P4)
+## UNVERIFIED_API (архив: список на момент сдачи P4)
 
-| # | Файл:место | Сомнение | Что проверить / альтернатива |
-|---|---|---|---|
-| 1 | InventoryWindow/PreviewWindow `_build_preview_scene` | SubViewport с `own_world_3d=true` внутри CanvasLayer рендерит мини-мир, камера без `current=true` — текущая в своём viewport | В превью виден персонаж-плейсхолдер, а НЕ тестовый мир; иначе — явно `camera.current = true` |
-| 2 | InventoryWindow `_on_preview_input` | LMB-drag: `gui_input` SubViewportContainer получает MouseMotion при зажатой кнопке | Вращение модели работает; если события теряются — добавить `_input`-обработку drag |
-| 3 | InventoryWindow `_open_cell_menu` | Позиция RMB-панели: `get_viewport().get_mouse_position()` (canvas) == координаты оверлея CanvasLayer | Меню открывается у курсора в пределах 1280×720; при сдвиге — позиционировать от `get_global_rect()` ячейки |
-| 4 | GroundItem `_build_visuals` | Label3D billboard/outline читаемость на фоне мира; box на 0.5 м виден из CAPTURED-обзора | Подпись различима; колесо zoom Preview не конфликтует с world-событиями |
-| 5 | StatsWindow/InventoryWindow push подокон | `_unhandled_input` детей CanvasLayer-в-CanvasLayer (EquipmentWindow ребёнок StatsWindow): верхнее окно получает Esc первым | Esc закрывает Equipment, затем Stats; guard `top() != self` дублирует защиту |
-| 6 | CharacterPreviewModel `rebuild` | queue_free старых боксов в тот же кадр, что и add новых | В превью нет задвоения геометрии после Equip/Unequip; иначе — отложенный rebuild |
-| 7 | Character `from_dict` миграция | Старый P1-сейв: `equipment` отсутствует → default; `inventory` отсутствует → пустая сумка | В Output ровно одна warning-строка на персонажа (не краш); P2/P3-сейвы читаются без warnings про поля |
-| 8 | InventoryWindow `_refresh` портрет | remove_child+add_child в HBoxContainer каждый refresh | Шапка не «прыгает», дубли портрета нет |
-
+Исходная таблица 8 пунктов P4 разобрана в секции «UNVERIFIED_API (состояние после P4.5)» в начале файла: 6 закрыты автотестами (ссылки на тесты), 2+3 переведены в «требует ручной приёмки» (Р1–Р5). Пункты старых этапов P1–P3 закрывались на соответствующих приёмках.
 ## Следующее по плану (P5)
 
 - Исследование от 1-го лица (видимый курсор в мире — заработает edge scroll), день/ночь, компас, локальная карта с заметками, NPC, животные SE, тестовая локация «castle» + автосейв при входе в локацию. Лут с врагов/сундуков ляжет в готовый Inventory без правок.
