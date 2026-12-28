@@ -20,6 +20,7 @@ Events="*res://scripts/autoload/Events.gd"
 DB="*res://scripts/autoload/DB.gd"
 Settings="*res://scripts/autoload/Settings.gd"
 Game="*res://scripts/autoload/Game.gd"
+ModalStack="*res://scripts/autoload/ModalStack.gd"
 SaveSystem="*res://scripts/autoload/SaveSystem.gd"
 Audio="*res://scripts/autoload/Audio.gd"
 

@@ -1,9 +1,11 @@
 # Главное меню (CanvasLayer, собирается кодом).
-# Сигналы слушает scripts/Main.gd; Options пока печатает в консоль (экран настроек — P2).
+# Сигналы слушает scripts/Main.gd: New Game / Load (окно слотов P3) /
+# Options (окно настроек P3) / Exit.
 extends CanvasLayer
 
 signal new_game_pressed
 signal load_pressed
+signal options_pressed
 signal exit_pressed
 
 
@@ -74,8 +76,8 @@ func _on_load_pressed() -> void:
 
 
 func _on_options_pressed() -> void:
-	# Мануал p.6: экран Options появится на этапе P2.
-	print("MainMenu: Options — экран настроек появится на этапе P2")
+	# Мануал p.6: окно Options открывает Main (show_with_context("main_menu")).
+	options_pressed.emit()
 
 
 func _on_exit_pressed() -> void:

@@ -1,8 +1,10 @@
-# Окно статистики персонажа (CanvasLayer,Alt+I — мануал стр. 9 Statistics ALT+I).
+# Окно статистики персонажа (CanvasLayer, Alt+I — мануал стр. 9 Statistics ALT+I).
 # Вёрстка по скриншоту: заголовок, xp-бар, Health/Mana, Melee/Magic/Critical,
 # Food/Water, Walk Speed, Statuses, Jobs, справа статы и Defences (нули — «—»),
 # внизу кнопки Journal / Equipment / Preview (print-заглушки до P3+).
 # Слой выше HUD (layer 3): см. PROJECT_MAP. Данные — Game.get_active_character().
+# P3: окно модальное — создаётся по требованию (TestBoot), регистрируется в
+# ModalStack; Esc/Alt+I закрывают только верхнее окно; время жизни — ModalStack.
 extends CanvasLayer
 
 signal closed
@@ -54,6 +56,8 @@ func _ready() -> void:
 	layer = 3
 	_build_ui()
 	_refresh()
+	# Окно с кнопками — курсор должен быть виден.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Events.xp_gained.connect(_on_progress_changed)
 	Events.level_up.connect(_on_progress_changed)
 	Events.inventory_changed.connect(_refresh)
@@ -62,26 +66,24 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Alt+I (действие stats) — открыть/закрыть; Esc закрывает ТОЛЬКО открытое
-	# окно (перехват только пока окно открыто — иначе Esc работает как пауза мира).
-	if event.is_action_pressed("stats"):
-		_toggle()
-		get_viewport().set_input_as_handled()
+	# Alt+I или Esc закрывают окно. Перехват только если окно ВЕРХНЕЕ в
+	# ModalStack (окно выше, например Options поверх EscMenu, обработает само);
+	# set_input_as_handled() не даёт Esc дойти до EscMenu/мира.
+	if not event.is_action_pressed("stats") and not event.is_action_pressed("pause"):
 		return
-	if _root.visible and event.is_action_pressed("pause"):
-		_toggle()
-		get_viewport().set_input_as_handled()
+	if ModalStack.top() != self:
+		return
+	close()
+	get_viewport().set_input_as_handled()
 
 
-func _toggle() -> void:
-	_root.visible = not _root.visible
-	if _root.visible:
-		_refresh()
-		# Окно с кнопками — курсор должен быть виден.
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else:
-		# Возврат курсора решает владелец мира (TestBoot): он знает про паузу.
-		closed.emit()
+## Закрытие: снимаем себя со стека (pop() free-ит верхний узел — это мы),
+## курсор возвращаем в захват, только если других окон не осталось.
+func close() -> void:
+	closed.emit()
+	ModalStack.pop()
+	if not ModalStack.is_any_open():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 # ---------- Построение UI ----------
@@ -90,7 +92,7 @@ func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.visible = false
+	_root.visible = true
 	add_child(_root)
 
 	var center := CenterContainer.new()

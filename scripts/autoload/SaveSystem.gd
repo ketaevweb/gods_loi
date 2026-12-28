@@ -86,6 +86,19 @@ func slot_exists(slot: int) -> bool:
 	return FileAccess.file_exists(_slot_path(slot))
 
 
+## Удаляет файл слота (кнопка Delete в SaveLoadWindow, P3).
+## false — слот отсутствовал или файл удалить не удалось.
+func delete_slot(slot: int) -> bool:
+	if not slot_exists(slot):
+		push_warning("SaveSystem.delete_slot: слот %d отсутствует" % slot)
+		return false
+	var err := DirAccess.remove_absolute(ProjectSettings.globalize_path(_slot_path(slot)))
+	if err != OK:
+		push_warning("SaveSystem.delete_slot: не удалось удалить %s (код %d)" % [_slot_path(slot), err])
+		return false
+	return true
+
+
 ## Возвращает разобранный JSON слота или null (файл отсутствует/пуст/битый).
 func _read_slot_json(slot: int) -> Variant:
 	var path := _slot_path(slot)

@@ -1,21 +1,32 @@
-# Тестовый мир (этап P1, расширен в P2): окружение, пол, игрок от первого лица,
-# HUD, пауза + PartyHUD и StatsWindow, F9-debug уровней.
-# Собирается целиком кодом; персонажи — Character из Game.get_active_character().
+# Тестовый мир: P1 (окружение/игрок/HUD), P2 (партия/статы/F9) и P3
+# (EscMenu вместо PAUSED-оверлея, модальные окна через ModalStack,
+# применение опций к миру: brightness, glow, edge_scroll, footsteps).
+# Пауза мира = ModalStack.is_any_open() (вычисляемое состояние, не поле).
 extends Node3D
+
+signal slot_loaded_relayed(slot: int)
 
 const GRAVITY: float = 9.8
 const PITCH_LIMIT: float = 1.4  # ~80° вверх/вниз, чтобы камера не переворачивалась
 const FALLBACK_SPEED: float = 5.0  # если партия пуста (не должно случаться в мире)
+const EDGE_BORDER_PX: float = 10.0    # ширина «горячей» полосы у края экрана
+const EDGE_ROTATE_SPEED: float = 1.5  # рад/с для edge scroll
+const FOOTSTEP_INTERVAL: float = 0.45  # сек между шагами при движении
+const MIN_MOVE_SPEED: float = 0.5      # м/с, ниже — стоим на месте (шагов нет)
+const FOOTSTEP_PATH: String = "res://assets/audio/footstep.wav"  # файла нет — Audio игнорирует (правило 5)
 
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _yaw: float = 0.0    # вращение вокруг вертикали (мышь по X)
 var _pitch: float = 0.0  # наклон камеры (мышь по Y)
 var _speed: float = FALLBACK_SPEED
-var _paused: bool = false  # своё состояние паузы, НЕ get_tree().paused
 var _hud_label: Label
-var _pause_overlay: Control
-var _stats_window: Node = null  # CanvasLayer (скрипт StatsWindow.gd), доступ по сигналам
+var _env: Environment = null
+var _esc_menu: Node = null       # CanvasLayer (EscMenu.gd), создаётся по Esc
+var _stats_window: Node = null   # CanvasLayer (StatsWindow.gd), создаётся по Alt+I
+var _save_load_window: Node = null
+var _options_window: Node = null
+var _footstep_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -24,12 +35,12 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_player()
 	_build_hud()
-	_build_pause_overlay()
 	_build_party_hud()
-	_build_stats_window()
 	_update_speed_from_active()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	# Скорость активного героя (Character.walk_speed) + реакция на смену героя и уровни.
+	# Применение опций к миру + реакция на смену настроек и состава партии.
+	_apply_environment_settings()
+	Events.settings_changed.connect(_apply_environment_settings)
 	Events.active_character_changed.connect(_on_active_changed)
 	Events.level_up.connect(_on_level_up)
 	print("[TestBoot] ready, location=", Game.current_location, " party=", Game.party.size())
@@ -43,14 +54,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		_yaw -= motion.relative.x * sens
 		_pitch = clampf(_pitch - motion.relative.y * sens, -PITCH_LIMIT, PITCH_LIMIT)
 		return
+	# ИЕРАРХИЯ (docs/STATUS.md): пока открыто модальное окно, мир не реагирует —
+	# Esc/Alt+I обработает само окно и закроется через ModalStack.
+	if ModalStack.is_any_open():
+		return
 	if event.is_action_pressed("pause"):
-		_set_paused(not _paused)
+		_open_esc_menu()
+		return
+	# Alt+I — окно статистики (тоже модальное, поверх мира).
+	if event.is_action_pressed("stats"):
+		_open_stats_window()
 		return
 	# F9 — отладочный +1 уровень активному герою (калибровка мануала стр. 9).
 	if event.is_action_pressed("debug_levelup"):
 		Game.debug_levelup()
 		return
-	# F10/F11 — отладочные сейв/лоад слота 1 (UI слотов сознательно в P3).
+	# F10/F11 — отладочные сейв/лоад слота 1 (дубль UI из SaveLoadWindow).
 	if event.is_action_pressed("debug_save"):
 		var saved := SaveSystem.save_slot(1)
 		print("[TestBoot] debug_save slot 1 -> %s" % saved)
@@ -61,8 +80,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _paused or _player == null:
+	if _player == null or ModalStack.is_any_open():
 		return
+	_edge_scroll(delta)
 	# Вектор ввода: x — вправо(+)/влево(-), y — назад(+)/вперёд(-).
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	# Поворачиваем плоское направление на _yaw: при yaw=0 «вперёд» = -Z.
@@ -79,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_player.velocity.y = 0.0
 	_player.move_and_slide()
+	_footsteps(delta)
 
 
 func _process(_delta: float) -> void:
@@ -106,6 +127,9 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
 	sun.shadow_enabled = true
 	add_child(sun)
+
+	# Ссылка для применения опций (brightness/post_process).
+	_env = env
 
 
 func _build_floor() -> void:
@@ -173,37 +197,152 @@ func _build_hud() -> void:
 	add_child(hud)
 
 
-func _build_pause_overlay() -> void:
-	_pause_overlay = Control.new()
-	_pause_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.visible = false
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.add_child(center)
-	center.add_child(Assets.make_label("PAUSED", 48))
-
-	add_child(_pause_overlay)
-
-
 ## HUD партии внизу слева + золото внизу справа (мануал стр. 8).
-## Решение: отдельный CanvasLayer-ребёнок TestBoot, layer=2 (HUD=1, StatsWindow=3).
+## Слой layer=2 (HUD=1, StatsWindow=3, EscMenu=30, Options=40, SaveLoad=45).
 func _build_party_hud() -> void:
 	var party_hud := (load("res://scripts/ui/PartyHUD.gd") as GDScript).new()
 	add_child(party_hud)
 
 
-## Окно статистики (Alt+I). Слой 3; закрытие через сигнал closed — TestBoot
-## возвращает курсор в захват, только если мир не на паузе.
-func _build_stats_window() -> void:
+# ---------- Модальные окна (P3) ----------
+
+## Esc — открытие EscMenu (мануал p.7). Вызывается только при пустом ModalStack.
+func _open_esc_menu() -> void:
+	if _esc_menu != null:
+		return
+	_esc_menu = (load("res://scripts/ui/EscMenu.gd") as GDScript).new()
+	add_child(_esc_menu)
+	ModalStack.push(_esc_menu)
+	_esc_menu.connect("continue_pressed", _on_esc_continue)
+	_esc_menu.connect("load_requested", _on_esc_load)
+	_esc_menu.connect("save_requested", _on_esc_save)
+	_esc_menu.connect("options_requested", _on_esc_options)
+	_esc_menu.connect("exit_pressed", _on_esc_exit)
+	_esc_menu.connect("closed", _on_esc_menu_closed)
+
+
+func _on_esc_continue() -> void:
+	# И кнопка Continue, и Esc в меню приходят сюда; EscMenu закрывается сам.
+	if _esc_menu != null and is_instance_valid(_esc_menu):
+		_esc_menu.close_menu()
+
+
+func _on_esc_menu_closed() -> void:
+	_esc_menu = null
+
+
+func _on_esc_load() -> void:
+	_open_save_load_window("load")
+
+
+func _on_esc_save() -> void:
+	_open_save_load_window("save")
+
+
+func _on_esc_options() -> void:
+	_open_options_window()
+
+
+func _on_esc_exit() -> void:
+	get_tree().quit()
+
+
+## Alt+I — окно статистики (P2), теперь через ModalStack.
+func _open_stats_window() -> void:
+	if _stats_window != null:
+		return
 	_stats_window = (load("res://scripts/ui/StatsWindow.gd") as GDScript).new()
 	add_child(_stats_window)
+	ModalStack.push(_stats_window)
 	_stats_window.connect("closed", _on_stats_closed)
+
+
+func _on_stats_closed() -> void:
+	_stats_window = null
+
+
+## Окно Save/Load поверх EscMenu (режим по пункту меню).
+func _open_save_load_window(mode: String) -> void:
+	if _save_load_window != null:
+		return
+	_save_load_window = (load("res://scripts/ui/SaveLoadWindow.gd") as GDScript).new()
+	add_child(_save_load_window)
+	_save_load_window.show_with_mode(mode, "in_game")
+	ModalStack.push(_save_load_window)
+	_save_load_window.connect("slot_loaded", _on_slot_loaded)
+	_save_load_window.connect("closed", _on_save_load_closed)
+
+
+func _on_slot_loaded(slot: int) -> void:
+	# Game.deserialize уже выполнен внутри SaveSystem.load_slot; мир пересоздаёт Main.
+	slot_loaded_relayed.emit(slot)
+
+
+func _on_save_load_closed() -> void:
+	_save_load_window = null
+
+
+## Окно Options поверх EscMenu; EscMenu остаётся открытым под ним (решение P3).
+func _open_options_window() -> void:
+	if _options_window != null:
+		return
+	_options_window = (load("res://scripts/ui/OptionsWindow.gd") as GDScript).new()
+	add_child(_options_window)
+	_options_window.show_with_context("in_game")
+	ModalStack.push(_options_window)
+	_options_window.connect("closed", _on_options_closed)
+
+
+func _on_options_closed() -> void:
+	_options_window = null
+
+
+# ---------- Применение опций к миру ----------
+
+## Brightness (adjustment) и post_process (glow) — немедленно, в т.ч. по
+## Events.settings_changed при живом окне Options.
+func _apply_environment_settings() -> void:
+	if _env == null:
+		return
+	_env.adjustment_enabled = true
+	_env.adjustment_brightness = clampf(float(Settings.get_value("brightness")), 0.5, 2.0)
+	_env.glow_enabled = bool(Settings.get_value("post_process"))
+
+
+## Edge scroll: вращение камеры у краёв экрана (мануал p.6).
+## При MOUSE_MODE_CAPTURED позиция мыши «застывает» в центре — поведение
+## проверяется в приёмке; код оставлен для видимого курсора (см. UNVERIFIED_API).
+func _edge_scroll(delta: float) -> void:
+	if not bool(Settings.get_value("edge_scroll")):
+		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var vp := get_viewport()
+	var size := vp.get_visible_rect().size
+	var pos := vp.get_mouse_position()
+	if pos.x <= EDGE_BORDER_PX:
+		_yaw += EDGE_ROTATE_SPEED * delta
+	elif pos.x >= size.x - EDGE_BORDER_PX:
+		_yaw -= EDGE_ROTATE_SPEED * delta
+	if pos.y <= EDGE_BORDER_PX:
+		_pitch = clampf(_pitch + EDGE_ROTATE_SPEED * 0.5 * delta, -PITCH_LIMIT, PITCH_LIMIT)
+	elif pos.y >= size.y - EDGE_BORDER_PX:
+		_pitch = clampf(_pitch - EDGE_ROTATE_SPEED * 0.5 * delta, -PITCH_LIMIT, PITCH_LIMIT)
+
+
+## Footsteps: опция + движение по полу -> Audio.play_sfx раз в FOOTSTEP_INTERVAL.
+func _footsteps(delta: float) -> void:
+	if not bool(Settings.get_value("footsteps")):
+		return
+	if not _player.is_on_floor() or _player.velocity.length() <= MIN_MOVE_SPEED:
+		_footstep_accum = 0.0
+		return
+	_footstep_accum += delta
+	if _footstep_accum < FOOTSTEP_INTERVAL:
+		return
+	_footstep_accum = 0.0
+	# Файла нет — Audio тихо игнорирует отсутствующий ассет (правило 5).
+	Audio.play_sfx(FOOTSTEP_PATH)
 
 
 # ---------- HUD ----------
@@ -214,8 +353,8 @@ func _update_hud() -> void:
 	var ch := Game.get_active_character()
 	var character_name := "—" if ch == null else ch.data.display_name
 	var day_night := "ночь" if Game.is_night() else "день"
-	# Время в левом верхнем углу (мануал, p.8). Золото теперь только в PartyHUD.
-	_hud_label.text = "WASD/стрелки — движение, мышь — обзор, Shift — бег, Esc — пауза, Alt+I — статы, F9 — уровень, F10/F11 — сейв/лоад\n%s | %02d:%02d, день %d (%s)" % [
+	# Время в левом верхнем углу (мануал, p.8). Золото только в PartyHUD.
+	_hud_label.text = "WASD/стрелки — движение, мышь — обзор, Shift — бег, Esc — меню, Alt+I — статы, F9 — уровень, F10/F11 — сейв/лоад\n%s | %02d:%02d, день %d (%s)" % [
 		character_name,
 		Game.get_hour(),
 		Game.get_minute(),
@@ -239,19 +378,3 @@ func _on_active_changed(_index: int) -> void:
 func _on_level_up(_character_id: String, _new_level: int) -> void:
 	# Уровень мог изменить dex -> walk_speed; перечитываем.
 	_update_speed_from_active()
-
-
-# ---------- Пауза ----------
-
-func _set_paused(paused: bool) -> void:
-	_paused = paused
-	if _pause_overlay != null:
-		_pause_overlay.visible = paused
-	# Пауза освобождает курсор, снятие — захватывает обратно.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
-
-
-## Окно статов закрыто: захватываем курсор, если мир не на паузе.
-func _on_stats_closed() -> void:
-	if not _paused:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -1,10 +1,13 @@
 # Корневой скрипт единственной сцены res://scenes/Main.tscn.
 # Всё дерево создаётся кодом (правило 1); скрипты меню и мира подгружаются
 # через load() по путям, чтобы не создавать preload-циклы (правило 4).
+# P3: Options/Load из меню открывают окна поверх меню; в игре загрузка слота
+# пересоздаёт мир через единственную точку входа _spawn_world(force).
 extends Node
 
 var _main_menu: Node = null
 var _world: Node = null
+var _menu_window: Node = null  # OptionsWindow/SaveLoadWindow поверх меню (main_menu)
 
 
 func _ready() -> void:
@@ -12,27 +15,62 @@ func _ready() -> void:
 	add_child(_main_menu)
 	_main_menu.connect("new_game_pressed", on_new_game)
 	_main_menu.connect("load_pressed", on_load)
+	_main_menu.connect("options_pressed", on_options)
 	_main_menu.connect("exit_pressed", on_exit)
 
 
 func on_new_game() -> void:
 	Game.new_game()
 	_dismiss_menu()
-	_enter_world()
+	_spawn_world()
 
 
-## Загрузка слота 1: мир запускается без сброса состояния (Game.deserialize уже вызван).
+## Меню Load -> окно слотов (6 слотов); фактический запуск мира — по slot_loaded.
 func on_load() -> void:
-	if SaveSystem.load_slot(1):
-		_dismiss_menu()
-		_enter_world()
-	else:
-		print("Main: загрузка не удалась — остаёмся в меню")
+	_open_save_load_menu()
+
+
+## Меню Options -> окно настроек поверх меню (мануал p.6).
+func on_options() -> void:
+	_open_options_menu()
 
 
 func on_exit() -> void:
 	get_tree().quit()
 
+
+# ---------- Окна поверх главного меню ----------
+
+func _open_save_load_menu() -> void:
+	if _menu_window != null:
+		return
+	_menu_window = (load("res://scripts/ui/SaveLoadWindow.gd") as GDScript).new()
+	add_child(_menu_window)
+	_menu_window.show_with_mode("load", "main_menu")
+	_menu_window.connect("slot_loaded", _on_menu_slot_loaded)
+	_menu_window.connect("closed", _on_menu_window_closed)
+
+
+## Успешная загрузка из меню: Game.deserialize уже вызван в SaveSystem.load_slot.
+func _on_menu_slot_loaded(_slot: int) -> void:
+	_dismiss_menu()
+	_spawn_world()
+
+
+func _open_options_menu() -> void:
+	if _menu_window != null:
+		return
+	_menu_window = (load("res://scripts/ui/OptionsWindow.gd") as GDScript).new()
+	add_child(_menu_window)
+	_menu_window.show_with_context("main_menu")
+	_menu_window.connect("closed", _on_menu_window_closed)
+
+
+func _on_menu_window_closed() -> void:
+	_menu_window = null
+
+
+# ---------- Меню и мир ----------
 
 func _dismiss_menu() -> void:
 	if _main_menu != null and is_instance_valid(_main_menu):
@@ -40,9 +78,21 @@ func _dismiss_menu() -> void:
 		_main_menu = null
 
 
-## Мир создаётся один раз: повторный вызов (например, после загрузки) игнорируется.
-func _enter_world() -> void:
+## Единственная точка создания мира.
+## force=false: повторный вызов игнорируется; force=true: мир пересоздаётся
+## (эквивалент _reload_world из промпта) — используется при загрузке слота в игре.
+## Состояние Game уже актуально (deserialize выполнен до сигнала slot_loaded).
+func _spawn_world(force: bool = false) -> void:
 	if _world != null and is_instance_valid(_world):
-		return
+		if not force:
+			return
+		_world.queue_free()
 	_world = (load("res://scripts/world/TestBoot.gd") as GDScript).new()
 	add_child(_world)
+	_world.connect("slot_loaded_relayed", _on_world_slot_loaded)
+
+
+## Загрузка слота из игры: SaveLoadWindow (in_game) -> TestBoot ретранслирует
+## slot_loaded -> пересоздаём мир с состоянием из слота.
+func _on_world_slot_loaded(_slot: int) -> void:
+	_spawn_world(true)
