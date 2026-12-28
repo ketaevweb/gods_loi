@@ -59,6 +59,14 @@ func _run_all() -> void:
         await _shot_options()
         await _shot_castle_night()
         await _shot_forest()
+        # P6: бой — старт/таргет/удар/победа/поражение/формации/кастер.
+        await _shot_battle_start()
+        await _shot_battle_target()
+        await _shot_battle_action()
+        await _shot_battle_victory()
+        await _shot_battle_defeat()
+        await _shot_battle_formation()
+        await _shot_battle_caster()
 
 
 # ---------- Сценарии ----------
@@ -233,6 +241,194 @@ func _shot_forest() -> void:
         LocationManager.enter_location("forest", true)
         await _frames(6)
         await shot("12_forest")
+
+
+# ---------- P6: бой ----------
+
+## Битва с волком леса: старт — обе стороны, очередь ходов, меню действий.
+func _shot_battle_start() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null or scene.enemies_spawned.is_empty():
+                return
+        var wolf: EnemyPlaceholder = scene.enemies_spawned[0]
+        _world._player.global_position = wolf.global_position + Vector3(1.2, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(8)
+        var battle := _battle()
+        if battle == null:
+                return
+        await _frames(4)
+        await shot("20_battle_start")
+
+
+## Выбор цели — попап со списком живых врагов и их HP.
+func _shot_battle_target() -> void:
+        var battle := _battle()
+        if battle == null:
+                return
+        battle._ui._on_attack_pressed()
+        await _frames(3)
+        await shot("21_battle_target")
+
+
+## Удар — выпад модели + всплывающий урон над целью. Ловим момент: ждём
+## action_resolved (попап спавнится в начале анимации) + 3 кадра.
+func _shot_battle_action() -> void:
+        var battle := _battle()
+        if battle == null:
+                return
+        var resolved := [false]
+        battle.manager.action_resolved.connect(func(_r: Dictionary) -> void: resolved[0] = true)
+        battle._ui._on_target_chosen(0, "")  # тот же путь, что клик по цели
+        var wait := 0
+        while not resolved[0] and wait < 300:
+                wait += 1
+                await _frames(1)
+        # РОВНО 1 кадр: попап создаётся в кадре N (до отрисовки), рендерится в
+        # N+1; при llvmpipe-кадре ~0.1 c это ещё середина анимации (0.45 c) и
+        # задолго до end-экрана. shot() ждёт frame_post_draw уже НОВОГО кадра.
+        await _frames(1)
+        await shot("22_battle_action")
+
+
+## Экран победы: XP/gold/loot + Continue. Волк умирает за 1–2 атаки партии.
+func _shot_battle_victory() -> void:
+        var battle := _battle()
+        if battle == null:
+                return
+        var guard := 0
+        while not battle.manager.finished and guard < 10:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                await _frames(45)
+        await _frames(50)
+        await shot("23_battle_victory")
+        # Закрываем экран победы кнопкой Continue (путь WorldRoot).
+        battle._ui.end_screen_closed.emit("load_autosave")
+        await _frames(6)
+
+
+## Экран поражения: сужаем партию до ослабленного героя vs клирик.
+func _shot_battle_defeat() -> void:
+        var weak := Game.party[1]
+        weak.str = 1
+        weak.vit = 1
+        weak.unequip_to_inventory("weapon")  # рукопашная: без крит-ваншота
+        weak.recalc_stats()
+        weak.hp = weak.max_hp
+        Game.party.clear()
+        Game.party.append(weak)
+        Game.set_active(0)
+        var fake := EnemyPlaceholder.new()
+        LocationManager.current_scene.add_child(fake)
+        fake.setup("mortagorn_cleric")
+        _world.start_battle_for_enemy(fake)
+        await _frames(6)
+        var battle := _battle()
+        if battle == null:
+                return
+        var guard := 0
+        while not battle.manager.finished and guard < 80:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                await _frames(45)
+        await _frames(50)
+        await shot("24_battle_defeat")
+        # Continue -> reload autosave: партия из сейва (4 героя), замок.
+        battle._ui.end_screen_closed.emit("load_autosave")
+        await _frames(8)
+
+
+## Формация 2×2: front (vivien/ervin/kael) и back (lyra) против фейкового волка.
+func _shot_battle_formation() -> void:
+        if LocationManager.current_scene == null:
+                return
+        var fake := EnemyPlaceholder.new()
+        LocationManager.current_scene.add_child(fake)
+        fake.setup("wolf")
+        _world.start_battle_for_enemy(fake)
+        await _frames(8)
+        var battle := _battle()
+        if battle == null:
+                return
+        await _frames(4)
+        await shot("25_battle_formation")
+        # Выходим побегом (волк остаётся... фейковый узел уберём руками).
+        var guard := 0
+        while not battle.manager.finished and guard < 10:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                battle._on_player_action_chosen({"type": "flee"})
+                await _frames(45)
+        battle._ui.end_screen_closed.emit("load_autosave")
+        await _frames(6)
+
+
+## Кастер: клирик Мортаргорна кастует death_bolt (ход врага, попап урона).
+## Ждём ХОДА клирика (партия защищается — не убивает), затем action_resolved
+## каста + 3 кадра — попап урона в кадре.
+func _shot_battle_caster() -> void:
+        if LocationManager.current_scene == null:
+                return
+        var fake := EnemyPlaceholder.new()
+        LocationManager.current_scene.add_child(fake)
+        fake.setup("mortagorn_cleric")
+        _world.start_battle_for_enemy(fake)
+        await _frames(6)
+        var battle := _battle()
+        if battle == null:
+                return
+        var cleric_acted := [false]
+        battle.manager.action_resolved.connect(func(r: Dictionary) -> void:
+                if String(r.get("actor", "")).to_lower().contains("cleric"):
+                        cleric_acted[0] = true)
+        var guard := 0
+        while not cleric_acted[0] and not battle.manager.finished and guard < 40:
+                guard += 1
+                var actor: Variant = battle.manager.current_actor
+                if actor != null and actor.is_player_side and not battle._busy:
+                        battle._on_player_action_chosen({"type": "defend"})
+                await _frames(45)
+        if not battle.manager.finished:
+                await _frames(1)  # попап урона рендерится со следующего кадра
+                await shot("26_battle_caster")
+        # Добор: добиваем клирика и закрываем экран.
+        guard = 0
+        while not battle.manager.finished and guard < 20:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                await _frames(45)
+        await _frames(45)
+        battle._ui.end_screen_closed.emit("load_autosave")
+        await _frames(6)
+
+
+func _battle() -> BattleScene:
+        if _world == null or _world._battle_scene == null:
+                return null
+        return _world._battle_scene as BattleScene
+
+
+func _wait_player_turn(battle: BattleScene) -> void:
+        var wait := 0
+        while not battle.manager.finished and wait < 600:
+                var actor: Variant = battle.manager.current_actor
+                if actor != null and actor.is_player_side and not battle._busy:
+                        return
+                wait += 1
+                await _frames(1)
 
 
 func _cleanup() -> void:

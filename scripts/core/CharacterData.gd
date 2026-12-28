@@ -46,6 +46,14 @@ var starting_inventory: Array[Dictionary] = []
 # Нельзя снять/перенести (мануал, p.11 Equipment: soul-bounded).
 var soulbound_items: Array[String] = []
 
+# P6: ряд в бою (0 = front, 1 = back). Решение промпта 3.2: warriors/archers
+# front, mage — back; задаётся в characters.json, читает BattleManager.
+var default_row: int = 0
+# P6: заклинания, известные персонажу (id из spells.json). Мануал не даёт
+# стартовой книги — решение P6: Lyra знает fire_bolt/ice_shard/heal;
+# изучение заклинаний (книга/мастера) — P7.
+var spells: Array[String] = []
+
 # Портрет/модель: пути проверяются через Assets.exists(); отсутствующий
 # ассет -> цветной квадрат-заглушка (portrait_color), правило 5 проекта.
 var portrait_path: String = ""
@@ -54,78 +62,86 @@ var model_path: String = ""
 
 
 static func from_dict(d: Dictionary) -> CharacterData:
-	var cd := CharacterData.new()
-	cd.id = String(d.get("id", ""))
-	cd.display_name = String(d.get("display_name", cd.id))
-	cd.role = String(d.get("role", ""))
-	cd.base_str = int(d.get("base_str", 10))
-	cd.base_dex = int(d.get("base_dex", 10))
-	cd.base_int = int(d.get("base_int", 10))
-	cd.base_vit = int(d.get("base_vit", 10))
-	cd.base_luck = int(d.get("base_luck", 10))
-	cd.base_hp = int(d.get("base_hp", 0))
-	cd.base_mp = int(d.get("base_mp", 0))
-	cd.base_walk_speed = float(d.get("base_walk_speed", 5.0))
-	cd.growth_hp_per_level = int(d.get("growth_hp_per_level", 0))
-	cd.growth_mp_per_level = int(d.get("growth_mp_per_level", 0))
-	cd.growth_stat_points_per_level = maxi(int(d.get("growth_stat_points_per_level", 1)), 0)
+        var cd := CharacterData.new()
+        cd.id = String(d.get("id", ""))
+        cd.display_name = String(d.get("display_name", cd.id))
+        cd.role = String(d.get("role", ""))
+        cd.base_str = int(d.get("base_str", 10))
+        cd.base_dex = int(d.get("base_dex", 10))
+        cd.base_int = int(d.get("base_int", 10))
+        cd.base_vit = int(d.get("base_vit", 10))
+        cd.base_luck = int(d.get("base_luck", 10))
+        cd.base_hp = int(d.get("base_hp", 0))
+        cd.base_mp = int(d.get("base_mp", 0))
+        cd.base_walk_speed = float(d.get("base_walk_speed", 5.0))
+        cd.growth_hp_per_level = int(d.get("growth_hp_per_level", 0))
+        cd.growth_mp_per_level = int(d.get("growth_mp_per_level", 0))
+        cd.growth_stat_points_per_level = maxi(int(d.get("growth_stat_points_per_level", 1)), 0)
 
-	var raw_cycle: Variant = d.get("growth_cycle", [])
-	if raw_cycle is Array:
-		for entry in raw_cycle:
-			cd.growth_cycle.append(String(entry))
+        var raw_cycle: Variant = d.get("growth_cycle", [])
+        if raw_cycle is Array:
+                for entry in raw_cycle:
+                        cd.growth_cycle.append(String(entry))
 
-	var raw_jobs: Variant = d.get("job_defs", {})
-	if raw_jobs is Dictionary:
-		cd.job_defs = raw_jobs
+        var raw_jobs: Variant = d.get("job_defs", {})
+        if raw_jobs is Dictionary:
+                cd.job_defs = raw_jobs
 
-	var raw_equipment: Variant = d.get("starting_equipment", {})
-	if raw_equipment is Dictionary:
-		cd.starting_equipment = raw_equipment
+        var raw_equipment: Variant = d.get("starting_equipment", {})
+        if raw_equipment is Dictionary:
+                cd.starting_equipment = raw_equipment
 
-	var raw_starting_inv: Variant = d.get("starting_inventory", [])
-	if raw_starting_inv is Array:
-		for entry in raw_starting_inv:
-			if entry is Dictionary:
-				cd.starting_inventory.append({
-					"id": String(entry.get("id", "")),
-					"count": maxi(int(entry.get("count", 1)), 1),
-				})
+        var raw_starting_inv: Variant = d.get("starting_inventory", [])
+        if raw_starting_inv is Array:
+                for entry in raw_starting_inv:
+                        if entry is Dictionary:
+                                cd.starting_inventory.append({
+                                        "id": String(entry.get("id", "")),
+                                        "count": maxi(int(entry.get("count", 1)), 1),
+                                })
 
-	var raw_soulbound: Variant = d.get("soulbound_items", [])
-	if raw_soulbound is Array:
-		for entry in raw_soulbound:
-			cd.soulbound_items.append(String(entry))
+        var raw_soulbound: Variant = d.get("soulbound_items", [])
+        if raw_soulbound is Array:
+                for entry in raw_soulbound:
+                        cd.soulbound_items.append(String(entry))
 
-	cd.portrait_path = String(d.get("portrait_path", ""))
-	# Некорректная строка цвета -> fallback-цвет (Color.from_string не падает).
-	cd.portrait_color = Color.from_string(String(d.get("portrait_color", "")), cd.portrait_color)
-	cd.model_path = String(d.get("model_path", ""))
-	return cd
+        cd.default_row = clampi(int(d.get("default_row", 0)), 0, 1)
+        var raw_spells: Variant = d.get("spells", [])
+        if raw_spells is Array:
+                for entry in raw_spells:
+                        cd.spells.append(String(entry))
+
+        cd.portrait_path = String(d.get("portrait_path", ""))
+        # Некорректная строка цвета -> fallback-цвет (Color.from_string не падает).
+        cd.portrait_color = Color.from_string(String(d.get("portrait_color", "")), cd.portrait_color)
+        cd.model_path = String(d.get("model_path", ""))
+        return cd
 
 
 func to_dict() -> Dictionary:
-	return {
-		"id": id,
-		"display_name": display_name,
-		"role": role,
-		"base_str": base_str,
-		"base_dex": base_dex,
-		"base_int": base_int,
-		"base_vit": base_vit,
-		"base_luck": base_luck,
-		"base_hp": base_hp,
-		"base_mp": base_mp,
-		"base_walk_speed": base_walk_speed,
-		"growth_hp_per_level": growth_hp_per_level,
-		"growth_mp_per_level": growth_mp_per_level,
-		"growth_stat_points_per_level": growth_stat_points_per_level,
-		"growth_cycle": growth_cycle.duplicate(),
-		"job_defs": job_defs.duplicate(true),
-		"starting_equipment": starting_equipment.duplicate(true),
-		"starting_inventory": starting_inventory.duplicate(true),
-		"soulbound_items": soulbound_items.duplicate(),
-		"portrait_path": portrait_path,
-		"portrait_color": portrait_color.to_html(true),
-		"model_path": model_path,
-	}
+        return {
+                "id": id,
+                "display_name": display_name,
+                "role": role,
+                "base_str": base_str,
+                "base_dex": base_dex,
+                "base_int": base_int,
+                "base_vit": base_vit,
+                "base_luck": base_luck,
+                "base_hp": base_hp,
+                "base_mp": base_mp,
+                "base_walk_speed": base_walk_speed,
+                "growth_hp_per_level": growth_hp_per_level,
+                "growth_mp_per_level": growth_mp_per_level,
+                "growth_stat_points_per_level": growth_stat_points_per_level,
+                "growth_cycle": growth_cycle.duplicate(),
+                "job_defs": job_defs.duplicate(true),
+                "starting_equipment": starting_equipment.duplicate(true),
+                "starting_inventory": starting_inventory.duplicate(true),
+                "soulbound_items": soulbound_items.duplicate(),
+                "default_row": default_row,
+                "spells": spells.duplicate(),
+                "portrait_path": portrait_path,
+                "portrait_color": portrait_color.to_html(true),
+                "model_path": model_path,
+        }

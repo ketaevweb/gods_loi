@@ -36,6 +36,7 @@
       {"id": "minor_mana_potion", "count": 2}
     ],
     "soulbound_items": ["vivien_gods_shard"],
+    "default_row": 0,
     "portrait_path": "res://assets/portraits/vivien.png",
     "portrait_color": "#6e4f9e",
     "model_path": "res://assets/models/vivien.glb"
@@ -77,6 +78,7 @@
       {"id": "minor_heal_potion", "count": 3}
     ],
     "soulbound_items": ["ervin_family_blade"],
+    "default_row": 0,
     "portrait_path": "res://assets/portraits/ervin.png",
     "portrait_color": "#9c4444",
     "model_path": "res://assets/models/ervin.glb"
@@ -117,6 +119,8 @@
       {"id": "waterskin_small", "count": 1}
     ],
     "soulbound_items": ["lyra_focus_crystal"],
+    "default_row": 1,
+    "spells": ["fire_bolt", "ice_shard", "heal"],
     "portrait_path": "res://assets/portraits/lyra.png",
     "portrait_color": "#3f7fae",
     "model_path": "res://assets/models/lyra.glb"
@@ -157,6 +161,7 @@
       {"id": "waterskin_small", "count": 1}
     ],
     "soulbound_items": [],
+    "default_row": 0,
     "portrait_path": "res://assets/portraits/kael.png",
     "portrait_color": "#4f8c5a",
     "model_path": "res://assets/models/kael.glb"

@@ -1,0 +1,39 @@
+[
+        {
+                "id": "death_bolt",
+                "display_name": "Death Bolt",
+                "description": "A bolt of Mortagorn's death magic. Ordinary defences are useless against it (manual p.11).",
+                "school": "death",
+                "mana_cost": 8,
+                "power": 30,
+                "target": "single"
+        },
+        {
+                "id": "fire_bolt",
+                "display_name": "Fire Bolt",
+                "description": "A small fiery projectile. May set the target ablaze.",
+                "school": "fire",
+                "mana_cost": 6,
+                "power": 25,
+                "target": "single",
+                "status": {"name": "burning", "chance": 0.3, "turns": 2}
+        },
+        {
+                "id": "ice_shard",
+                "display_name": "Ice Shard",
+                "description": "A jagged shard of ice hurled at the foe.",
+                "school": "ice",
+                "mana_cost": 6,
+                "power": 22,
+                "target": "single"
+        },
+        {
+                "id": "heal",
+                "display_name": "Heal",
+                "description": "Holy light mends the caster's wounds.",
+                "school": "holy",
+                "mana_cost": 10,
+                "power": 40,
+                "target": "self"
+        }
+]

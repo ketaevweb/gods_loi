@@ -1,0 +1,493 @@
+# BattleUI — интерфейс боя (P6; промпт 4.2). CanvasLayer layer=50 (выше всех
+# мировых окон). Компоновка:
+#   верх   — полоса очереди ходов + «Round N — Turn: <name>»;
+#   право  — лог последних 8 событий;
+#   низ    — 5 кнопок действий: Attack / Skill / Item / Defend / Flee;
+#   попапы — выбор цели (живые враги), список заклинаний (с mana-cost),
+#            список расходников; Esc закрывает попап/меню (тогл).
+#   конец  — полноэкранный экран Victory (XP/gold/loot + Continue) или Defeat
+#            (Retry → autosave / New Game), промпт 6.4.
+# НЕ регистрируется в ModalStack: бой — состояние, не модальное окно.
+class_name BattleUI
+extends CanvasLayer
+
+signal action_selected(action: Dictionary)
+signal end_screen_closed(choice: String)  # "load_autosave" | "new_game"
+
+const LAYER: int = 50
+const LOG_LINES: int = 8
+const PANEL_STYLE := "panel_bg"
+
+var _root: Control
+var _turn_label: Label
+var _queue_label: Label
+var _log_label: Label
+var _menu_panel: PanelContainer
+var _menu_title: Label
+var _attack_btn: Button
+var _skill_btn: Button
+var _item_btn: Button
+var _defend_btn: Button
+var _flee_btn: Button
+var _popup_panel: PanelContainer
+var _popup_title: Label
+var _popup_box: VBoxContainer
+var _end_root: Control
+var _end_title: Label
+var _end_body: Label
+var _current_actor: BattleCombatant = null
+var _menu_visible: bool = false
+var _log_lines: Array[String] = []
+
+
+func _ready() -> void:
+        layer = LAYER
+        _root = Control.new()
+        _root.set_anchors_preset(Control.PRESET_FULL_RECT)
+        _root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        add_child(_root)
+        _build_top_bar()
+        _build_log()
+        _build_action_menu()
+        _build_popup()
+        _build_end_screen()
+        hide_action_menu()
+
+
+# ---------- Верхняя полоса ----------
+
+func _build_top_bar() -> void:
+        # Позиции ПРЯМЫЕ в пикселях (1280×720 canvas): set_anchors_preset
+        # сдвигал offset относительно якоря и уносил панели за экран (фикс по
+        # скриншоту P6 — «Round 1» у правого края).
+        var panel := PanelContainer.new()
+        panel.position = Vector2(340.0, 8.0)
+        panel.custom_minimum_size = Vector2(600.0, 0.0)
+        var box := VBoxContainer.new()
+        panel.add_child(box)
+        _turn_label = Label.new()
+        _turn_label.text = "Round 1"
+        _turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        box.add_child(_turn_label)
+        _queue_label = Label.new()
+        _queue_label.text = ""
+        _queue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _queue_label.add_theme_font_size_override("font_size", 13)
+        box.add_child(_queue_label)
+        _root.add_child(panel)
+
+
+# ---------- Лог (правый верх, под компасом боя) ----------
+
+func _build_log() -> void:
+        var panel := PanelContainer.new()
+        panel.position = Vector2(880.0, 70.0)
+        panel.custom_minimum_size = Vector2(390.0, 190.0)
+        _log_label = Label.new()
+        _log_label.text = ""
+        _log_label.add_theme_font_size_override("font_size", 12)
+        _log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        panel.add_child(_log_label)
+        _root.add_child(panel)
+
+
+# ---------- Меню действий (низ) ----------
+
+func _build_action_menu() -> void:
+        _menu_panel = PanelContainer.new()
+        _menu_panel.position = Vector2(340.0, 630.0)
+        _menu_panel.custom_minimum_size = Vector2(600.0, 78.0)
+        var box := VBoxContainer.new()
+        _menu_panel.add_child(box)
+        _menu_title = Label.new()
+        _menu_title.text = "Battle actions"
+        _menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _menu_title.add_theme_font_size_override("font_size", 12)
+        box.add_child(_menu_title)
+        var row := HBoxContainer.new()
+        row.alignment = BoxContainer.ALIGNMENT_CENTER
+        row.add_theme_constant_override("separation", 10)
+        box.add_child(row)
+        _attack_btn = _make_action_button(row, "Attack")
+        _skill_btn = _make_action_button(row, "Skill")
+        _item_btn = _make_action_button(row, "Item")
+        _defend_btn = _make_action_button(row, "Defend")
+        _flee_btn = _make_action_button(row, "Flee")
+        _attack_btn.pressed.connect(_on_attack_pressed)
+        _skill_btn.pressed.connect(_on_skill_pressed)
+        _item_btn.pressed.connect(_on_item_pressed)
+        _defend_btn.pressed.connect(_on_defend_pressed)
+        _flee_btn.pressed.connect(_on_flee_pressed)
+        _root.add_child(_menu_panel)
+
+
+func _make_action_button(row: HBoxContainer, text: String) -> Button:
+        var btn := Button.new()
+        btn.text = text
+        btn.custom_minimum_size = Vector2(106.0, 40.0)
+        row.add_child(btn)
+        return btn
+
+
+# ---------- Попапы (цель / заклинания / предметы) ----------
+
+func _build_popup() -> void:
+        _popup_panel = PanelContainer.new()
+        _popup_panel.position = Vector2(440.0, 200.0)
+        _popup_panel.custom_minimum_size = Vector2(400.0, 0.0)
+        var box := VBoxContainer.new()
+        _popup_panel.add_child(box)
+        _popup_title = Label.new()
+        _popup_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        box.add_child(_popup_title)
+        _popup_box = VBoxContainer.new()
+        box.add_child(_popup_box)
+        var cancel := Button.new()
+        cancel.text = "Cancel (Esc)"
+        cancel.pressed.connect(_close_popup)
+        box.add_child(cancel)
+        _popup_panel.visible = false
+        _root.add_child(_popup_panel)
+
+
+func _close_popup() -> void:
+        _popup_panel.visible = false
+
+
+# ---------- Экран конца боя ----------
+
+func _build_end_screen() -> void:
+        _end_root = Control.new()
+        _end_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+        var dim := ColorRect.new()
+        dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+        dim.color = Color(0.0, 0.0, 0.0, 0.72)
+        _end_root.add_child(dim)
+        var panel := PanelContainer.new()
+        panel.position = Vector2(390.0, 200.0)
+        panel.custom_minimum_size = Vector2(500.0, 0.0)
+        var box := VBoxContainer.new()
+        box.add_theme_constant_override("separation", 12)
+        panel.add_child(box)
+        _end_title = Label.new()
+        _end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _end_title.add_theme_font_size_override("font_size", 30)
+        box.add_child(_end_title)
+        _end_body = Label.new()
+        _end_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _end_body.add_theme_font_size_override("font_size", 14)
+        box.add_child(_end_body)
+        var row := HBoxContainer.new()
+        row.alignment = BoxContainer.ALIGNMENT_CENTER
+        row.add_theme_constant_override("separation", 14)
+        box.add_child(row)
+        var continue_btn := Button.new()
+        continue_btn.text = "Continue"
+        continue_btn.custom_minimum_size = Vector2(140.0, 42.0)
+        continue_btn.pressed.connect(func() -> void: end_screen_closed.emit("load_autosave"))
+        row.add_child(continue_btn)
+        var new_game_btn := Button.new()
+        new_game_btn.text = "New Game"
+        new_game_btn.custom_minimum_size = Vector2(140.0, 42.0)
+        new_game_btn.pressed.connect(func() -> void: end_screen_closed.emit("new_game"))
+        row.add_child(new_game_btn)
+        _end_root.add_child(panel)
+        _end_root.visible = false
+        _root.add_child(_end_root)
+
+
+# ---------- API ----------
+
+## Показ меню действий активного героя; кнопки Skill/Item дизейблятся,
+## если заклинаний/расходников нет.
+func show_action_menu(actor: BattleCombatant) -> void:
+        _current_actor = actor
+        _menu_visible = true
+        _popup_panel.visible = false
+        _menu_panel.visible = true
+        var spells := _actor_spells(actor)
+        _skill_btn.disabled = spells.is_empty()
+        _item_btn.disabled = _usable_items(actor).is_empty()
+        _update_menu_title(actor)
+
+
+func hide_action_menu() -> void:
+        _menu_visible = false
+        _menu_panel.visible = false
+        _popup_panel.visible = false
+
+
+## Esc в бою: попап открыт → закрыть попап; меню скрыто → показать; иначе скрыть.
+func toggle_action_menu() -> void:
+        if _popup_panel.visible:
+                _close_popup()
+                return
+        if _menu_visible:
+                hide_action_menu()
+        else:
+                if _current_actor != null:
+                        show_action_menu(_current_actor)
+
+
+func update_turn_display(round_number: int, queue: TurnQueue, current: BattleCombatant) -> void:
+        _turn_label.text = "Round %d — Turn: %s" % [round_number,
+                        "—" if current == null else current.display_name]
+        var names: Array[String] = []
+        if queue != null:
+                for c in queue.remaining():
+                        names.append(c.display_name)
+        _queue_label.text = " | ".join(names) if not names.is_empty() else "—"
+
+
+func append_result_log(result: Dictionary) -> void:
+        var line := _format_result(result)
+        _log_lines.append(line)
+        while _log_lines.size() > LOG_LINES:
+                _log_lines.pop_front()
+        _log_label.text = "\n".join(_log_lines)
+
+
+func show_end_screen(result: String, rewards: Dictionary) -> void:
+        hide_action_menu()
+        _end_root.visible = true
+        var defeat := result == "defeat"
+        var flee := result == "flee"
+        _end_title.text = "Defeat..." if defeat else ("Escaped!" if flee else "Victory!")
+        _end_title.add_theme_color_override("font_color",
+                        Color(0.9, 0.4, 0.35) if defeat else Color(0.95, 0.85, 0.4))
+        var body_lines: Array[String] = []
+        if defeat:
+                body_lines.append("Your party has fallen.")
+                body_lines.append("Continue — load the last autosave; New Game — start over.")
+        elif flee:
+                body_lines.append("You escaped from the battle.")
+                body_lines.append("The enemy remains at its place.")
+        else:
+                var xp_lines: Array[String] = []
+                var xp_map: Dictionary = rewards.get("xp", {})
+                for char_id in xp_map:
+                        xp_lines.append("%s +%d XP" % [char_id, int(xp_map[char_id])])
+                body_lines.append("Hero XP: " + (", ".join(xp_lines) if not xp_lines.is_empty() else "0"))
+                var job_map: Dictionary = rewards.get("job_xp", {})
+                var job_lines: Array[String] = []
+                for char_id in job_map:
+                        var entry: Dictionary = job_map[char_id]
+                        job_lines.append("%s (F%d/M%d)" % [char_id,
+                                        int(entry.get("fighter", 0)), int(entry.get("mage", 0))])
+                if not job_lines.is_empty():
+                        body_lines.append("Job XP (Fighter/Mage): " + ", ".join(job_lines))
+                body_lines.append("Gold: +%d" % int(rewards.get("gold", 0)))
+                var loot: Array = rewards.get("loot", [])
+                if loot.is_empty():
+                        body_lines.append("Loot: —")
+                else:
+                        var loot_lines: Array[String] = []
+                        for entry in loot:
+                                loot_lines.append("%s x%d" % [String(entry.get("item_id", "?")),
+                                                int(entry.get("count", 0))])
+                        body_lines.append("Loot: " + ", ".join(loot_lines))
+                var lost: Array = rewards.get("lost_loot", [])
+                for entry in lost:
+                        body_lines.append("Inventory full — lost %s x%d" % [
+                                        String(entry.get("item_id", "?")), int(entry.get("count", 0))])
+                for level_up in rewards.get("level_ups", []):
+                        body_lines.append("LEVEL UP: %s -> %d" % [
+                                        String(level_up.get("char_id", "?")),
+                                        int(level_up.get("new_level", 0))])
+        _end_body.text = "\n".join(body_lines)
+
+
+# ---------- Обработчики кнопок ----------
+
+func _on_attack_pressed() -> void:
+        _open_target_popup()
+
+
+func _on_skill_pressed() -> void:
+        var spells := _actor_spells(_current_actor)
+        if spells.is_empty():
+                return
+        _open_popup("Choose spell")
+        for spell_id in spells:
+                var spell: Dictionary = DB.get_spell(spell_id)
+                if spell.is_empty():
+                        continue
+                var mana_cost := int(spell.get("mana_cost", 0))
+                var can_cast := _current_actor != null and _current_actor.current_mp >= mana_cost
+                var btn := Button.new()
+                btn.text = "%s (%s, %d MP, power %d)" % [
+                                String(spell.get("display_name", spell_id)),
+                                String(spell.get("school", "?")), mana_cost,
+                                int(spell.get("power", 0))]
+                btn.disabled = not can_cast
+                btn.pressed.connect(_on_spell_chosen.bind(spell_id))
+                _popup_box.add_child(btn)
+
+
+func _on_item_pressed() -> void:
+        var items := _usable_items(_current_actor)
+        if items.is_empty():
+                return
+        _open_popup("Choose item (applied to self)")
+        for item_id in items:
+                var item := DB.get_item_data(item_id)
+                if item == null:
+                        continue
+                var btn := Button.new()
+                var effects: Array[String] = []
+                if item.heal_hp > 0:
+                        effects.append("HP +%d" % item.heal_hp)
+                if item.heal_mp > 0:
+                        effects.append("MP +%d" % item.heal_mp)
+                btn.text = "%s x%d (%s)" % [item.display_name,
+                                _current_actor.character.inventory.count_item(item_id),
+                                ", ".join(effects) if not effects.is_empty() else "use"]
+                btn.pressed.connect(_on_item_chosen.bind(item_id))
+                _popup_box.add_child(btn)
+
+
+func _on_defend_pressed() -> void:
+        hide_action_menu()
+        action_selected.emit({"type": "defend"})
+
+
+func _on_flee_pressed() -> void:
+        hide_action_menu()
+        action_selected.emit({"type": "flee"})
+
+
+func _on_spell_chosen(spell_id: String) -> void:
+        var spell: Dictionary = DB.get_spell(spell_id)
+        if spell.is_empty():
+                return
+        if String(spell.get("school", "")) == "holy" and String(spell.get("target", "")) == "self":
+                hide_action_menu()
+                action_selected.emit({"type": "skill", "spell_id": spell_id})
+                return
+        _open_target_popup(spell_id)
+
+
+func _on_item_chosen(item_id: String) -> void:
+        hide_action_menu()
+        action_selected.emit({"type": "item", "item_id": item_id})
+
+
+# ---------- Выбор цели ----------
+
+func _open_target_popup(spell_id: String = "") -> void:
+        var enemies_living: Array[BattleCombatant] = []
+        # Список врагов берём у сцены через группу менеджера: BattleUI не держит
+        # ссылку на manager — цель выбирается по enemy_index.
+        enemies_living = _living_enemies()
+        if enemies_living.is_empty():
+                return
+        _open_popup("Choose target")
+        for e in enemies_living:
+                var btn := Button.new()
+                btn.text = "%s (%d/%d)%s" % [e.display_name, e.current_hp, e.max_hp_of(),
+                                "  row: back" if e.row == 1 else ""]
+                btn.pressed.connect(_on_target_chosen.bind(e.enemy_index, spell_id))
+                _popup_box.add_child(btn)
+
+
+func _on_target_chosen(enemy_index: int, spell_id: String) -> void:
+        hide_action_menu()
+        if spell_id.is_empty():
+                action_selected.emit({"type": "attack", "target_idx": enemy_index})
+        else:
+                action_selected.emit({"type": "skill", "spell_id": spell_id, "target_idx": enemy_index})
+
+
+func _open_popup(title: String) -> void:
+        _popup_title.text = title
+        for child in _popup_box.get_children():
+                child.queue_free()
+        _popup_panel.visible = true
+
+
+# ---------- Esc-иерархия боя ----------
+
+func _unhandled_input(event: InputEvent) -> void:
+        if not _root.visible:
+                return
+        if event.is_action_pressed("pause"):
+                toggle_action_menu()
+                get_viewport().set_input_as_handled()
+
+
+# ---------- Данные актора ----------
+
+func _actor_spells(actor: BattleCombatant) -> Array[String]:
+        if actor == null or not actor.is_player_side or actor.character == null:
+                return []
+        return actor.character.data.spells
+
+
+func _usable_items(actor: BattleCombatant) -> Array[String]:
+        var out: Array[String] = []
+        if actor == null or not actor.is_player_side or actor.character == null:
+                return out
+        for stack in actor.character.inventory.get_all_stacks():
+                var item := DB.get_item_data(String(stack.get("item_id", "")))
+                if item != null and item.is_usable():
+                        out.append(item.id)
+        return out
+
+
+func _living_enemies() -> Array[BattleCombatant]:
+        # BattleScene — родитель CanvasLayer: ищем manager вверх по дереву.
+        var scene := _find_battle_scene()
+        if scene == null or scene.manager == null:
+                return []
+        return scene.manager._enemies_living()
+
+
+func _find_battle_scene() -> BattleScene:
+        var parent := get_parent()
+        while parent != null:
+                if parent is BattleScene:
+                        return parent
+                parent = parent.get_parent()
+        return null
+
+
+func _update_menu_title(actor: BattleCombatant) -> void:
+        if _menu_title != null and actor != null:
+                _menu_title.text = "%s — HP %d/%d, MP %d/%d" % [actor.display_name,
+                                actor.current_hp, actor.max_hp_of(),
+                                actor.current_mp, actor.max_mp_of()]
+
+
+# ---------- Формат лога ----------
+
+func _format_result(result: Dictionary) -> String:
+        var actor := String(result.get("actor", "?"))
+        var target := String(result.get("target", ""))
+        if result.has("invalid"):
+                return "%s: %s" % [actor, String(result.get("invalid", "invalid action"))]
+        match String(result.get("type", "")):
+                "attack":
+                        if bool(result.get("miss", false)):
+                                return "%s attacks %s — MISS" % [actor, target]
+                        var crit := " CRIT!" if bool(result.get("crit", false)) else ""
+                        return "%s hits %s for %d%s" % [actor, target, int(result.get("damage", 0)), crit]
+                "skill":
+                        var spell := String(result.get("spell", "?"))
+                        if result.has("heal"):
+                                return "%s casts %s: heals self +%d" % [actor, spell, int(result.get("heal", 0))]
+                        if bool(result.get("miss", false)):
+                                return "%s casts %s — MISS" % [actor, spell]
+                        return "%s casts %s: %s takes %d%s" % [actor, spell, target,
+                                        int(result.get("damage", 0)),
+                                        " CRIT!" if bool(result.get("crit", false)) else ""]
+                "item":
+                        return "%s uses %s (+%d HP)" % [actor, String(result.get("item", "?")),
+                                        int(result.get("heal", 0))]
+                "defend":
+                        return "%s defends (+50%% defences)" % actor
+                "flee":
+                        if bool(result.get("flee_success", false)):
+                                return "%s escapes the battle!" % actor
+                        return "%s fails to flee!" % actor
+                _:
+                        return "%s acts" % actor

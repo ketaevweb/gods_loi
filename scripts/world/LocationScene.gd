@@ -9,6 +9,7 @@ extends Node3D
 signal exit_triggered(to_location_id: String)
 signal npc_interacted(npc_id: String)
 signal animal_interacted(node: Node3D)
+signal enemy_interacted(node: EnemyPlaceholder)  # P6: интеракция E с врагом -> бой
 
 var location_data: LocationData
 var player: CharacterBody3D = null       # назначает WorldRoot после сборки
@@ -18,7 +19,7 @@ var sun: DirectionalLight3D = null
 var lamps: Array[OmniLight3D] = []
 var npcs: Array[NPC] = []
 var animals: Array[Animal] = []
-var enemies_spawned: Array[Node3D] = []
+var enemies_spawned: Array[Node3D] = []          # P6: EnemyPlaceholder вместо заглушек
 var exits: Array[Dictionary] = []        # {area, to_location, radius, label}
 
 
@@ -123,30 +124,18 @@ func _build_npcs() -> void:
                 npcs.append(npc)
 
 
-## Враги — заглушки до P6: боксы с подписью; интеракция — подсказка (промпт:
-## НЕ делать бой). Таблицы enemies.json ещё нет — данные только локации.
+## Враги — P6: EnemyPlaceholder с данными enemies.json (цвет/размер/имя).
+## Интеракция E -> сигнал enemy_interacted -> WorldRoot запускает бой.
 func _build_enemies() -> void:
         for enemy_def in location_data.enemies:
                 var positions: Array = enemy_def.get("positions", [])
                 for raw_pos in positions:
                         var pos := LocationData._vec3(raw_pos)
-                        var holder := Node3D.new()
-                        holder.position = pos
-                        add_child(holder)
-                        var label_text := "%s (battle in P6)" % String(enemy_def.get("id", "enemy")).capitalize()
-                        var mesh := Assets.placeholder_mesh(Vector3(0.6, 0.4, 0.9), Color(0.45, 0.25, 0.2))
-                        mesh.position = Vector3(0.0, 0.2, 0.0)
-                        holder.add_child(mesh)
-                        var label := Label3D.new()
-                        label.text = label_text
-                        label.position = Vector3(0.0, 0.8, 0.0)
-                        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-                        label.pixel_size = 0.01
-                        label.font_size = 18
-                        label.outline_size = 6
-                        label.modulate = Color(0.9, 0.7, 0.65)
-                        holder.add_child(label)
-                        enemies_spawned.append(holder)
+                        var enemy := EnemyPlaceholder.new()
+                        add_child(enemy)
+                        enemy.setup(String(enemy_def.get("id", "enemy")))
+                        enemy.position = pos
+                        enemies_spawned.append(enemy)
 
 
 func _build_animals() -> void:
@@ -209,3 +198,25 @@ func nearest_animal(from_position: Vector3, radius: float = 2.5) -> Animal:
                         best_dist = dist
                         best = animal
         return best
+
+
+## P6: ближайший живой враг в радиусе интеракции (или null).
+func nearest_enemy(from_position: Vector3, radius: float = 2.5) -> EnemyPlaceholder:
+        var best: EnemyPlaceholder = null
+        var best_dist := INF
+        for node in enemies_spawned:
+                var enemy := node as EnemyPlaceholder
+                if enemy == null or not is_instance_valid(enemy):
+                        continue
+                var dist := enemy.global_position.distance_to(from_position)
+                if dist <= enemy.interact_radius and dist < best_dist:
+                        best_dist = dist
+                        best = enemy
+        return best
+
+
+## P6: враг побеждён — убрать с карты (вызывает WorldRoot после victory).
+func remove_enemy(enemy: EnemyPlaceholder) -> void:
+        enemies_spawned.erase(enemy)
+        if is_instance_valid(enemy):
+                enemy.queue_free()

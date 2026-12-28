@@ -1,6 +1,86 @@
 # STATUS — Gods LoI SE Remake
 
-Этап: **P5 (локации, день/ночь, карты, NPC, животные, автосейв)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+Этап: **P6 (боевая система: пошаговый бой, 3-е лицо)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+
+## Что сделано (P6)
+
+- **Данные (блок 1)**: `EnemyData` (Resource, 26 полей: role melee/archer/caster/boss, статы, 7 защит из StatsFormula, crit, initiative (итог = dex+base), xp/job_xp/gold/loot_table, spells, model_color/size), `data/enemies.json` — 7 врагов по таблице промпта (rat 20hp/5xp, wolf 45/15, bandit 60/25, skeleton 55/30 + death 50, **mortagorn_cleric 70hp/60mp, magic 45, death-защита 80, death_bolt — лор стр. 11**, boar 35/10, bear 120/55), `data/spells.json` — 4 заклинания (death_bolt death 8/30, fire_bolt fire 6/25 + статус burning 30%, ice_shard ice 6/22, heal holy 10/40 self). DB.get_enemy/get_spell уже были — таблицы подхватились без правок DB.
+- **Ядро боя (блок 2)**: `BattleFormulas` — ЧИСТЫЕ детерминированные формулы (rng аргументом): hit = 0.75 + (dexA−dexD)·0.01 clamp [0.5..0.95]; physical = max(1, round(melee·coeff − def + ±10%·base)); coeff = 1+(min+max)/100, рукопашная игрока 0.6, у врага melee_power и есть атака (coeff 1.0 — пример промпта rat 8 vs def 298 → 1); crit ×1.5 (константа стр. 9); spell = max(1, round((magic·0.01+1)·power − def(school))) БЕЗ крита/промаха; flee = 0.5 + (dex−max_enemy_dex)·0.02 clamp [0.25..0.95]; difficulty ×0.7/1.0/1.3 floor — ТОЛЬКО к базовым статам врага при спавне (формулы урона не трогаются — калибровка BALANCE.md валидна). `BattleCombatant` (RefCounted, обёртка Character/EnemyData; состояние боя — current_hp/mp, статусы; синк в Character ТОЛЬКО на конце боя). `TurnQueue` (раундовая модель: все ходят раз за раунд, инициатива DESC, тай-брейк source_id ASC, remove_dead). `BattleManager` (Node, НЕ autoload — живёт в BattleScene; сигналы round_started/turn_started/action_resolved/battle_ended; действия attack/skill/item/defend/flee; Defend = защиты ×1.5 до начала следующего хода владельца; статусы poison (не убивает — до 1 HP) и burning (убивает) тикают в НАЧАЛЕ раунда до построения очереди; XP ПОЛНАЯ сумма каждому живому; job XP обеим профессиям (по действию — P7); gold = roll на каждого врага; loot — roll loot_table → активному герою, переполнение = потеря + push_warning; hp==0 после победы → 1 «пришёл в себя»).
+- **ИИ (блок 3)**: `EnemyAI` — статические функции по ролям: melee → мин. HP переднего ряда (пуст — любой), archer → мин. HP любого ряда, caster → лечение self при HP<40% → сильнейшее заклинание по итоговому урону против мин. защиты к школе (без маны — melee), boss → при HP<30% каст, иначе melee. Тай-брейки по source_id, БЕЗ случайности. **Контракт индексов**: manager передаёт ПОЛНЫЙ player_party (ИИ фильтрует павших сам) — target_idx всегда валиден для _side_living (баг сдвига индексов пойман тестом ai-melee). Ряды партии: `CharacterData.default_row` (0/1; vivien/ervin/kael front, lyra back) + `spells: Array[String]` (lyra: fire_bolt/ice_shard/heal — решение: стартовой книги в мануале нет, изучение — P7).
+- **Сцена и UI (блок 4)**: `BattleScene` (Node3D) — свой WorldEnvironment (серо-голубое небо)+солнце, две площадки, камера (0, 7.5, 9) pitch −35° (обе стороны и зазор видны — подобрано по скриншотам), модели-плейсхолдеры: капсулы партии (portrait_color), боксы врагов (model_size/color), Label3D «Имя HP/HP», **разделённые слоты рядов** (front ±1.3/±2.7 z=1.4; back ±0.7/±2.1 z=3.5 — фикс наложения по скриншоту), попап урона — Label3D всплывает+гаснет (Tween), выпад атакующего, **battle_cam_anim** из Settings (Tween к атакующему/мгновенно). `BattleUI` (CanvasLayer layer=50, НЕ в ModalStack): верх — Round N + полоса очереди; право — лог 8 строк; низ — Attack/Skill/Item/Defend/Flee (Skill/Item дизейблятся без заклинаний/расходников); попапы выбора цели/заклинания/предмета; Esc в бою — тогл меню действий (НЕ EscMenu — бой состояние, не окно); экраны Victory (XP/job/gold/loot/level ups) и Defeat (Continue → autosave / New Game). Позиции панелей — прямые пиксели 1280×720 (set_anchors_preset уносил панели за экран — поймано скриншотом).
+- **Интеграция (блок 6)**: `LocationScene` — враги теперь `EnemyPlaceholder` (цвет/размер/имя из enemies.json, группа enemies, Label3D «— E: battle»), сигнал enemy_interacted + nearest_enemy/remove_enemy; `WorldRoot`: **интеракция E → враг (единственный способ боя — не auto-proximity)** → мир прячется (visible=false + process off — дешевле пересоздания, решение промпта), HUD/игрок скрыты, мышь VISIBLE, `Game.start_battle` (шина P1), BattleScene.add_child; victory → враг удаляется с карты; flee → остаётся; defeat → Continue → **reload autosave (slot_0), нет autosave → New Game**; после боя HUD/камера/мир восстанавливаются. **Автосейв боем НЕ трогается** (только enter_location — тест playtest). Время в бою стоит. F9-F12/Esc-окна мира в бою недоступны (гейт _battle_active РАНЬШЕ гейта ModalStack).
+- **BalanceSimulator (блок 5)**: N симуляций без UI/сцены (Node вне дерева, цикл вручную); «не мутирует Game» — serialize-снапшот до, deserialize между прогонами и после; rng пересеивается base_seed+run·7919 (разные прогоны, воспроизводимость); политика игрока — mage кастует доступное, иначе attack; MAX_TURNS=200 страховка. Таблица format_table → консоль.
+- **Тесты (блок 7.1)**: 5 модулей, **+35 кейсов**: test_p6_enemy_data (таблицы 7/4+, loot→items, spells→spells, лор клирика, roundtrip, difficulty, default_row/spells), test_p6_combatant_queue (обёртка статов, difficulty-спавн, клампы урона/лечения/маны, статусы defend/poison/burning, очередь сортировка/тай-брейк/remove_dead), test_p6_formulas (hit clamp, coeff 1.09/0.6, карта типов урона sword→pierce/axe→crush/staff→crush (отклонение от промпта «staff→magic» — среди 7 защит нет «magic»), Ervin14 vs rat средний [230..330] по попаданиям, rat vs Ervin14 → ровно 1, **зеркальный прогноз бросков** (4 seed'а: точное совпадение damage/crit/miss с ручным повтором последовательности rng), магия клирик 44/скелет 1/Lyra 71/heal 113, flee диапазоны, задний ряд −50% (bow без штрафа), defend ×1.5), test_p6_ai (роли, мин. HP, мин. защита, boss 30%, тай-брейк, детерминизм), test_p6_battle (victory flow+Events+награды, синк hp 0→1, flee fail/success, **defeat ослабленного героя vs клирика** (str1/vit1/без оружия — исход детерминирован: рукопашная 27×крит 40 < 70 hp клирика), invalid-действие не съедает ход, зелье в бою (учёт стартовых x3!), тик яда/горения, BalanceSimulator 5 сценариев + восстановление золота).
+- **Playtest (блок 7.2)**: `--scenario=p6` на реальном WorldRoot: new_game→замок→autosave→**E у крысы → бой (LocationScene скрыта, HUD скрыт, НЕ через ModalStack) → Attack×N → victory (gold/xp) → экран победы → Continue → возврат в замок, крыса удалена, autosave НЕ перезаписан** → второй бой → **Esc = меню боя (не EscMenu), тогл панели** → Flee (успех/провал оба валидны) → **defeat ослабленной партии → экран поражения → Continue → autosave перезагружен, партия из сейва**. **4/4 GREEN**. Кнопки жмутся через те же обработчики, что клики (мышь в headless не симулируется — задокументировано в TESTING.md).
+- **Скриншоты (блок 7.3)**: +7 боевых (20_battle_start — обе стороны/очередь/меню, 21_battle_target — попап «Gray Wolf (45/45)», 22_battle_action — попап урона над врагом, 23_battle_victory — XP/job/gold/loot, 24_battle_defeat — экран поражения с логом боя, 25_battle_formation — 2 ряда 3+1, 26_battle_caster — клирик кастует, лог defend-раунда). Всего 24 PNG, все «осмысленные» по self-check. Ракурс камеры и слоты выверены ПО скриншотам (наложение моделей/панелей — два визуальных бага пойманы этой петлёй).
+- **check_p6.py (блок 7.4)** — 67 проверок: gdparse; enemies.json (7 записей, роли, защиты ⊂ 7 типов, loot→items.json, spells→spells.json, gold max≥min, лор клирика); spells.json (школы, mana/power>0, heal self); файлы боя существуют; BattleScene (Environment/Light/Camera/BattleUI/Label3D/Tween, **НЕ использует ModalStack**, Esc set_input_as_handled); BattleUI (5 кнопок, попапы, end-экран); WorldRoot (гейт _battle_active РАНЬШЕ ModalStack, start/finish, remove_enemy, боевая секция не пишет сейвы); **зеркало формул** (hit 4 точки, coeff 1.09, Ervin14/rat диапазон, rat→1, магия 44/1, difficulty 14/20/26/58); EnemyAI (foes_all контракт, роли, тай-брейк); BalanceSimulator (снапшот, MAX_TURNS); раннеры (5 модулей, сценарий p6, 7 скриншотов); зеркало check_rand (комментарии не считаются); characters.json (default_row, lyra back+spells).
+
+## Найдено и исправлено в P6 (реальный Godot / скриншоты)
+
+1. **`bool(String)` — несуществующий конструктор**: result["invalid"] хранит СТРОКУ-причину, `bool(result.get("invalid", false))` крэшил «Nonexistent 'bool' constructor» — action_resolved не приходил. Фикс: `result.has("invalid")` (3 места).
+2. **ИИ получал список ЖИВЫХ — индексы сдвигались**: target_idx считался в списке живых, а manager искал в полной партии → промах таргетинга при наличии мёртвых. Фикс: manager передаёт ПОЛНУЮ партию, ИИ фильтрует сам (тест ai: front пуст → задний ряд).
+3. **Модели врагов не спавнились**: _spawn_models() вызывался ДО manager.start_battle() — manager.enemies был пуст (волка нет на платформе — скриншот 20 первого прогона). Фикс: спавн после start_battle.
+4. **Наложение слотов рядов**: 3-й front-боец (kael) и 1-й back (lyra) получали ОДИН слот player_positions[2] — модели слипались (скриншот). Фикс: раздельные массивы front/back слотов + staggering back-ряда.
+5. **set_anchors_preset уносил панели за экран**: anchors 0.5 + position → offset от точки якоря → «Round 1» у правого края, меню действий за нижней границей (скриншот 20). Фикс: прямые пиксельные позиции.
+6. **Крит-ваншот ломал defeat-сценарий**: слабый герой (str 1) с sword_rusty (coeff 1.09) критовал 74 ≥ 70 hp клирика → VICTORY вместо defeat (BlackBox). Фикс: unequip_to_inventory("weapon") — рукопашная 27 (крит 40) < 70 → defeat гарантирован при любых бросках.
+7. **«Ervin hits for 55» загадка**: в скриншот-прогоне Ervin оставался LVL 14 после _shot_stats → «слабый» герой имел melee 98/hp 51 (цифры не сходились с расчётом lvl 1). Не баг — особенность потока скриншотов; defeat всё равно корректен (rounds=2). Урок: фиксации состояния между сценариями.
+8. **battle_ended приходил ДО action_resolved** → end-экран показывался немедленно и ПЕРЕКРЫВАЛ попап урона добивающего удара (скрин 22 первого прогона — сразу Victory). Фикс: _pending_end + показ в _on_action_resolved ПОСЛЕ анимации; _busy=true на время анимации (заодно блокирует ввод); конец БЕЗ действия (яд в начале раунда) — показ через кадр, если _busy false.
+9. **result["target"] не заполнялся для атак/кастов** → попап урона и выпад не находили модель ([POPUP] не печатался ни разу за прогон — диагностический print). Фикс: result["target"] = target.display_name в attack/skill-ветках.
+10. **Попап и кадр отрисовки**: попап создаётся в кадре N, рендерится в N+1 — снимок «сразу» ловил кадр без попапа. Фикс: ровно 1 await-кадр перед shot (при llvmpipe ~0.1 c/кадр — середина анимации).
+11. **mouse_mode не наблюдаем в headless** (stub DisplayServer всегда 0): ассерты «мышь видима/захвачена» заменены на наблюдаемые (HUD/игрок скрыты-видны); ручная приёмка — UNVERIFIED_API Р6.
+12. **MenuTitle через get_node("MenuTitle")** — узел лежал в VBox внутри панели → Node not found. Фикс: прямая ссылка _menu_title.
+
+## Решения P6 (по требованию промпта «зафиксировать»)
+
+1. **Модель ходов**: РАУНДОВАЯ (все ходят по разу, новая очередь каждый раунд; в мануале стр. 14 точной модели нет — стандартная turn-based). remove_dead в очереди; павшие остаются в списках (нужны для loot/xp).
+2. **hit_chance**: 0.75 + (dexA−dexD)·0.01, clamp [0.5..0.95]; промах = 0 урона; магия не промахивается.
+3. **physical_damage**: max(1, round(melee·coeff − def + rng±10%·base)) — минимум 1 («нет бессмертных»); **staff → crush** (промпт предлагал «magic» — такого типа среди 7 защит нет); рукопашная игрока 0.6, у врагов melee_power = атака (coeff 1.0).
+4. **weapon_coeff**: 1.0 + (min+max)/100 (sword_rusty → 1.09).
+5. **Задний ряд**: не-bow/staff оружием — штраф −50% (вместо полного запрета — промпт допускал оба); bow/staff и магия — без штрафа.
+6. **HP после победы**: сохраняется как есть; hp==0 → 1 («пришёл в себя»); mp не восстанавливается (мануал: rest — лагерь).
+7. **Поражение**: экран Defeat → Continue → reload последнего autosave (slot_0); нет autosave → New Game. Character.hp остаётся 0 до перезагрузки.
+8. **XP раздача**: ПОЛНАЯ сумма каждому живому члену партии (поровну — несправедливо к соло-прототипу). Job XP: сумма job_xp_reward врагов обеим профессиям всем живым (по действию — P7, manual p.13).
+9. **Loot при переполнении**: ПОТЕРЯ + push_warning + lost_loot в rewards (решение промпта; «общий рюкзак» — P7+).
+10. **Flee**: roll 0.5 + (dex − max_enemy_dex)·0.02 clamp [0.25..0.95]; успех → battle_ended("flee") → возврат (враг остаётся); провал → ход врагов.
+11. **BattleScene ↔ LocationScene**: visible=false + process/physics off (дешевле пересоздания — рекомендация промпта); возврат — восстановление.
+12. **Defend**: защиты ×1.5 (оба типа урона) до начала следующего хода защищающегося.
+13. **Формация в бою**: из CharacterData.default_row (новое поле characters.json); ALT+F в бою — deferred (TODO P9, manual стр. 8 упоминает).
+14. **Камера боя**: Settings.battle_cam_anim — Tween к атакующему и обратно; false — мгновенно.
+15. **Визуал урона**: Label3D над моделью (всплывает 1.3 м, гаснет 0.7 с) + лог-строка в UI.
+16. **Ходы врагов**: автоматически с задержкой 0.6 с (читаемость); ИИ врага БЕЗ случайности (роли + тай-брейки).
+17. **Магия**: spell.power — АБСОЛЮТНЫЙ урон × множитель кастера (magic·0.01+1): клирик (45) → ×1.45, Lyra 14 (182) → ×2.82. Прямой вариант «magic·power/100» давал клирику 13 урона — отклонение зафиксировано в BattleFormulas и BALANCE.md.
+18. **Статусы P6**: poisoned (тик в начале раунда, не убивает — до 1 HP) и burning (тик, убивает); источник — fire_bolt (burning 30%); poison-источник — заготовка P7 (курсив в enemies.json описании rat).
+19. **Esc в бою** — тогл меню действий боя; EscMenu/Esc-иерархия мира недоступна (гейт _battle_active).
+20. **Сейв посреди боя**: невозможен по UI (Esc открывает меню боя, F10/F12 гейтятся) — автосейв только на enter_location.
+
+## Технический долг (учёт, P6)
+
+- **Калибровка урона vs HP врагов**: при формулах промпта Ervin LVL 1 (melee ~155, ×1.09) ваншотит всё до bear (120 hp → 2 удара), а враги наносят 1 урона по герою с def 70+ — все win rates BalanceSimulator = 100% (5 сценариев, таблица в тесте). Это НЕ отклонение от промпта (формулы и таблицы врагов — из промпта), но P9 обязан перебалансировать: HP врагов ×5–10 ИЛИ_damage/5, по таблицам BalanceSimulator.
+- **Персистентность убитых врагов**: враги респавнятся при повторном входе в локацию (locations.json) — world_flags для убитых — P8.
+- **ALT+F (формация) в бою** — deferred (кнопки/перестановка — P9).
+- **Статус-источники**: poison нигде не применяется врагами на P6 (заготовка в системе); fire_bolt burning 30% — единственный источник.
+- **HUD-текст подсказок** (перекрывается с компасом — из приёмки P5) — не тронут (P9 по промпту).
+- **P4-тестовые предметы в castle** (Bread x3, Minor healing potion, Iron dagger) — не тронуты (P9/приёмка).
+
+## Что НЕ сделано (план)
+
+- P7: магия вне боя (книга заклинаний/каст лечения из мира), алхимия (рецепты), торговля (NPC-торговцы), временные баффы зелий (fire_resist_potion уже имеет тег).
+- P8: квесты, диалоги-ветвления, персистентность убитых врагов, story-unlock локаций.
+- P9: полировка, баланс по BalanceSimulator (см. техдолг), ALT+F в бою, HUD-текст, debounce Settings.
+
+## UNVERIFIED_API (изменения P6)
+
+- **Р6 (новый): mouse_mode в бою** — Input.mouse_mode в headless всегда 0 (stub DisplayServer): переключение VISIBLE↔CAPTURED не наблюдаемо автотестом; проверить руками (бой: курсор виден; после боя: захвачен). Код-путь: WorldRoot.start_battle_for_enemy/_on_battle_finished.
+- **Р7 (новый): battle_cam_anim** — Settings.battle_cam_anim=true → Tween камеры; в headless камера не верифицируется попиксельно; проверить руками (выключить в Options → камера мгновенная).
+- Р2 (LMB drag) / Р4 (шапка) / Р5 (edge scroll в CAPTURED) — без изменений с P4.5/P5.
+
+## Следующее по плану (P7)
+
+- Магия вне боя (книга/каст лечения), алхимия (recipe_ingredient_of уже в items.json), торговля. BattleManager/BattleCombatant готовы к P7-расширениям (статусы, баффы, новые заклинания через spells.json без правок кода).
+
+---
+
+# STATUS — этап P5 (архив: локации, день/ночь, карты, NPC, животные, автосейв) · 2026-12-29
 
 ## Что сделано (P5)
 

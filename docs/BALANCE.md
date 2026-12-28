@@ -73,3 +73,27 @@
 
 - **P6 (бой)**: melee/magic/crit/defences из этого файла — основа урона; калибровать урон врагов относительно DPS героя.
 - **P9 (финальный баланс)**: пересмотр коэффициентов по играбельности; допуски ±10% → подгонка по ощущениям, таблица остаётся источником-эталоном.
+
+
+## Combat formulas (P6)
+
+Источник: BattleFormulas.gd (чистые функции, rng аргументом); зеркало — check_p6.py секция 7; тесты test_p6_formulas.
+
+| Параметр | Формула | Пример |
+|---|---|---|
+| Hit chance | `0.75 + (dexA − dexD)·0.01`, clamp [0.5; 0.95] | Kael (dex 18) vs rat (5) → 0.88 |
+| Weapon coeff | `1.0 + (min+max)/100`; рукопашная игрока 0.6; враг — 1.0 (melee_power = атака) | sword_rusty (3+6) → 1.09 |
+| Physical damage | `max(1, round(melee·coeff − def(type) + rng±10%·melee·coeff))` | Ervin 14 (melee 256) vs rat → 279±10% = [251..307]; rat (8) vs Ervin 14 (def 298) → 1 |
+| Crit | `rng < crit_chance → damage × crit_multiplier` (Ervin 0.151 × 1.50) | 279 → 419 с критом |
+| Magic damage | `max(1, round((magic·0.01 + 1)·power − def(school)))`, без промаха/крита | клирик death_bolt (magic 45, power 30) → 44; по скелету (death 50) → 1; Lyra 14 fire_bolt (magic 182, power 25) → 71 |
+| Heal | `(magic·0.01 + 1)·power` | Lyra heal → 113 |
+| Flee | `0.5 + (dex − max_enemy_dex)·0.02`, clamp [0.25; 0.95] | dex 10 vs 8 → 0.54 |
+| Defend | защиты цели ×1.5 до начала её следующего хода | Ervin 14 pierce 298 → 447 |
+| Back row | не-bow/staff оружием из row 1 — урон ×0.5 | melee 100 → 50 |
+| Difficulty (спавн врага) | hp/melee/magic/xp/gold ×0.7 (Easy) / ×1.0 / ×1.3 (Hard), floor | rat hp: 14/20/26 |
+
+Тип урона оружия: dagger/sword/bow → pierce; axe/mace/staff/рукопашная → crush. ОТКЛОНЕНИЕ от промпта («staff → magic»): среди 7 защит нет типа «magic» — staff в ближнем бою дробящий; магический вклад staff (weapon_bonus_magic) учтён в magic_power.
+
+**Калибровка боёв (BalanceSimulator, 10 прогонов/сценарий)**: Ervin14 vs rat (Easy/Normal/Hard) 100% · Ervin1 vs rat 100% · Ervin14+Lyra14 vs mortagorn_cleric 100% · Ervin14 vs rat×3 Hard 100% · Ervin1 vs bear Hard 100%. Причина: калибровка героя по мануалу (melee 256 на lvl 14) при HP врагов из таблицы промпта (rat 20) даёт ваншоты, а защиты героя (pierce 298 на lvl 14, ~70 на lvl 1) сводят урон врагов к минимуму 1. Вывод для P9: HP врагов ×5–10 ИЛИ урон игрока /5 — решать по таблицам BalanceSimulator (инфраструктура готова).
+
+Магия: spell.power — АБСОЛЮТНЫЙ урон, масштабируемый множителем кастера `(magic·0.01 + 1)` (решение P6; прямой «magic·power/100» давал клирику 13 урона — отклонение зафиксировано в STATUS).

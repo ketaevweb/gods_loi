@@ -1,0 +1,231 @@
+# class_name BattleCombatant — участник боя (P6): обёртка над Character
+# (партия) или EnemyData (враги). RefCounted — живёт столько же, сколько бой,
+# ссылки не протекают в мир (промпт 2.1).
+#
+# Состояние боя (current_hp/current_mp) хранится ЗДЕСЬ, а не в Character:
+# Character.hp/mp синхронизируются обратно только на battle_ended (решение P6 —
+# посреди боя герой «на поле», автосейв в это время невозможен; Stats-окно
+# в бою не открывается). После победы hp==0 → 1 (решение в STATUS).
+class_name BattleCombatant
+extends RefCounted
+
+var source_id: String = ""             # id Character'а или id врага + "#N"
+var display_name: String = ""
+var is_player_side: bool = false
+var character: Character = null        # если is_player_side
+var enemy_data: EnemyData = null       # если враг
+var enemy_index: int = 0               # номер врага в группе (для source_id)
+
+var current_hp: int = 1
+var current_mp: int = 0
+var current_melee_power: int = 0
+var current_magic_power: int = 0
+var current_defences: Dictionary = {}
+var current_crit_chance: float = 0.10
+var current_crit_multiplier: float = 1.5
+var current_initiative: int = 0
+var row: int = 0                       # 0 = front, 1 = back
+var alive: bool = true
+var statuses: Array[Dictionary] = []   # [{"name": "poisoned"/"burning"/"defending", "turns": n}]
+var damage_dealt: int = 0              # статистика для BalanceSimulator
+var damage_taken: int = 0
+
+
+## Игрок: статы берутся из Character (recalc_stats уже учёл экипировку).
+static func from_character(ch: Character, battle_row: int) -> BattleCombatant:
+        var c := BattleCombatant.new()
+        c.source_id = ch.data.id
+        c.display_name = ch.data.display_name
+        c.is_player_side = true
+        c.character = ch
+        c.row = battle_row
+        c.current_hp = ch.hp
+        c.current_mp = ch.mp
+        c.current_melee_power = ch.get_melee_power()
+        c.current_magic_power = ch.get_magic_power()
+        c.current_defences = ch.defences.duplicate(true)
+        c.current_crit_chance = ch.get_crit_chance()
+        c.current_crit_multiplier = ch.get_crit_multiplier()
+        c.current_initiative = ch.dex
+        return c
+
+
+## Враг: применяет difficulty-масштабирование при спавне (промпт 2.4:
+## только базовые статы, формулы урона не трогаются).
+static func from_enemy(data: EnemyData, index: int, difficulty: int) -> BattleCombatant:
+        var c := BattleCombatant.new()
+        c.enemy_data = data
+        c.enemy_index = index
+        c.source_id = "%s#%d" % [data.id, index]
+        c.display_name = data.display_name
+        c.is_player_side = false
+        c.row = 0
+        c.current_hp = BattleFormulas.scale_by_difficulty(data.max_hp, difficulty)
+        c.current_mp = BattleFormulas.scale_by_difficulty(data.max_mp, difficulty)
+        c.current_melee_power = BattleFormulas.scale_by_difficulty(data.melee_power, difficulty)
+        c.current_magic_power = BattleFormulas.scale_by_difficulty(data.magic_power, difficulty)
+        for def_type in StatsFormula.ALL_DEF_TYPES:
+                c.current_defences[def_type] = int(data.defences.get(def_type, 0))
+        c.current_crit_chance = data.crit_chance
+        c.current_crit_multiplier = data.crit_multiplier
+        c.current_initiative = data.total_initiative()
+        return c
+
+
+# ---------- Запросы ----------
+
+func is_alive() -> bool:
+        return alive and current_hp > 0
+
+
+func get_dex() -> int:
+        if is_player_side and character != null:
+                return character.dex
+        if enemy_data != null:
+                return enemy_data.dex
+        return 5
+
+
+func get_melee_power() -> int:
+        return current_melee_power
+
+
+func get_magic_power() -> int:
+        return current_magic_power
+
+
+func get_crit_chance() -> float:
+        return current_crit_chance
+
+
+func get_crit_multiplier() -> float:
+        return current_crit_multiplier
+
+
+func get_defence(damage_type: String) -> int:
+        return int(current_defences.get(damage_type, 0))
+
+
+func has_status(status_name: String) -> bool:
+        for entry in statuses:
+                if String(entry.get("name", "")) == status_name:
+                        return true
+        return false
+
+
+func hp_ratio() -> float:
+        var max_hp := max_hp_of()
+        if max_hp <= 0:
+                return 0.0
+        return clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
+
+
+func max_hp_of() -> int:
+        if is_player_side and character != null:
+                return character.max_hp
+        if enemy_data != null:
+                return enemy_data.max_hp
+        return 1
+
+
+func max_mp_of() -> int:
+        if is_player_side and character != null:
+                return character.max_mp
+        if enemy_data != null:
+                return enemy_data.max_mp
+        return 0
+
+
+# ---------- Мутации состояния боя ----------
+
+func take_damage(amount: int) -> int:
+        if amount <= 0:
+                return 0
+        var applied := mini(amount, current_hp)
+        current_hp -= applied
+        damage_taken += applied
+        if current_hp <= 0:
+                current_hp = 0
+                alive = false
+        return applied
+
+
+func heal(amount: int) -> int:
+        if amount <= 0 or not alive:
+                return 0
+        var max_hp := max_hp_of()
+        var applied := mini(amount, max_hp - current_hp)
+        current_hp += applied
+        return applied
+
+
+func spend_mana(n: int) -> bool:
+        if n < 0 or current_mp < n:
+                return false
+        current_mp -= n
+        return true
+
+
+func restore_mana(n: int) -> void:
+        if n <= 0:
+                return
+        current_mp = mini(current_mp + n, max_mp_of())
+
+
+## Добавляет статус; существующий тот же — обновляет turns (максимум).
+func add_status(status_name: String, turns: int) -> void:
+        for entry in statuses:
+                if String(entry.get("name", "")) == status_name:
+                        entry["turns"] = maxi(int(entry.get("turns", 0)), turns)
+                        return
+        statuses.append({"name": status_name, "turns": turns})
+
+
+func remove_status(status_name: String) -> void:
+        for i in range(statuses.size() - 1, -1, -1):
+                if String(statuses[i].get("name", "")) == status_name:
+                        statuses.remove_at(i)
+
+
+## Тик статусов в начале раунда (решение P6: poison/burning жгут в начале
+## раунда, срок жизни уменьшается). Возвращает {"poison": n, "burning": m}.
+func tick_round_statuses() -> Dictionary:
+        var result := {"poison": 0, "burning": 0}
+        for i in range(statuses.size() - 1, -1, -1):
+                var entry := statuses[i]
+                var status_name := String(entry.get("name", ""))
+                var turns := int(entry.get("turns", 0))
+                match status_name:
+                        "poisoned":
+                                # Яд: 3 + 10% max_hp за тик, не убивает ниже 1 HP
+                                # (отравление «доводит до полумёртвого» — решение P6).
+                                var dmg := maxi(1, int(round(float(max_hp_of()) * 0.1)) + 3)
+                                var applied := mini(dmg, current_hp - 1)
+                                if applied > 0:
+                                        current_hp -= applied
+                                        damage_taken += applied
+                                result["poison"] = applied
+                        "burning":
+                                var burn := maxi(1, int(round(float(max_hp_of()) * 0.12)) + 2)
+                                var applied_burn := take_damage(burn)
+                                result["burning"] = applied_burn
+                        _:
+                                pass
+                turns -= 1
+                if turns <= 0:
+                        statuses.remove_at(i)
+                else:
+                        entry["turns"] = turns
+        return result
+
+
+# ---------- Сериализация (заготовка P6: бой НЕ сейвится, поле для P7+) ----------
+
+func to_dict() -> Dictionary:
+        return {
+                "source_id": source_id,
+                "current_hp": current_hp,
+                "current_mp": current_mp,
+                "row": row,
+                "alive": alive,
+        }

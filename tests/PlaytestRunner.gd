@@ -10,6 +10,7 @@ extends Node
 
 const SCENARIOS: Dictionary = {
         "p5": "res://tests/playtest_p5.gd",
+        "p6": "res://tests/playtest_p6.gd",
 }
 
 

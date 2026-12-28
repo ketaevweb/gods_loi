@@ -85,3 +85,18 @@
 | Магия/алхимия/торговля, мастера | — | — | TODO (P7) |
 | Квесты, диалоги-ветвления, Journal/Quests UI | — | — | TODO (P8) |
 | Интро/полировка/debounce Settings/ввод Split | — | — | TODO (P9) |
+
+
+## Стр. 3, 8, 11, 12–14 — БОЙ (P6)
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.3 | «turn-based battle system, allows to fully experience the possibilities of your characters» | `BattleScene` (3-е лицо, арена) + `BattleManager` (раундовая очередь) + `TurnQueue` | test_p6_battle (victory/defeat/flee), test_p6_combatant_queue (очередь), playtest_p6 | done |
+| p.8 | Formations (ALT+F) — «can also use formation button during the battle» | ряды из `CharacterData.default_row`; смена в бою не реализована | test_p6_ai (front/back таргетинг) | deferred (P9) |
+| p.11 | Клирики Мортаргорна: кристаллы смерти, «neither magical nor physical protection was effective» | `enemies.json mortagorn_cleric` (caster, spells [death_bolt], defences death 80); у обычных юнитов death-защиты нет | test_p6_enemy_data (лор-проверки), test_p6_formulas (44 по цели без death-def; 1 по скелету) | done |
+| p.12 | «you improve your hero level by killing beasts» | `BattleManager.apply_rewards`: XP полная сумма каждому живому; level_up через `Character.add_hero_xp` | test_p6_battle (xp/gold/loot, Events), playtest_p6 | done |
+| p.12–13 | Профессии растут от боевых действий (Fighter — ближние атаки, Mage — касты) | fighter job XP за удар, mage job XP за каст (упрощение: обе профессиям всем живым при победе) | test_p6_battle (job xp > 0) | partial (по действию — P7) |
+| p.13 | «rest to restore» — HP/MP не восстанавливаются после боя | синк Character.hp как есть; hp==0 → 1 после победы | test_p6_battle (hp sync, mp сохранён) | done |
+| p.14 | COMBAT SYSTEM: формация 2 ряда, типы оружия, защиты | front/back (`default_row`), штраф −50% melee из заднего ряда (bow/staff без штрафа), 7 защит в уроне | test_p6_formulas (back row, типы урона, defend), test_p6_ai (ряды) | partial (точная формула стр. 14 не сверена с мануалом — ручная приёмка) |
+| p.6 | Difficulty Easy/Normal/Hard — менять только вне боя | `BattleFormulas.scale_by_difficulty` при спавне (×0.7/1.0/1.3, floor); в бою не меняется | test_p6_enemy_data (14/20/26), test_p6_battle | done |
+| p.17–25 | Оружие/броня: типы урона и сопротивления | карта подтип→damage_type (sword/bow/dagger pierce, axe/mace/staff crush) в `BattleFormulas.DAMAGE_TYPE_BY_SUBTYPE` | test_p6_formulas | done (staff → crush — отклонение задокументировано) |

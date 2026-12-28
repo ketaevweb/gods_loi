@@ -53,6 +53,20 @@
 | `data/items.json` | **47 предметов (P4)**: 13 оружий, 2 щита, 10 брони, 2 артефакта, 5 зелий, 8 ингредиентов, 4 еда/вода, 3 misc; калибровка веса под Load 39.9 kg (см. BALANCE.md) | P4 |
 | `data/locations.json` | **P5: 2 локации** — castle (замок по стр. 8: стены/ворота/башни/донжон/знамёна/6 фонарей/деревья/трава; 2 NPC; крысы-враги; курицы/собака/мыши; ground_items P4-набора) и forest (14 деревьев, тропа, ручей, камни; отшельник; 4 волка; змеи/бабочки); spawn/exits/map_position/ambient_color | P5 |
 | `data/dialogues.json` | **P5: приветствия NPC** — greeting_guard/greeting_trader/greeting_hermit; ветвления — P8 | P5 |
+| `scripts/battle/BattleFormulas.gd` | **P6: чистые формулы боя** — hit/damage/crit/magic/heal/flee/defend/back-row/difficulty (все rng аргументом; карты типов урона; зеркала в check_p6/test_p6_formulas) | P6 |
+| `scripts/battle/BattleCombatant.gd` | **P6: участник боя** — обёртка Character/EnemyData; current_hp/mp, статусы (defend/poisoned/burning), тики раунда; синк в Character только на конце боя | P6 |
+| `scripts/battle/TurnQueue.gd` | **P6: очерёдность** — раундовая модель, инициатива DESC, тай-брейк source_id, remove_dead/remaining | P6 |
+| `scripts/battle/BattleManager.gd` | **P6: логика боя** — Node в BattleScene (НЕ autoload); attack/skill/item/defend/flee; difficulty при спавне; награды (XP/job/gold/loot, lost_loot); сигналы round/turn/action/battle_ended | P6 |
+| `scripts/battle/EnemyAI.gd` | **P6: ИИ по ролям** — melee/archer/caster/boss; без случайности; тай-брейки; ПОЛНАЯ партия для индексов | P6 |
+| `scripts/battle/BalanceSimulator.gd` | **P6: N симуляций** — serialize-снапшот, rng per-run, MAX_TURNS, format_table | P6 |
+| `scripts/battle/BattleScene.gd` | **P6: 3D-сцена боя** — арена/камера (0,7.5,9 −35°)/модели/попапы урона/выпад/battle_cam_anim; поток хода (await-цепочка, _busy); НЕ ModalStack; Esc = меню боя | P6 |
+| `scripts/ui/BattleUI.gd` | **P6: UI боя (layer 50)** — очередь ходов, лог 8 строк, Attack/Skill/Item/Defend/Flee, попапы цели/заклинаний/предметов, Victory/Defeat экраны; пиксельные позиции (фикс anchors) | P6 |
+| `scripts/world/EnemyPlaceholder.gd` | **P6: враг на карте** — модель по EnemyData (цвет/размер), Label3D «— E: battle», группа enemies | P6 |
+| `data/enemies.json` | **P6: 7 врагов** (rat/wolf/bandit/skeleton/mortagorn_cleric/boar/bear) — роли, статы, 7 защит, loot_table, spells; клирик — death 80 + death_bolt (лор p.11) | P6 |
+| `data/spells.json` | **P6: 4 заклинания** — death_bolt/fire_bolt (+burning 30%)/ice_shard/heal (school/mana/power/target) | P6 |
+| `tests/test_p6_*.gd` (5 модулей) | **P6: +35 кейсов** — данные/обёртка+очередь/формулы (зеркальные броски)/ИИ/бой end-to-end + BalanceSimulator | P6 |
+| `tests/playtest_p6.gd` | **P6: playtest `--scenario=p6`** — E→бой→victory→возврат, Esc-меню боя, defeat→autosave (4/4) | P6 |
+| `scripts/check_p6.py` | **P6: self-check 67** — данные, файлы, гейты, зеркала формул, контракт ИИ, раннеры, детерминизм | P6 |
 | `docs/STATUS.md` | Статус этапа: сделано/не сделано, иерархия Esc, решения, техдолг, UNVERIFIED_API, план | P1–P4 |
 | `docs/PROJECT_MAP.md` | Карта файлов проекта | P1–P4 |
 | `docs/ACCEPTANCE.md` | Чеклист ручной приёмки (P1 + P2 + P3 + P4) | P1–P4 |

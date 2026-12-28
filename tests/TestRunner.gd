@@ -26,6 +26,12 @@ const MODULES: Array[String] = [
         "res://tests/test_p5_maps.gd",
         "res://tests/test_p5_npc_animals.gd",
         "res://tests/test_stats_ui.gd",
+        # P6: данные врагов/заклинаний, combatant/очередь, формулы, ИИ, бой, баланс.
+        "res://tests/test_p6_enemy_data.gd",
+        "res://tests/test_p6_combatant_queue.gd",
+        "res://tests/test_p6_formulas.gd",
+        "res://tests/test_p6_ai.gd",
+        "res://tests/test_p6_battle.gd",
 ]
 
 

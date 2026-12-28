@@ -223,3 +223,14 @@ Game.serialize()/Character перегенерировать и коммитит�
     godot --headless --import --path .
 
 (потом TestRunner/PlaytestRunner/ScreenshotRunner как обычно).
+
+
+## P6 — бой: что знать при прогоне
+
+- **Кнопки боя в playtest/скриншотах** жмутся через ТЕ ЖЕ обработчики, что и клики (`battle._ui._on_attack_pressed()`, `_on_target_chosen(idx)`, `battle._on_player_action_chosen({...})`) — симуляция мыши в headless ненадёжна (P4.5 probe: клавиши да, мышь нет). Путь ввода один и тот же.
+- **mouse_mode в headless не наблюдаем**: DisplayServer-stub всегда возвращает 0 (MOUSE_MODE_VISIBLE) — ассерты «мышь видима/захвачена» невозможны; проверяются наблюдаемые эффекты (HUD/игрок скрыты). Ручная приёмка — UNVERIFIED Р6.
+- **Экран конца боя показывается ПОСЛЕ анимации** добивающего удара (`_pending_end` в BattleScene; battle_ended приходит РАНЬШЕ action_resolved) — в тестах ждать `_end_root.visible` опросом (`_wait_end_screen`, до 120 кадров), не мгновенно.
+- **defeat-сценарий делается детерминированным**: ослабить героя (str 1, vit 1) И СНЯТЬ ОРУЖИЕ — рукопашная 27 (крит 40) < 70 hp клирика при любых бросках; с мечом крит-ваншот давал VICTORY (BlackBox-диагностика P6).
+- **Кадры и анимации при llvmpipe**: 1 кадр ≈ 0.1 c; попап урона создаётся в кадре N и рендерится в N+1 — скриншот «момента» = ровно 1 await-кадр после action_resolved.
+- **class_name-кэш**: после добавления новых class_name-файлов (P6: EnemyData/Battle*/EnemyAI/BalanceSimulator/EnemyPlaceholder) нужен прогон `godot --headless --import` — иначе TestRunner виснет на «Identifier not found» (известно с P5, повторилось).
+- **BalanceSimulator не мутирует Game**: serialize-снапшот до, deserialize между прогонами и после; rng пересеивается `base_seed + run*7919` — прогоны различаются, но воспроизводимы.
