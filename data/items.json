@@ -1,7 +1,7 @@
 [
   {
     "id": "sword_rusty",
-    "display_name": "Sword, rusty",
+    "display_name": "Rusty sword",
     "description": "A worn blade passed down too many hands. It still bites.",
     "item_type": "weapon",
     "weapon_subtype": "sword",

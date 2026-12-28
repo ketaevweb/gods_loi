@@ -87,12 +87,12 @@ func _spawn_world(force: bool = false) -> void:
 		if not force:
 			return
 		_world.queue_free()
-	_world = (load("res://scripts/world/TestBoot.gd") as GDScript).new()
+	_world = (load("res://scripts/world/WorldRoot.gd") as GDScript).new()
 	add_child(_world)
 	_world.connect("slot_loaded_relayed", _on_world_slot_loaded)
 
 
-## Загрузка слота из игры: SaveLoadWindow (in_game) -> TestBoot ретранслирует
+## Загрузка слота из игры: SaveLoadWindow (in_game) -> WorldRoot ретранслирует
 ## slot_loaded -> пересоздаём мир с состоянием из слота.
 func _on_world_slot_loaded(_slot: int) -> void:
 	_spawn_world(true)

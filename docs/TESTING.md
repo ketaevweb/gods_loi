@@ -190,3 +190,36 @@ check_rand ≈ 1–2 c. Итог P4.6: **56/56 PASS** (без seed), **57/57** (
 `-- --seed=777`), check_p1 **60/60**, check_p2 81/81, check_p3 38/38,
 check_p4 134/134, check_rand 0 нарушений. Скриншоты: 9/9 осмысленные
 (Xvfb+GL llvmpipe), прогон ~10 c.
+
+
+## Playtest (P5) — сценарий полного флоу
+
+    godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p5
+
+Отличие от TestRunner: гоняет РЕАЛЬНЫЙ WorldRoot (как после New Game) и шлёт
+ввод через `InputEventAction` + `Input.parse_input_event` (доставка в headless
+доказана зондом P4.5). 8 кейсов: new_game → замок+autosave → NPC-диалог (E,
+Esc) → переход в лес через exit (+autosave) → Alt+M → Alt+W → F12×13 (ночь,
+фонари) → животное → save/load roundtrip. Exit code: 0/1. Сценарий —
+`tests/playtest_p5.gd` (запуск: PlaytestRunner.gd читает `-- --scenario=<имя>`).
+
+## Перегенерация фикстур (P4.6 → флаг P5)
+
+    godot --headless res://tests/TestRunner.tscn -- --regen-fixtures
+
+Пишет `res://tests/fixtures/*.json` и выходит. ВАЖНО: фикстуры нельзя
+перегенерировать в режиме `--script` — там нет автозагрузок, FixtureTool не
+скомпилируется (Identifier not found: Game — проверено). После изменения
+Game.serialize()/Character перегенерировать и коммитить (тест фикстур
+сравнивает коммит с генератором).
+
+## Кэш class_name (P5)
+
+Новые class_name-файлы НЕ видны headless-прогонам до импорта: Godot хранит
+глобальный реестр классов в `.godot/global_script_class_cache.cfg`, обновляется
+только редактором/`--import`. Симптом: «Parse Error: Identifier not declared»
+на классах, которых точно создали. Лечение:
+
+    godot --headless --import --path .
+
+(потом TestRunner/PlaytestRunner/ScreenshotRunner как обычно).

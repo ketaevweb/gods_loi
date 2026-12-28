@@ -414,11 +414,22 @@ func _on_cell_gui_input(event: InputEvent, ch: Character, stack: Dictionary, sta
         if mb == null or not mb.pressed:
                 return
         if mb.button_index == MOUSE_BUTTON_RIGHT:
-                _open_cell_menu(ch, stack, stack_index)
+                # ФИКС P5 (минор приёмки P4.6): меню привязывается к ЯЧЕЙКЕ
+                # (global rect кнопки), а не к «застывшему» курсору — раньше при
+                # захваченной мыши меню прыгало к (0,0) с clamp-смещением от клика.
+                var anchor := get_viewport().get_mouse_position()
+                # Ищем кнопку-ячейку среди детей грида по индексу — детерминированно.
+                var idx := stack_index
+                if idx >= 0 and idx < _grid.get_child_count():
+                        var node := _grid.get_child(idx) as Control
+                        if node != null:
+                                anchor = node.get_global_rect().position + Vector2(CELL_SIZE.x * 0.5, 0.0)
+                _open_cell_menu(ch, stack, stack_index, anchor)
 
 
 ## RMB-меню действий (решение P4: собственная панель вместо PopupMenu).
-func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int) -> void:
+## anchor_pos — точка привязки (центр верхнего края ячейки); <= 0 — курсор.
+func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int, anchor_pos: Vector2 = Vector2(-1, -1)) -> void:
         _selected_stack = stack_index
         var item := DB.get_item_data(String(stack.get("item_id", "")))
         if item == null:
@@ -444,8 +455,10 @@ func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int) -> void
         _menu_actions.append("properties")
         for i in range(_menu_actions.size()):
                 _menu_box.add_child(_make_menu_button(_menu_caption(_menu_actions[i], item), i))
-        # Позиция у курсора, с зажимом в границы экрана.
-        var mouse := get_viewport().get_mouse_position()
+        # Позиция: привязка к ячейке (P5) или у курсора, с зажимом в экран.
+        var mouse := anchor_pos
+        if mouse.x <= 0.0 and mouse.y <= 0.0:
+                mouse = get_viewport().get_mouse_position()
         var panel_size := Vector2(150.0, 34.0 * _menu_actions.size() + 16.0)
         var vp_size := get_viewport().get_visible_rect().size
         mouse.x = clampf(mouse.x, 4.0, vp_size.x - panel_size.x - 4.0)

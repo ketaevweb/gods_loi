@@ -129,12 +129,19 @@ func _build_ui() -> void:
         xp_row.add_theme_constant_override("separation", 8)
         column.add_child(xp_row)
         var xp_caption := Assets.make_label("XP", 15)
-        xp_caption.custom_minimum_size = Vector2(90.0, 0.0)
+        xp_caption.custom_minimum_size = Vector2(100.0, 0.0)
         xp_row.add_child(xp_caption)
         _xp_bar = _make_bar(Color(0.45, 0.65, 0.3))
         _xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         xp_row.add_child(_xp_bar)
         _xp_value = Assets.make_label("0%", 15)
+        # ФИКС P5 (BLOCK 0): фиксированная ширина столбца значений — все бары
+        # окна (XP/Health/Mana/Food/Water) получают ОДИНАКОВУЮ ширину и правую
+        # границу. Причина бага из приёмки P4.6: подписи разной ширины
+        # ("183/183" vs "65%") сдвигали правый край баров — полный HP выглядел
+        # «~70%» при сравнении с XP-баром. Пиксельный замер: бары были
+        # пропорциональны (ratio hp/max_hp = 1.0), геометрия — нет.
+        _xp_value.custom_minimum_size = Vector2(64.0, 0.0)
         xp_row.add_child(_xp_value)
 
         var split := HBoxContainer.new()
@@ -217,6 +224,10 @@ func _make_bar(fill_color: Color) -> ProgressBar:
         bar.min_value = 0.0
         bar.max_value = 1.0
         bar.value = 0.0
+        # ФИКС P5 (BLOCK 0): step=0 — без квантования. Дефолтный step=0.01
+        # округлял ratio 100/183=0.5464 до 0.55 (поймано тестом); бары —
+        # непрерывные отношения hp/max_hp.
+        bar.step = 0.0
         bar.show_percentage = false
         bar.custom_minimum_size = Vector2(180.0, 16.0)
         var bg := StyleBoxFlat.new()
@@ -231,6 +242,7 @@ func _make_bar(fill_color: Color) -> ProgressBar:
 
 
 ## Строка «подпись + бар + значение»; возвращает bar и value для обновления.
+## Значение — фиксированная ширина 64px (BLOCK 0: единая геометрия баров).
 func _make_row(parent: Control, caption_text: String, bar: ProgressBar) -> Dictionary:
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 8)
@@ -241,11 +253,12 @@ func _make_row(parent: Control, caption_text: String, bar: ProgressBar) -> Dicti
         bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         row.add_child(bar)
         var value := Assets.make_label("-", 15)
+        value.custom_minimum_size = Vector2(64.0, 0.0)
         row.add_child(value)
         return {"bar": bar, "value": value}
 
 
-## Строка «подпись + значение» без бара.
+## Строка «подпись + значение» без бара (та же фиксированная ширина значения).
 func _make_value_row(parent: Control, caption_text: String) -> Label:
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 8)
@@ -254,6 +267,7 @@ func _make_value_row(parent: Control, caption_text: String) -> Label:
         caption.custom_minimum_size = Vector2(100.0, 0.0)
         row.add_child(caption)
         var value := Assets.make_label("-", 15)
+        value.custom_minimum_size = Vector2(64.0, 0.0)
         row.add_child(value)
         return value
 
@@ -287,11 +301,16 @@ func _refresh() -> void:
         _xp_bar.value = xp_ratio
         _xp_value.text = "%.1f%%" % (xp_ratio * 100.0)
 
-        # Health / Mana (стр. 9: 180/180, 21/72).
+        # Health / Mana (стр. 9: 180/180, 21/72). РЕШЕНИЕ P5 (BLOCK 0): бар —
+        # отношение (0..1, max_value == 1.0 всегда), НЕ max_value = max_hp:
+        # (а) Food/Water и так проценты — единая семантика; (б) большие max_hp
+        # не теряют точность; (в) полный HP = ровно 1.0 без пересчёта max_value
+        # на каждом equip. Пропорциональность проверяет тест_stats_ui.
         _hp_bar.value = 1.0 if ch.max_hp <= 0 else clampf(float(ch.hp) / float(ch.max_hp), 0.0, 1.0)
         _hp_value.text = "%d/%d" % [ch.hp, ch.max_hp]
         _mp_bar.value = 1.0 if ch.max_mp <= 0 else clampf(float(ch.mp) / float(ch.max_mp), 0.0, 1.0)
         _mp_value.text = "%d/%d" % [ch.mp, ch.max_mp]
+        BlackBox.log("ui.stats_bar_sync", {"char_id": ch.data.id, "hp": ch.hp, "max_hp": ch.max_hp})
 
         _melee_value.text = "%d" % ch.get_melee_power()
         _magic_value.text = "%d" % ch.get_magic_power()

@@ -1,11 +1,11 @@
 # PROJECT MAP — Gods LoI SE Remake
 
-Слои CanvasLayer: HUD (мир) = 1, PartyHUD = 2, StatsWindow = 3, EscMenu = 30, OptionsWindow = 40, **InventoryWindow = 42, EquipmentWindow = 43, PreviewWindow = 44**, SaveLoadWindow = 45, MainMenu = 10.
+Слои CanvasLayer: HUD (мир) = 1, PartyHUD = 2, **Compass = 2**, StatsWindow = 3, EscMenu = 30, **LocalMapWindow = 40, WorldMapWindow = 40, DialogueWindow = 41**, OptionsWindow = 40, **InventoryWindow = 42, EquipmentWindow = 43, PreviewWindow = 44**, SaveLoadWindow = 45, MainMenu = 10.
 Модальные окна (Alt+I/Esc/меню/I-Tab) регистрируются в ModalStack (подокна Equipment/Preview пушат их РОДИТЕЛИ); иерархия перехвата — docs/STATUS.md.
 
 | Путь | Назначение | Этап |
 |---|---|---|
-| `project.godot` | Конфиг: 1280×720 canvas_items, Forward+ (features-тег), autoload-порядок Events→DB→Settings→Game→**ModalStack→BlackBox**→SaveSystem→Audio (P4.6), без [input] | P1 (нормализован редактором 4.7.2), +P3 |
+| `project.godot` | Конфиг: 1280×720 canvas_items, Forward+ (features-тег), autoload-порядок Events→DB→Settings→Game→**ModalStack→LocationManager (P5)→BlackBox**→SaveSystem→Audio, без [input] | P1 (нормализован редактором 4.7.2), +P3 |
 | `icon.svg`, `icon.svg.import` | Иконка проекта (шаблонная) | P0 |
 | `scenes/Main.tscn` | Единственная сцена: Node Main + Main.gd (uid-версия редактора) | P1 |
 | `scripts/Main.gd` | Корень: меню ↔ мир; окна main_menu (Options/Load); **_spawn_world(force)** — единственная точка мира, force=true = пересоздание по загрузке слота | P1, P3-миграция |
@@ -14,6 +14,7 @@
 | `scripts/autoload/Settings.gd` | DEFAULTS (мануал p.6, mouse_sens 0.02 — правка приёмки P1), Input Map кодом (22 действия: 15 Alt/интерфейс + pause/run + F9/F10/F11), user://settings.json, set_value → Events.settings_changed | P1, +P2 |
 | `scripts/autoload/Game.gd` | Состояние: золото/время/день/локация; party: Array[Character] из DB; debug_levelup (F9), set_stats_for_test; serialize/deserialize; **P4.6: rng (единственный источник случайности), new_game(seed) + CLI --seed=N, rng_state/seed_applied в сейве** | P1, P2-миграция, +P4.6 |
 | `scripts/autoload/ModalStack.gd` | **Менеджер модальных окон**: push/pop/top/is_any_open, modal_changed, автоочистка tree_exited; pop() = queue_free верхнего; иерархия перехвата Esc; **P4.5: фиксы INFERENCE_ON_VARIANT (поймано реальным движком)**; **P4.6: modal.push/pop в BlackBox** | P3, +P4.5 |
+| `scripts/autoload/LocationManager.gd` | **P5: переходы между локациями и автосейв**: enter_location(id, is_from_load) — сцена строится в parent, +10 минут только на реальный переход, автосейв на каждый вход КРОМЕ загрузки (мануал p.7); unlock_location/get_unlocked_locations; unlocked_locations — зеркало Game.world_flags (sync_from_flags в new_game/deserialize — защита от затирания флагов); exit_triggered → новый переход (карта мира НЕ телепортирует) | P5 |
 | `scripts/autoload/BlackBox.gd` | **P4.6: чёрный ящик** — журнал действий `user://blackbox.log` (кольцо 500 строк и в памяти, и в файле; append сразу — выживает краш; flush на save/load; ротация .1 при >1 МБ); dump_tail для баг-репортов; 17 точек интеграции (Game/Character/SaveSystem/ModalStack/EscMenu/TestBoot) | P4.6 |
 | `scripts/autoload/SaveSystem.gd` | user://saves, слоты 0–5, save/load/autosave/list_saves/**delete_slot**, защита от битого JSON; **P4.6: лог save/load/delete в BlackBox + flush** | P1, +P3 |
 | `scripts/autoload/Audio.gd` | Шины Music/SFX/Voice + плееры, play_music/sfx/voice (тихий игнор отсутствующих), apply_volumes по settings_changed | P1 |
@@ -31,14 +32,27 @@
 | `scripts/ui/EscMenu.gd` | **Esc-меню паузы (layer 30)**: Continue/Load/Save/Options/Exit; Esc = Continue; close_menu через ModalStack.pop | P3 |
 | `scripts/ui/OptionsWindow.gd` | **Окно настроек (layer 40)**: все опции p.6 (Gameplay/Audio/Video/Difficulty/Controls), set_value немедленно, set_difficulty_locked, контексты main_menu/in_game | P3 |
 | `scripts/ui/SaveLoadWindow.gd` | **Слоты сохранения (layer 45)**: 6 слотов, режимы save/load/both, метаданные list_saves, Delete; slot_loaded(slot) | P3 |
+| `scripts/ui/Compass.gd` | **P5: компас (layer 2, правый верх)** — N/E/S/W по heading=-yaw (draw_string на Control._draw); heading()/marker_offset(angle) — тестируемые чистые функции | P5 |
+| `scripts/ui/LocalMapWindow.gd` | **P5: локальная карта (Alt+M, layer 40)** — 2D-схема по landmarks (решение P5 против SubViewport-ортокамеры), треугольник игрока по yaw, тумблер Traders/Persons, заметки ЛКМ → LineEdit-попап → world_flags.local_map_notes[location] | P5 |
+| `scripts/ui/WorldMapWindow.gd` | **P5: карта мира (Alt+W, layer 40)** — обе локации по map_position, жёлтая руна-звезда = текущая, открытые/закрытые цвета, tooltip при наведении; клик — info (без телепорта, решение P5) | P5 |
+| `scripts/ui/DialogueWindow.gd` | **P5: диалог NPC (layer 41)** — имя + текст из dialogues.json (fallback «Hello, I am …»), Close/Esc через ModalStack | P5 |
 | `scripts/ui/StatsWindow.gd` | Окно статистики (Alt+I, layer 3) по скриншоту стр. 9; create-on-demand через ModalStack; **P4: кнопки Equipment/Preview открывают окна поверх** | P2, P3, P4 |
 | `scripts/ui/PartyHUD.gd` | Портреты партии + HP/MP бары (клик = смена активного), «N Gold» внизу справа | P2 |
-| `scripts/world/TestBoot.gd` | Тестовый мир: окружение, игрок, HUD времени, PartyHUD; P3: EscMenu/окна/опции к миру; **P4: I/Tab — инвентарь (гейт ModalStack), E — подбор GroundItem (pickup_radius 2.0, переполнение → warning и предмет остаётся), _spawn_test_items (iron_dagger/potion/bread×3), drop перед игроком**; slot_loaded_relayed; **P4.5: фиксы INFERENCE_ON_VARIANT** | P1–P4.5 |
+| `scripts/world/WorldRoot.gd` | **Преемник TestBoot (удалён), P5**: игрок+камера+ввод движения, HUD/PartyHUD/**Compass**; ВСЕ окна (EscMenu/Stats/SaveLoad/Options/Inventory + **LocalMap/WorldMap/Dialogue**) — единая точка _unhandled_input (дисциплина Esc-иерархии P3/P4); интеракция E: NPC→диалог, выход→переход, GroundItem→подбор (P4), животное→подсказка; тайм-скейл TIME_SCALE=1.0 сек/мин (пауза в модалках); F12 «+1 час»; F10/F11 → слот 2 + перестройка мира enter_location(current, true); slot_loaded_relayed | P1–P4.5 (как TestBoot), переписан P5 |
 | `scripts/world/GroundItem.gd` | **class_name GroundItem**: предмет на земле — бокс цвета типа + Label3D «Имя xN» + Area3D; spawn_at, pickup_radius; группа ground_items | P4 |
+| `scripts/world/LocationScene.gd` | **P5: живая локация** — среда (WorldEnvironment+солнце, ambient от DayNight), геометрия строителя, exits (Area3D+Label3D+радиус), NPC/враги-заглушки/животные/ground_items из данных; сигналы exit_triggered/npc_interacted/animal_interacted; запросы nearest_npc/nearest_exit/nearest_animal; владелец ввода — WorldRoot (решение P5) | P5 |
+| `scripts/world/DayNight.gd` | **P5: чистые формулы дня/ночи** (t=минуты/1440, day_p 06:00..18:00, солнце -10°..-80°, energy 0.6/1.0/0.15, ambient, фонари с 19:00); is_night_time — по АРГУМЕНТУ (не Game.is_night — чистота для тестов); apply(sun, env, lamps, minutes) | P5 |
+| `scripts/world/NPC.gd` | **P5: статичный NPC** — капсула + Label3D, npc_id/display_name/dialogue_id, interact_radius 2.5; группа npcs | P5 |
+| `scripts/world/Animal.gd` | **P5: животное SE (p.4)** — 6 типов (курица/собака/мышь/крыса/змея/бабочка), блуждание вокруг home ЧЕРЕЗ Game.rng (детерминизм), бабочка — круговой полёт; группа animals | P5 |
+| `scripts/world/builders/CastleBuilder.gd` | **P5: строитель замка** — floor/wall(коллизия)/gate/tower/keep/roof/banner/lamp(+OmniLight3D, группа lamps)/tree/grass_border из landmarks; возвращает список фонарей для DayNight | P5 |
+| `scripts/world/builders/ForestBuilder.gd` | **P5: строитель леса** — floor/path/stream/tree/rock; коллизия только у пола (плейсхолдеры проходимы — решение P5) | P5 |
+| `scripts/core/LocationData.gd` | **P5: class_name LocationData (Resource)** — поля локации (spawn, exits, npcs, enemies, animals, landmarks, ground_items, map_position 0..1, ambient_color, time_locked, builder); from_dict/to_dict, парсинг [x,y,z] | P5 |
 | `scripts/util/Assets.gd` | class_name Assets: exists/load_tex/color_material/make_label/placeholder_mesh | P1 |
 | `data/.gitkeep` | Папка JSON-данных для DB | P1 |
 | `data/characters.json` | 4 героя (vivien/ervin/lyra/kael) — шаблоны CharacterData; Ervin откалиброван под стр. 9 мануала; **P4: стартовые наборы (starting_equipment 6 слотов у Ervin, starting_inventory всем)** | P2, +P4 |
 | `data/items.json` | **47 предметов (P4)**: 13 оружий, 2 щита, 10 брони, 2 артефакта, 5 зелий, 8 ингредиентов, 4 еда/вода, 3 misc; калибровка веса под Load 39.9 kg (см. BALANCE.md) | P4 |
+| `data/locations.json` | **P5: 2 локации** — castle (замок по стр. 8: стены/ворота/башни/донжон/знамёна/6 фонарей/деревья/трава; 2 NPC; крысы-враги; курицы/собака/мыши; ground_items P4-набора) и forest (14 деревьев, тропа, ручей, камни; отшельник; 4 волка; змеи/бабочки); spawn/exits/map_position/ambient_color | P5 |
+| `data/dialogues.json` | **P5: приветствия NPC** — greeting_guard/greeting_trader/greeting_hermit; ветвления — P8 | P5 |
 | `docs/STATUS.md` | Статус этапа: сделано/не сделано, иерархия Esc, решения, техдолг, UNVERIFIED_API, план | P1–P4 |
 | `docs/PROJECT_MAP.md` | Карта файлов проекта | P1–P4 |
 | `docs/ACCEPTANCE.md` | Чеклист ручной приёмки (P1 + P2 + P3 + P4) | P1–P4 |
@@ -46,11 +60,14 @@
 | `docs/BALANCE.md` | **Таблица калибровки формул** (Ervin lvl 14) + **вес/лимит Str, расчёт 39.9 kg (P4)**; основа боя P6 и баланса P9 | P3, +P4 |
 | `docs/TESTING.md` | **P4.5: как запустить тесты на реальном Godot, архитектура TestRunner/Assert, ограничения headless; P4.6: Determinism (правило randf-запрета, CLI --seed), Screenshots (Xvfb+GL), BlackBox (чтение при баге), Fixtures** | P4.5, +P4.6 |
 | `docs/ANTI_PATTERNS.md` | **P4.6: 10 классических багов RPG «плохо/хорошо» из практики P1–P4.6** — чек-лист приёмки P5+ | P4.6 |
+| `docs/TRACEABILITY.md` | **P5: матрица мануал→реализация→тест** по страницам (controls/save/interface/статы/инвентарь/профессии/животные); статус done/partial/deferred/TODO | P5 |
 | `tests/TestRunner.gd` + `tests/TestRunner.tscn` | **P4.5: раннер тестов на реальном движке** — запуск `godot --headless res://tests/TestRunner.tscn` (сцена — решение этапа: в `--script`-режиме нет автозагрузок); скан-компиляция всех .gd с `can_instantiate()`, изоляция Game.new_game(), SUMMARY + exit code | P4.5 |
 | `tests/Assert.gd` | **P4.5: статические ассерты** (begin_case/end_case, провал не прерывает — push_error + счётчик) | P4.5 |
-| `tests/test_*.gd` (12 модулей) | **P4.5: 39 кейсов + P4.6: 17 кейсов = 56** — +determinism (seed/CLI/save-load rng), +blackbox (7), +fixtures (6) | P4.5, +P4.6 |
+| `tests/test_*.gd` (17 модулей) | **P4.5: 39 + P4.6: 17 + P5: 22 = 78** — +determinism (seed/CLI/save-load rng), +blackbox (7), +fixtures (6) | P4.5, +P4.6 |
 | `tests/fixtures/*.json` | **P4.6: golden saves** (5 шт., формат save_slot): start / ervin_14 / mid_inventory / p4_complete / old_p1_save; перегенерация `FixtureTool.generate_all()` детерминирована (seed 12345) | P4.6 |
 | `tests/ScreenshotRunner.gd` + `.tscn` | **P4.6: визуальные скриншоты этапа** — 8 сценариев + SubViewport; реальный рендер Xvfb+gl_compatibility (llvmpipe), headless → null-кадры; PNG в user://screenshots/ (не в git) | P4.6 |
+| `tests/PlaytestRunner.gd` + `.tscn` | **P5: playtest-сценарии** — `godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p5`: полный флоу на РЕАЛЬНОМ WorldRoot с вводом через Input.parse_input_event (8 кейсов: new_game→autosave→NPC/диалог→переход→Alt+M→Alt+W→F12×13→животное→save/load) | P5 |
+| `tests/test_p5_*.gd`, `tests/test_stats_ui.gd` | **P5: 22 новых кейса** — локации/автосейв/переходы (7), день/ночь+time_locked (2), компас/заметки/карта мира (3), NPC/диалог/животные/детерминизм (6), BLOCK 0 бары (5); FixtureTool-флаг `-- --regen-fixtures` в TestRunner | P5 |
 | `vendor/` (вне репо) | **P4.5: Godot 4.7.2-stable binary** — живёт в песочнице ВНЕ проекта (не res://, не git, не архив); в .gitignore добавлен `vendor/` на случай релокации | P4.5 |
 | `.gitignore` | `.godot/`, `/android/`, `dist/`, **`vendor/` (P4.5)** | P1, +P4.5 |
 | `.gitattributes`, `.editorconfig` | Шаблонные настройки репозитория/редактора | P0 |

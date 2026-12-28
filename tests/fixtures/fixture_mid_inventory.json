@@ -235,8 +235,13 @@
 		"rng_state": "-7751912382566491497",
 		"seed_applied": 12345,
 		"time_minutes": 360,
-		"world_flags": {}
+		"world_flags": {
+			"unlocked_locations": [
+				"castle",
+				"forest"
+			]
+		}
 	},
-	"timestamp": "2026-12-28T18:07:08",
+	"timestamp": "2026-12-28T19:09:23",
 	"version": 1
 }

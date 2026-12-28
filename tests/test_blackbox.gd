@@ -105,7 +105,7 @@ func _test_actions_logged() -> void:
 func _test_pickup_via_synthetic_input() -> void:
         Assert.begin_case("blackbox: подбор E-кнопкой -> ground.pickup в журнале")
         BlackBox.clear()
-        world = (load("res://scripts/world/TestBoot.gd") as GDScript).new()
+        world = (load("res://scripts/world/WorldRoot.gd") as GDScript).new()
         Engine.get_main_loop().root.add_child(world)
         await _two_frames()
         var ch := Game.get_active_character()

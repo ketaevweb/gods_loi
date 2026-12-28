@@ -1,0 +1,87 @@
+# TRACEABILITY — матрица «мануал → реализация → тест» (P5+)
+
+Источник правды — `upload/Manual.pdf`. Каждая строка: требование мануала,
+где реализовано, чем проверено. Статусы: **done** — реализовано и покрыто;
+**partial** — реализовано частично (указано что осталось); **deferred** —
+перенесено на этап (указан этап); **TODO** — не начато.
+
+## Стр. 6 — CONTROLS
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.6 | Движение WASD + стрелки | `Settings._register_input_map` (physical_keycode), `WorldRoot._physics_process` | test_esc_hierarchy (мир), playtest_p5 (мир живой) | done |
+| p.6 | Мышь — обзор камеры | `WorldRoot._unhandled_input` (mouse motion → yaw/pitch, sens из опций) | приёмка Р2 (drag), headless-симуляция | done |
+| p.6 | ПКМ — вращение камеры | действие `rotate_camera` зарегистрировано | — | deferred (P9, полировка управления) |
+| p.6 | Edge scroll у границ экрана | `WorldRoot._edge_scroll` (10px полосы, опция edge_scroll) | UNVERIFIED Р5 — при CAPTURED курсор «застывает» в центре; план: видимый курсор | partial |
+| p.6 | Shift — бег | x2 к скорости при `run` | smoke-логика WorldRoot | done |
+| p.6 | Options: громкости/яркость/sens/autosave | `Settings` + `OptionsWindow` (P3), применение к миру | test_settings, приёмка P3 | done |
+
+## Стр. 7 — SAVE / ESC MENU
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.7 | Esc-меню: Continue/Load/Save/Options/Exit | `EscMenu.gd` (layer 30, ModalStack) | test_esc_hierarchy | done |
+| p.7 | Слоты сохранений + автосейв | `SaveSystem` (слот 0 автосейв, 1–5 ручные) | test_save_load | done |
+| p.7 | Автосейв «при появлении в новой локации» | `LocationManager.enter_location` — на каждый переход при `is_from_load == false`; **при загрузке НЕ срабатывает** (защита от цикла) | test_p5_locations (autosave on enter / not on load), playtest_p5 | done |
+| p.7 | Опция autosave on/off | `SaveSystem.autosave()` читает Settings | test_settings | done |
+
+## Стр. 8 — INTERFACE
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.8 | Время вверху слева, рассвет 06:00, сумерки после 19:00 | `WorldRoot._update_hud` (HH:MM, день, день/ночь), `Game.DAWN_HOUR/NIGHT_START_HOUR` | test_time, test_p5_daynight | done |
+| p.8 | День/ночь влияет на освещение | `DayNight` (солнце/ambient/фонари по time_minutes), `LocationScene._process` | test_p5_daynight (формулы), playtest_p5 (F12×13 → фонари), скриншоты 10/11 | done |
+| p.8 | Компас справа сверху | `Compass.gd` (N/E/S/W по heading игрока) | test_p5_maps (yaw→маркер), скриншот 13 | done |
+| p.8 | Formation (ALT+F) | действие зарегистрировано | — | deferred (P6 — формация боя) |
+| p.8 | Quests (ALT+Q) | действие зарегистрировано | — | deferred (P8 — квесты) |
+| p.8 | Journal (ALT+J) | действие зарегистрировано | — | deferred (P8) |
+| p.8 | World Map (ALT+W): жёлтая руна — текущая локация; новые — из диалогов | `WorldMapWindow.gd`: обе локации, жёлтая руна, tooltip; клик — info (переход только через exit — решение P5) | test_p5_maps, playtest_p5, скриншот 15 | done (unlock через диалог — P8) |
+| p.8 | Local Map (ALT+M): кнопка Traders/Persons, заметки ЛКМ | `LocalMapWindow.gd`: 2D-схема, тумблер, заметки в `world_flags.local_map_notes` (едут с сейвом) | test_p5_maps (заметки + сейв), playtest_p5, скриншот 14 | done |
+| p.8 | Statistics (ALT+I) | `StatsWindow.gd` (P2) | test_stats_ui, приёмка P2 | done |
+| p.8 | Локация-замок: стены, ворота, башни, донжон, знамёна, фонари, деревья, трава | `locations.json` (castle) + `CastleBuilder.gd` | test_p5_locations (>=25 landmarks), скриншоты 02/10/11 | done |
+| p.8 | Переход между локациями | `LocationScene.exits` (Area3D+Label3D) → `exit_triggered` → `enter_location` | test_p5_locations (transition), playtest_p5 | done |
+| p.8 | NPC на локации | `NPC.gd` + `locations.json` (guard/trader/hermit) + `DialogueWindow.gd` + `dialogues.json` | test_p5_npc_animals, playtest_p5, скриншот 16 | done (ветвления — P8) |
+
+## Стр. 9 — STATISTICS (калибровка)
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.9 | Ervin lvl 14: HP 183/183, Mana 72/72, Melee 256, Magic 154, Crit 15%×1.50 | `StatsFormula` + `Character.recalc_stats` | test_stats_formula (±1%), fixtures (±10%), скриншот 03 | done |
+| p.9 | Food 65% / Water 88% / Walk 68 | `Character.food/water`, units = round(walk*10) | test_stats_formula | done |
+| p.9 | Бары пропорциональны значению | ratio-бары (max_value=1.0), **step=0** (фикс квантования), единая ширина (фикс приёмки P4.6) | test_stats_ui, скриншот 03 (переснят) | done |
+| p.9 | Defences Pierce/Crush 298, Fire/Poison 77, Ice/Death/Holy «—» | `StatsFormula.calc_defence` по типам | test_stats_formula | done |
+
+## Стр. 10–11 — INVENTORY
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.10 | Предмет падает на землю при переполнении | `Character.add_to_inventory` → false, предмет остаётся GroundItem | test_inventory | done |
+| p.10 | Pickup (E), Load кг/лимит Str | `WorldRoot._try_pickup`, limit = 20 + eff_str×1.5 | test_inventory, check_p4 | done |
+| p.11 | Окно инвентаря 10×8+, ПКМ-меню действий | `InventoryWindow.gd` (layer 42) | test_esc_hierarchy, приёмка P4 | done |
+| p.11 | RMB-меню у предмета | `_open_cell_menu(anchor)` — привязка к ячейке (фикс приёмки P4.6) | check_p5, скриншот 06 (переснят) | done |
+| p.11 | Split half для стаков | `Inventory.split_stack`: floor(n/2) откладывается, остаток остаётся (**x3 → 1+2**, задокументировано) | test_inventory | done |
+
+## Стр. 12–13 — ПРОФЕССИИ
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.12 | Статы Str/Dex/Int/Vit/Luck, рост по циклу | `CharacterData.growth_cycle` + `_apply_growth` | test_stats_formula | done |
+| p.13 | Ранги Apprentice→Master, xp пороги | `DEFAULT_JOB_THRESHOLDS/RANKS` (упрощение P2; покупка у мастеров — P7) | test_stats_formula | partial (P7) |
+
+## Стр. 4 — SPECIAL EDITION (животные)
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.4 | Животные: крысы, курицы, собаки, мыши, змеи, бабочки | `Animal.gd` (6 типов, плейсхолдеры) + `locations.json` (замок: 3 курицы, собака, 2 мыши; лес: 2 змеи, 3 бабочки); крысы — враги (P6) | test_p5_locations (список SE), test_p5_npc_animals (блуждание), скриншоты 12/17 | done |
+| p.4 | Животные — атмосфера (без боя/лута) | interact → подсказка + `animal.interact` в BlackBox, без UI | test_p5_npc_animals, playtest_p5 | done |
+| p.4 | Детерминизм блуждания | выбор направления через `Game.rng` (правило P4.6) | test_p5_npc_animals (seed 12345 ×2), check_rand.py | done |
+
+## Бой и далее (план)
+
+| Требование | Реализация | Тест | Статус |
+|---|---|---|---|
+| Враги (крысы/волки — заглушки на локациях) | боксы + Label3D «battle in P6» | test_p5_locations | deferred (P6) |
+| Очередь ходов, 7 защит, формация 2 ряда, сложность | — | — | TODO (P6) |
+| Магия/алхимия/торговля, мастера | — | — | TODO (P7) |
+| Квесты, диалоги-ветвления, Journal/Quests UI | — | — | TODO (P8) |
+| Интро/полировка/debounce Settings/ввод Split | — | — | TODO (P9) |

@@ -20,6 +20,9 @@ var world_flags: Dictionary = {}
 var party: Array[Character] = []
 var active_index: int = 0
 var formation: Array[Dictionary] = []
+# P5: true между успешным deserialize() и первым enter_location() —
+# LocationManager по ней понимает, что мир строится ПОСЛЕ загрузки (без автосейва).
+var _loading_from_save: bool = false
 
 # Детерминизм (P4.6): ЕДИНСТВЕННЫЙ источник случайности в геймплейных скриптах.
 # Правило (docs/TESTING.md, раздел Determinism): randf()/randi_range()/randomize()
@@ -44,6 +47,12 @@ func new_game(seed: int = -1) -> void:
         difficulty = int(Settings.get_value("difficulty"))
         current_location = START_LOCATION
         world_flags = {}
+        # Открытые локации (P5): обе открыты для тестирования переходов;
+        # story-разблокирование через диалоги — P8 (решение зафиксировано).
+        world_flags["unlocked_locations"] = ["castle", "forest"]
+        # LocationManager — зеркало флагов (sync сразу, до первого enter).
+        LocationManager.sync_from_flags()
+        _loading_from_save = false
         party.clear()
         for id in PARTY_IDS:
                 var new_char := make_character(id, 1)
@@ -160,6 +169,12 @@ func add_gold(amount: int) -> void:
 # ---------- Время (мануал, p.8: рассвет 06:00, сумерки после 19:00) ----------
 
 func advance_time(minutes: int) -> void:
+        # time_locked-локации (подземелья будущего): время не идёт (решение P5).
+        # Доступ через LocationManager (в тестах сцены может не быть — null).
+        var scene: LocationScene = LocationManager.current_scene
+        if scene != null and is_instance_valid(scene) and scene.location_data != null \
+                        and scene.location_data.time_locked:
+                return
         time_minutes += minutes
         var prev_day := day
         while time_minutes >= MINUTES_PER_DAY:
@@ -204,6 +219,9 @@ func serialize() -> Dictionary:
         var formation_copy: Array = []
         for slot in formation:
                 formation_copy.append(slot.duplicate(true))
+        # unlocked_locations едут в world_flags (LocationManager пишет их туда
+        # при мутациях — unlock_location); отдельный вызов serialize_state здесь
+        # НЕ нужен и опасен: он затирал бы флаги списком manager'а (баг P5).
         return {
                 "gold": gold,
                 "time_minutes": time_minutes,
@@ -240,6 +258,8 @@ func deserialize(data: Dictionary) -> void:
         var flags: Variant = data.get("world_flags", {})
         if flags is Dictionary:
                 world_flags = flags
+        # LocationManager — зеркало флагов (sync сразу, до первого enter).
+        LocationManager.sync_from_flags()
         party.clear()
         var loaded_party: Variant = data.get("party", [])
         if loaded_party is Array:
@@ -258,6 +278,8 @@ func deserialize(data: Dictionary) -> void:
                                 formation.append(entry)
         active_index = int(data.get("active_index", 0))
         set_active(active_index)
+        # P5: мир строится после загрузки — следующий enter_location без автосейва.
+        _loading_from_save = true
         # Синхронизируем слушателей (HUD, окна) после загрузки.
         Events.gold_changed.emit(gold)
         Events.location_changed.emit(current_location)

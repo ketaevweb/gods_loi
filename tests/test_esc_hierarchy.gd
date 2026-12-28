@@ -1,5 +1,5 @@
 # test_esc_hierarchy.gd — ГЛАВНЫЙ тест P4.5: иерархия Esc/окон через РЕАЛЬНЫЕ
-# TestBoot/окна/ModalStack. Ввод симулируется ПРЯМЫМИ вызовами обработчиков
+# WorldRoot/окна/ModalStack. Ввод симулируется ПРЯМЫМИ вызовами обработчиков
 # (_unhandled_input с синтетическим InputEventAction) — детерминированно в
 # headless; реальный keyboard-dispatch — отдельный информационный проб.
 # Дополнительно закрывает UNVERIFIED_API P4: RMB-clamp (#3), SubViewport API
@@ -10,7 +10,7 @@ var world: Variant = null
 
 
 func run_all() -> void:
-        world = (load("res://scripts/world/TestBoot.gd") as GDScript).new()
+        world = (load("res://scripts/world/WorldRoot.gd") as GDScript).new()
         Engine.get_main_loop().root.add_child(world)
         await _two_frames()
         _test_ground_items_spawned()
@@ -179,7 +179,7 @@ func _test_inventory_and_world_gate() -> void:
         Assert.begin_case("esc: I/Tab инвентарь; мир ЗАГЕЙТЕН — Esc/I не открывают новое")
         world._unhandled_input(_act("inventory"))  # I/Tab
         Assert.assert_eq(_top_script(), "InventoryWindow.gd", "InventoryWindow открыт")
-        # Esc из мира при открытом окне: TestBoot гейтится is_any_open() — EscMenu НЕ открыт.
+        # Esc из мира при открытом окне: WorldRoot гейтится is_any_open() — EscMenu НЕ открыт.
         world._unhandled_input(_act("pause"))
         Assert.assert_eq(_top_script(), "InventoryWindow.gd", "Esc мира проигнорирован — окно живо")
         world._unhandled_input(_act("inventory"))

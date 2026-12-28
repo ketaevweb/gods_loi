@@ -1,6 +1,66 @@
 # STATUS — Gods LoI SE Remake
 
-Этап: **P4.6 (детерминизм, скриншоты, BlackBox, golden saves)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+Этап: **P5 (локации, день/ночь, карты, NPC, животные, автосейв)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+
+
+## Что сделано (P5)
+
+- **BLOCK 0 — бары HP/Mana (из приёмки P4.6)**: пиксельный замер 03_stats.png/02_world.png (scripts/measure_bars.py) показал — заливки БЫЛИ пропорциональны (Health 180px=100% своего бара, Food 135px=65% своего), но (1) бары имели разную ширину: подписи-значения («183/183» vs «65%») сдвигали правый край каждого бара — полный HP выглядел «~70%» при сравнении с XP-баром; (2) дефолтный **ProgressBar.step=0.01 квантовал ratio 100/183=0.5464 → 0.55** (поймано тестом). Фикс: `step=0` в StatsWindow+PartyHUD (непрерывные бары) + фиксированная ширина столбца значений 64px (все бары XP/Health/Mana/Food/Water — одинаковая ширина и правая граница). Семантика ratio (max_value=1.0 всегда) сохранена ВМЕСТО промпт-варианта max_value=max_hp: единая семантика с Food/Water-процентами, без пересчёта max_value на каждом equip (решение задокументировано в test_stats_ui и коде). 5 тестов test_stats_ui: полный HP = 1.0, урон 100/183 → ratio, смена героя, equip plate_armor (+2 vit) → max_hp вырос, геометрия. 03_stats.png переснят.
+- **Локации (блок 1–2)**: `LocationData` (Resource, from_dict/to_dict), `data/locations.json` — castle (33 landmarks: стены с воротами, 2 башни, донжон+крыша, 3 знамени, 6 фонарей, 6 деревьев, трава-границы; spawn; exit «Forest ->»; 2 NPC; 2 крысы-врага; курицы/собака/мыши; ground_items = P4-набор) и forest (24 landmarks: 14 деревьев, 2 тропы, ручей, 4 камня; отшельник; 4 волка; змеи/бабочки). `CastleBuilder`/`ForestBuilder` — статические строители из landmarks (стены/пол/донжон с коллизией, фонари → OmniLight3D + группа lamps); `LocationScene` — среда+геометрия+exits (Area3D+Label3D)+NPC+враги-заглушки+животные+предметы, сигналы exit_triggered/npc_interacted/animal_interacted, запросы nearest_*. `LocationManager` — autoload №6 (…ModalStack→**LocationManager**→BlackBox…): enter_location строит сцену в parent, ставит Game.current_location, синхронизирует unlocked, advance_time(10) ТОЛЬКО на реальный переход, Events.location_changed, BlackBox location.enter, автосейв при `not is_from_load`; unlock_location пишет в world_flags.
+- **Game.gd (P5)**: world_flags["unlocked_locations"] (обе открыты на P5 — решение для тестирования; story-unlock — P8), `_loading_from_save` (ставится в deserialize, гасится в enter_location — автосейв не срабатывает на load), advance_time уважает time_locked (подземелья будущего), sync_from_flags в new_game/deserialize. **БАГ пойман тестом фикстур**: serialize() вызывал LocationManager.serialize_state() и ЗАТИРАЛ world_flags списком manager'а (в генераторе фикстур список пуст) → serialize_state убран из serialize, unlock_location пишет флаги сам.
+- **День/ночь (блок 3)**: `DayNight` — ЧИСТЫЕ функции (is_night_time по аргументу; **первая версия читала Game.is_night() — поймано тестом формул**, формулы зависели от глобального времени): t=минуты/1440; day_p=(t−0.25)/0.5; солнце −10°..−80° по sin(π·day_p); energy 0.6→1.0→0.15; цвета рассвет/полдень/ночь; ambient 0.3..1.0; фонари с 19:00. Тайм-скейл: **TIME_SCALE_SECONDS_PER_GAME_MINUTE=1.0** в WorldRoot (1 игровая минута = 1 реальная секунда; 06:00→19:00 = 13 минут реала), время стоит при открытых модалках; **F12 «+1 час»** (debug_add_hour, не в мануале — QA).
+- **Карты (блок 4)**: `Compass` (layer 2, правый верх, N/E/S/W по heading=−yaw; heading()/marker_offset() — тестируемые; yaw=+90° → N справа — тест), `LocalMapWindow` (Alt+M, layer 40, ModalStack) — **2D-схема на Control._draw по landmarks** (решение против SubViewport-ортокамеры: детерминизм, gui_input, риск чёрного кадра под GL — задокументировано), треугольник игрока, точки животных, тумблер Traders/Persons, заметки ЛКМ→LineEdit-попап→`world_flags["local_map_notes"][location_id]` (едут с сейвом — тест roundtrip), Esc/Alt+M закрывает (гейт top()==self), `WorldMapWindow` (Alt+W, layer 40) — обе локации по map_position, жёлтая руна-звезда текущей, серые закрытые, tooltip при наведении, **клик — информация без телепорта** (переход только через exit — решение P5, как в оригинале).
+- **NPC/животные (блок 5)**: `NPC.gd` — статичные (решение P5), капсула+Label3D, interact_radius 2.5, группа npcs; `DialogueWindow` (layer 41, ModalStack) — имя + текст из `data/dialogues.json` (greeting_guard/trader/hermit; fallback при неизвестном id), Esc/Close; `Animal.gd` — 6 типов SE (мануал p.4): курица/собака/мышь/крыса/змея/бабочка, блуждание вокруг home: решение раз в 1–3 сек через **Game.rng** (два прогона seed 12345 → совпадают — тест), разворот к дому на границе радиуса, бабочка — круговой полёт (без RNG в _process); interact с животным — подсказка + BlackBox, БЕЗ UI (атмосфера). Интеракция E (WorldRoot._try_interact): NPC → диалог → выход → GroundItem (P4) → животное.
+- **WorldRoot (блок 2.3)** — преемник **TestBoot (удалён)**: игрок+камера+движение+edge scroll+footsteps и ВСЕ окна остаются в WorldRoot (ЕДИНАЯ точка _unhandled_input — дисциплина Esc-иерархии P3/P4 не тронута: гейт is_any_open() до pause), геометрия/интерактаблы — в LocationScene (scene.player назначает WorldRoot, спавн по location_changed); LocalMap/WorldMap/Dialogue открываются как модалки; F10/F11 → **слот 2** (промпт P5) + перестройка мира enter_location(current, true); Minors: RMB-меню инвентаря привязано к ЯЧЕЙКЕ (anchor = global rect кнопки — фикс «offset ~100px» приёмки P4.6), «Sword, rusty»→«Rusty sword», Split half x3 = **1+2** (floor(n/2) откладывается — задокументировано).
+- **PlaytestRunner (блок 7.2)**: `tests/PlaytestRunner.tscn + --scenario=p5` — полный флоу на РЕАЛЬНОМ WorldRoot с вводом InputEventAction через `Input.parse_input_event` (путь доказан P4.5): new_game → замок+autosave → E у стражника → диалог → Esc → E у выхода → лес (+autosave) → Alt+M → Esc → Alt+W → Esc → F12×13 → ночь+фонари (возврат в замок) → животное → save/load roundtrip. **8/8 GREEN**.
+- **Скриншоты (блок 7.3)**: ScreenshotRunner расширен до 17 сценариев (01_menu…08_options прежние + 10_castle_day, 11_castle_night — фонари горят, 12_forest, 13_compass — N смещён поворотом, 14_local_map с заметкой, 15_world_map с руной, 16_npc_dialogue, 17_animals); 06_rmb_menu переснят у ячейки (verify-фикс приёмки).
+- **Документация**: `docs/TRACEABILITY.md` (новый) — матрица мануал→реализация→тест по стр. 4/6/7/8/9/10–11/12–13 (done/partial/deferred/TODO); STATUS/PROJECT_MAP/ACCEPTANCE/CHANGELOG/ANTI_PATTERNS обновлены; TESTING.md + PlaytestRunner/regen-fixtures.
+- **check_p5.py (блок 9.2)** — 93 проверки: gdparse 63 файла; locations.json (exits/dialogues/items/animals SE/map_position/builders/time_locked/фонари 6-8/деревья 10-15); autoload-порядок; ModalStack-дисциплина трёх новых окон (push/top-гейт/set_input_as_handled); WorldRoot (гейт до pause, F10/F11 слот 2, F12, цепочка интеракции, TestBoot удалён); зеркальные формулы DayNight (4 точки времени); Animal через Game.rng; автосейв-гейт + _loading_from_save; BLOCK 0 (step=0, 64px, тест есть); Rusty sword; RMB-anchor; TRACEABILITY/docs.
+- **check_rand.py обновлён**: lookbehind `(?<![.\w])` — методы Game.rng.* (Animal) не считаются нарушением; строки-комментарии пропускаются.
+
+## Найдено и исправлено в P5 (реальный Godot)
+
+1. **`npc.rotation_y` не существует** (unsafe property access — warning при компиляции, runtime-крах «Invalid assignment»): Node3D не имеет сокращения rotation_y → `npc.rotation = Vector3(0, yaw, 0)`. NPC не спавнились — playtest поймал.
+2. **ProgressBar.step=0.01 квантовал ratio**: 100/183 → 0.55 (не 0.5464) — тест BLOCK 0. Фикс step=0.
+3. **LocationManager.serialize_state() затирал world_flags**: список manager'а (пустой в контексте генератора) записывался поверх флагов new_game → фикстуры потеряли unlocked_locations. Тест фикстур 78/78 не пропустил. Фикс: sync_from_flags() в new_game/deserialize; serialize() НЕ трогает флаги.
+4. **DayNight читал Game.is_night()**: формулы зависели от глобального времени (тест «23:00 → 0.15» падал при времени игры 06:00). Фикс: is_night_time(minutes) — чистая функция.
+5. **Кэш class_name без --import**: новые class_name (LocationData/LocationScene/…) не видны движку до `--import` (Parse Error «Identifier not declared») — прогон TestRunner зависал. Зафиксировано: после добавления class_name-файлов — `godot --headless --import --path .`.
+6. **enter_location двигал время и на load**: время сейва + 10 минут — playtest «время восстановлено» поймал. Фикс: advance_time(10) только при not is_from_load.
+7. **CollisionShape3D под обычным Node3D — коллизия НЕ работает** (главный баг P5): строители клали shape в Node3D-holder, у пола/стен не было тела — игрок проваливался под карту (y=-48), мир из глаз игрока «пустой». Headless-тесты это НЕ видят (нет требования стоять на полу) — поймано ТОЛЬКО скриншотной петлёй (главный аргумент за визуальные доказательства). Фикс: StaticBody3D в _add_box/_add_cylinder/_add_flat + РЕГРЕССИЯ-тест «игрок приземляется на пол» в test_p5_locations (физика работает и в headless).
+8. **Рассвет был «почти чёрным»**: солнце -10° над горизонтом — скользящий свет (N·L≈0) + ambient 0.33 → замок неразличим (скриншоты 02/10/11 первого прогона). Фикс: рассвет -20°, energy 0.8, ambient-кривая 0.35+0.65·sin (рассвет ~0.545). Формулы/тесты/check_p5-зеркало синхронизированы.
+
+## UNVERIFIED_API (изменения P5)
+
+- **Новые знания 4.7.2**: (а) `rotation_y` — не свойство Node3D (только через rotation.y/rotation=Vector3) — небезопасный доступ = warning компиляции + runtime-крах; (б) `Range.step` по умолчанию 0.01 квантует value (неожиданно для ratio-баров); (в) кэш глобальных class_name обновляется только `--import` — headless-прогоны после добавления классов требуют импорта; (г) `Input.parse_input_event` с `InputEventAction` надёжно доставляется в headless (повторение вывода P4.5 на playtest-масштабе).
+- **Р1/Р3** — расширена аргументация: LocalMap нарисован 2D (без SubViewport), castle/forest/NPC/животные — реальные пиксели в скриншотах 10–17 (Label3D читаем: имена NPC, «Forest ->», «Battle in P6»). Финальное слово — Forward+ приёмка пользователя.
+- **Р5 (edge scroll)** — план остался: видимый курсор в мире; при CAPTURED позиция мыши «застывает» (UNVERIFIED с P3).
+- **Р2 (drag-вращение превью), Р4 (шапка инвентаря)** — без изменений, ручная приёмка.
+
+## Решения P5 (по требованию промпта «зафиксировать»)
+
+1. **Тайм-скейл**: K = 1.0 сек реала на 1 игровую минуту (06:00→19:00 за 13 реальных минут); константа TIME_SCALE_SECONDS_PER_GAME_MINUTE в WorldRoot; пауза времени при ModalStack.is_any_open(); F12 = +60 минут (QA-кнопка).
+2. **Player/UI/Esc** — в WorldRoot; геометрия/interactables — в LocationScene; ввод ОДИН (WorldRoot._unhandled_input), LocationScene даёт запросы nearest_* и сигналы. LocationManager.connect(exit_triggered) — переходы.
+3. **Автосейв** — на КАЖДЫЙ enter_location с is_from_load=false (включая возврат: «every time you appear in a new location» — мануал p.7); при загрузке — никогда (анти-цикл); +10 минут — только на реальный переход.
+4. **Local Map** — 2D-схема Control._draw (не SubViewport-ortho): без пересборки 3D, обычный gui_input для заметок, меньше риска под GL/Xvfb; 3D-миникарта — полировка P9 при необходимости.
+5. **World Map** — клик по локации = информация (tooltip), БЕЗ телепорта; переходы только через выходы в мире (как в оригинале); жёлтая руна = текущая локация.
+6. **Split half x3 = 1+2** (floor(n/2) откладывается в новый стак) — задокументировано в TRACEABILITY.
+7. **RMB-меню** — привязка к ячейке (global rect + центр ширины), не к «застывшему» курсору; verify — переснятый 06_rmb_menu.png.
+8. **«Sword, rusty» → «Rusty sword»** в items.json.
+9. **TestBoot.gd удалён** (не переименован): WorldRoot.gd написан заново с той же механикой (гейты/окна/слоты сохранены); check_p1/p3/p4 и тесты обновлены на новый путь; MODE-ссылки в PROJECT_MAP/TESTING обновлены.
+10. **Enemies на P5** — заглушки по locations.json (id/count/positions, бокс + Label3D «Battle in P6»); таблицы enemies.json нет до P6; крысы в замке и волки в лесу — «враги», змеи/бабочки — животные-атмосфера.
+
+## Технический долг (учёт, P5)
+
+- Settings.set_value debounce — P9 (переносится).
+- edge scroll при CAPTURED — Р5, видимый курсор — P9-полировка управления.
+- Деревья/камни леса без коллизии (проходимые плейсхолдеры) — пересмотреть при P6 (враги-волки в лесу).
+- Items на земле не персистентны между входами (спавн из locations.json каждый вход) — персистентность земли: P6/P7 при луте.
+- Пересмотрить шаг ProgressBar в боевых барах P6 (там step уместен — целые значения).
+- LocalMap: tooltip заметок при наведении — упрощён до подписи рядом с точкой (полировка P9).
+
+## Что НЕ сделано (план)
+
+- P6: бой (BattleScene, очередь ходов, ИИ, 7 защит, крит 15%×1.50, формация 2 ряда, Easy/Normal/Hard, balance_sim), враги из заглушек, стрелковое.
+- P7: магия/алхимия/торговля/мастера; P8: квесты/диалоги-ветвления/Journal/Quests UI, story-unlock локаций; P9: интро/полировка/debounce/edge-scroll-полировка/ввод числа Split.
 
 ## Что сделано (P4.6)
 

@@ -1,0 +1,14 @@
+{
+	"greeting_guard": {
+		"npc": "guard",
+		"text": "Hail, traveller. I am Marcus of the castle watch. The forest road is open, but wolves prowl past the gate at dusk. Come back when steel rings in battle - for now I only watch."
+	},
+	"greeting_trader": {
+		"npc": "trader",
+		"text": "Welcome to my stall, adventurer. I am Elena. My wagons arrive with the next caravan - for now my shelves are empty, but my prices will be fair."
+	},
+	"greeting_hermit": {
+		"npc": "hermit",
+		"text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood. The wolves grow bold and the deer grow few. Rest by my fire, but do not wander north after dark."
+	}
+}

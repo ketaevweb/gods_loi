@@ -20,6 +20,12 @@ const MODULES: Array[String] = [
         "res://tests/test_esc_hierarchy.gd",
         "res://tests/test_blackbox.gd",
         "res://tests/test_fixtures.gd",
+        # P5: локации/автосейв, день/ночь, карты/компас, NPC/животные, BLOCK 0 бары.
+        "res://tests/test_p5_locations.gd",
+        "res://tests/test_p5_daynight.gd",
+        "res://tests/test_p5_maps.gd",
+        "res://tests/test_p5_npc_animals.gd",
+        "res://tests/test_stats_ui.gd",
 ]
 
 
@@ -30,6 +36,16 @@ func _ready() -> void:
         print("[TestRunner] Godot %s, headless=%s" % [
                 Engine.get_version_info()["string"], str(DisplayServer.get_name() == "headless"),
         ])
+        # Инструмент перегенерации фикстур (P4.6): прогон с "-- --regen-fixtures"
+        # пишет res://tests/fixtures/*.json и выходит. Сцена, а не --script:
+        # в режиме --script autoload НЕ грузятся — FixtureTool не скомпилируется
+        # (Identifier not found: Game, проверено P4.5/P5).
+        if OS.get_cmdline_user_args().has("--regen-fixtures"):
+                var generated: Array = FixtureTool.generate_all(true)
+                print("[TestRunner] --regen-fixtures: перегенерировано %d фикстур" % generated.size())
+                await get_tree().process_frame
+                get_tree().quit(0)
+                return
         _check_all_scripts_compile()
         _test_cli_seed_if_present()
         for path in MODULES:

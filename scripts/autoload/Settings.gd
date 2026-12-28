@@ -5,17 +5,17 @@ extends Node
 
 ## Значения по умолчанию (мануал, p.6 CONTROLS AND OPTIONS).
 const DEFAULTS: Dictionary = {
-	"autosave": true,          # автосейв при появлении в новой локации (p.7)
-	"post_process": true,      # post process effect
-	"battle_cam_anim": true,   # battle camera animation
-	"edge_scroll": true,       # scroll on screen border
-	"footsteps": true,         # footsteps sound
-	"vol_music": 0.8,          # громкость музыки
-	"vol_sfx": 0.8,            # громкость sfx
-	"vol_voice": 0.8,          # громкость speech
-	"brightness": 1.0,         # яркость
-	"difficulty": 1,           # 0 Easy, 1 Normal, 2 Hard
-	"mouse_sens": 0.02,        # чувствительность мыши
+		"autosave": true,          # автосейв при появлении в новой локации (p.7)
+		"post_process": true,      # post process effect
+		"battle_cam_anim": true,   # battle camera animation
+		"edge_scroll": true,       # scroll on screen border
+		"footsteps": true,         # footsteps sound
+		"vol_music": 0.8,          # громкость музыки
+		"vol_sfx": 0.8,            # громкость sfx
+		"vol_voice": 0.8,          # громкость speech
+		"brightness": 1.0,         # яркость
+		"difficulty": 1,           # 0 Easy, 1 Normal, 2 Hard
+		"mouse_sens": 0.02,        # чувствительность мыши
 }
 
 const SETTINGS_PATH: String = "user://settings.json"
@@ -26,132 +26,134 @@ var values: Dictionary = {}
 
 
 func _ready() -> void:
-	_register_input_map()
-	load_settings()
-	apply_all()
+		_register_input_map()
+		load_settings()
+		apply_all()
 
 
 # ---------- Доступ к значениям ----------
 
 func get_value(key: String) -> Variant:
-	if values.has(key):
-		return values[key]
-	return DEFAULTS.get(key, null)
+		if values.has(key):
+				return values[key]
+		return DEFAULTS.get(key, null)
 
 
 func set_value(key: String, value: Variant) -> void:
-	values[key] = value
-	save_settings()
-	Events.settings_changed.emit()
+		values[key] = value
+		save_settings()
+		Events.settings_changed.emit()
 
 
 func difficulty_name() -> String:
-	var idx: int = clampi(int(get_value("difficulty")), 0, DIFFICULTY_NAMES.size() - 1)
-	return DIFFICULTY_NAMES[idx]
+		var idx: int = clampi(int(get_value("difficulty")), 0, DIFFICULTY_NAMES.size() - 1)
+		return DIFFICULTY_NAMES[idx]
 
 
 # ---------- Сохранение/загрузка ----------
 
 func save_settings() -> bool:
-	var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
-	if file == null:
-		push_warning("Settings: не удалось открыть файл на запись: %s" % SETTINGS_PATH)
-		return false
-	file.store_string(JSON.stringify(values, "\t"))
-	return true
+		var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+		if file == null:
+				push_warning("Settings: не удалось открыть файл на запись: %s" % SETTINGS_PATH)
+				return false
+		file.store_string(JSON.stringify(values, "\t"))
+		return true
 
 
 func load_settings() -> bool:
-	values.clear()
-	if not FileAccess.file_exists(SETTINGS_PATH):
-		# Первый запуск — работаем на DEFAULTS, файл появится после первого set_value.
-		return false
-	var text := FileAccess.get_file_as_string(SETTINGS_PATH)
-	if text.is_empty():
-		push_warning("Settings: файл настроек пуст: %s" % SETTINGS_PATH)
-		return false
-	var parsed: Variant = JSON.parse_string(text)
-	if parsed == null or not (parsed is Dictionary):
-		push_warning("Settings: повреждённый файл настроек: %s — использую значения по умолчанию" % SETTINGS_PATH)
-		return false
-	values = parsed
-	return true
+		values.clear()
+		if not FileAccess.file_exists(SETTINGS_PATH):
+				# Первый запуск — работаем на DEFAULTS, файл появится после первого set_value.
+				return false
+		var text := FileAccess.get_file_as_string(SETTINGS_PATH)
+		if text.is_empty():
+				push_warning("Settings: файл настроек пуст: %s" % SETTINGS_PATH)
+				return false
+		var parsed: Variant = JSON.parse_string(text)
+		if parsed == null or not (parsed is Dictionary):
+				push_warning("Settings: повреждённый файл настроек: %s — использую значения по умолчанию" % SETTINGS_PATH)
+				return false
+		values = parsed
+		return true
 
 
 ## Применяет настройки к движку. Вызывается и из _ready(), и после смены опций.
 func apply_all() -> void:
-	# Громкости: шины Music/SFX/Voice создаёт autoload Audio ПОСЛЕ Settings,
-	# поэтому здесь bus_index == -1 безопасно пропускается; Audio применит сам.
-	_apply_volume("Music", float(get_value("vol_music")))
-	_apply_volume("SFX", float(get_value("vol_sfx")))
-	_apply_volume("Voice", float(get_value("vol_voice")))
-	# Остальные опции (post_process, battle_cam_anim, edge_scroll, footsteps,
-	# brightness, difficulty, mouse_sens) читаются системами по мере их появления (P2+).
+		# Громкости: шины Music/SFX/Voice создаёт autoload Audio ПОСЛЕ Settings,
+		# поэтому здесь bus_index == -1 безопасно пропускается; Audio применит сам.
+		_apply_volume("Music", float(get_value("vol_music")))
+		_apply_volume("SFX", float(get_value("vol_sfx")))
+		_apply_volume("Voice", float(get_value("vol_voice")))
+		# Остальные опции (post_process, battle_cam_anim, edge_scroll, footsteps,
+		# brightness, difficulty, mouse_sens) читаются системами по мере их появления (P2+).
 
 
 func _apply_volume(bus_name: String, linear: float) -> void:
-	var idx := AudioServer.get_bus_index(bus_name)
-	if idx == -1:
-		return
-	var v := clampf(linear, 0.0, 1.0)
-	AudioServer.set_bus_volume_db(idx, _linear_to_db_safe(v))
-	AudioServer.set_bus_mute(idx, v <= 0.001)
+		var idx := AudioServer.get_bus_index(bus_name)
+		if idx == -1:
+				return
+		var v := clampf(linear, 0.0, 1.0)
+		AudioServer.set_bus_volume_db(idx, _linear_to_db_safe(v))
+		AudioServer.set_bus_mute(idx, v <= 0.001)
 
 
 # -80 дБ вместо -inf, чтобы не видеть inf в микшере и не делить на ноль.
 func _linear_to_db_safe(linear: float) -> float:
-	if linear <= 0.001:
-		return -80.0
-	return linear_to_db(linear)
+		if linear <= 0.001:
+				return -80.0
+		return linear_to_db(linear)
 
 
 # ---------- Input Map (только код, без секции [input]) ----------
 
 func _register_input_map() -> void:
-	# Движение: WASD + стрелки, physical_keycode — не зависит от раскладки.
-	_define_action("move_up", [_key(KEY_W), _key(KEY_UP)])
-	_define_action("move_down", [_key(KEY_S), _key(KEY_DOWN)])
-	_define_action("move_left", [_key(KEY_A), _key(KEY_LEFT)])
-	_define_action("move_right", [_key(KEY_D), _key(KEY_RIGHT)])
-	# Взаимодействие: E + ЛКМ (курсор в оригинале, здесь дублируем клавишей).
-	_define_action("interact", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT)])
-	# Интерфейс (мануал, p.8): ALT+F/Q/J/W/M/C/I.
-	_define_action("inventory", [_key(KEY_I), _key(KEY_TAB)])
-	_define_action("stats", [_key(KEY_I, true)])
-	_define_action("formation", [_key(KEY_F, true)])
-	_define_action("quests", [_key(KEY_Q, true)])
-	_define_action("journal", [_key(KEY_J, true)])
-	_define_action("world_map", [_key(KEY_W, true)])
-	_define_action("local_map", [_key(KEY_M, true)])
-	_define_action("camp", [_key(KEY_C, true)])
-	# Меню и камера (мануал, p.6): Esc — меню/пауза, ПКМ — вращение камеры.
-	_define_action("pause", [_key(KEY_ESCAPE)])
-	_define_action("rotate_camera", [_mouse(MOUSE_BUTTON_RIGHT)])
-	_define_action("run", [_key(KEY_SHIFT)])
-	# Отладка уровней (только для разработки).
-	_define_action("debug_levelup", [_key(KEY_F9)])
-	# Отладка сейв/лоад слота 1 (только для разработки; UI слотов — P3).
-	_define_action("debug_save", [_key(KEY_F10)])
-	_define_action("debug_load", [_key(KEY_F11)])
+		# Движение: WASD + стрелки, physical_keycode — не зависит от раскладки.
+		_define_action("move_up", [_key(KEY_W), _key(KEY_UP)])
+		_define_action("move_down", [_key(KEY_S), _key(KEY_DOWN)])
+		_define_action("move_left", [_key(KEY_A), _key(KEY_LEFT)])
+		_define_action("move_right", [_key(KEY_D), _key(KEY_RIGHT)])
+		# Взаимодействие: E + ЛКМ (курсор в оригинале, здесь дублируем клавишей).
+		_define_action("interact", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT)])
+		# Интерфейс (мануал, p.8): ALT+F/Q/J/W/M/C/I.
+		_define_action("inventory", [_key(KEY_I), _key(KEY_TAB)])
+		_define_action("stats", [_key(KEY_I, true)])
+		_define_action("formation", [_key(KEY_F, true)])
+		_define_action("quests", [_key(KEY_Q, true)])
+		_define_action("journal", [_key(KEY_J, true)])
+		_define_action("world_map", [_key(KEY_W, true)])
+		_define_action("local_map", [_key(KEY_M, true)])
+		_define_action("camp", [_key(KEY_C, true)])
+		# Меню и камера (мануал, p.6): Esc — меню/пауза, ПКМ — вращение камеры.
+		_define_action("pause", [_key(KEY_ESCAPE)])
+		_define_action("rotate_camera", [_mouse(MOUSE_BUTTON_RIGHT)])
+		_define_action("run", [_key(KEY_SHIFT)])
+		# Отладка уровней (только для разработки).
+		_define_action("debug_levelup", [_key(KEY_F9)])
+		# Отладка сейв/лоад слота 2 (P5: промпт — слот 2; UI слотов — P3).
+		_define_action("debug_save", [_key(KEY_F10)])
+		_define_action("debug_load", [_key(KEY_F11)])
+		# Отладка времени (P5): F12 — +1 час для проверки дня/ночи (не в мануале).
+		_define_action("debug_add_hour", [_key(KEY_F12)])
 
 
 ## Перезарагистрация действия с нуля: erase -> add -> add_event.
 func _define_action(action_name: StringName, events: Array[InputEvent]) -> void:
-	if InputMap.has_action(action_name):
-		InputMap.erase_action(action_name)
-	InputMap.add_action(action_name)
-	for ev in events:
-		InputMap.action_add_event(action_name, ev)
+		if InputMap.has_action(action_name):
+				InputMap.erase_action(action_name)
+		InputMap.add_action(action_name)
+		for ev in events:
+				InputMap.action_add_event(action_name, ev)
 
 
 func _key(physical: Key, with_alt: bool = false) -> InputEventKey:
-	var ev := InputEventKey.new()
-	ev.physical_keycode = physical
-	ev.alt_pressed = with_alt
-	return ev
+		var ev := InputEventKey.new()
+		ev.physical_keycode = physical
+		ev.alt_pressed = with_alt
+		return ev
 
 
 func _mouse(button: MouseButton) -> InputEventMouseButton:
-	var ev := InputEventMouseButton.new()
-	ev.button_index = button
-	return ev
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		return ev
