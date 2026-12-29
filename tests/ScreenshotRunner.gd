@@ -66,7 +66,15 @@ func _run_all() -> void:
         await _shot_battle_victory()
         await _shot_battle_defeat()
         await _shot_battle_formation()
-        await _shot_battle_caster()
+        await _shot_battle_caster()  # 26_battle_caster — ПЕРЕСЪЁМКА на реальный каст (P7)
+        # P7: новые окна магии/алхимии/торговли.
+        await _shot_spellbook()               # 30
+        await _shot_alchemy()                 # 31
+        await _shot_trade_buy()               # 32
+        await _shot_trade_sell()              # 33
+        await _shot_craft_result()            # 34
+        await _shot_learn_spell()             # 35
+        await _shot_battle_fire_bolt()        # 36
 
 
 # ---------- Сценарии ----------
@@ -374,8 +382,9 @@ func _shot_battle_formation() -> void:
 
 
 ## Кастер: клирик Мортаргорна кастует death_bolt (ход врага, попап урона).
-## Ждём ХОДА клирика (партия защищается — не убивает), затем action_resolved
-## каста + 3 кадра — попап урона в кадре.
+## P7 (BLOCK 0.2): ПЕРЕСЪЕМКА на РЕАЛЬНЫЙ каст — партия с ПОЛНЫМ HP защищается
+## (death_bolt 44 не убивает героя с 183 HP — defeat невозможен), снимок ровно
+## на кадре каста (попап урона над целью). Претензия приёмки P6: 26 был defeat.
 func _shot_battle_caster() -> void:
         if LocationManager.current_scene == null:
                 return
@@ -387,12 +396,13 @@ func _shot_battle_caster() -> void:
         var battle := _battle()
         if battle == null:
                 return
-        var cleric_acted := [false]
+        var cast_seen := [false]
         battle.manager.action_resolved.connect(func(r: Dictionary) -> void:
-                if String(r.get("actor", "")).to_lower().contains("cleric"):
-                        cleric_acted[0] = true)
+                if String(r.get("actor", "")).to_lower().contains("cleric") \
+                                and String(r.get("spell", "")) == "death_bolt":
+                        cast_seen[0] = true)
         var guard := 0
-        while not cleric_acted[0] and not battle.manager.finished and guard < 40:
+        while not cast_seen[0] and not battle.manager.finished and guard < 40:
                 guard += 1
                 var actor: Variant = battle.manager.current_actor
                 if actor != null and actor.is_player_side and not battle._busy:
@@ -401,6 +411,8 @@ func _shot_battle_caster() -> void:
         if not battle.manager.finished:
                 await _frames(1)  # попап урона рендерится со следующего кадра
                 await shot("26_battle_caster")
+        print("[SHOT] 26_battle_caster: реальный каст death_bolt = %s (defeat = %s)" % [
+                        str(cast_seen[0]), str(battle.manager.result == "defeat")])
         # Добор: добиваем клирика и закрываем экран.
         guard = 0
         while not battle.manager.finished and guard < 20:
@@ -411,6 +423,232 @@ func _shot_battle_caster() -> void:
                 battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
                 await _frames(45)
         await _frames(45)
+        battle._ui.end_screen_closed.emit("load_autosave")
+        await _frames(6)
+
+
+# ---------- P7: магия/алхимия/торговля ----------
+
+## 30_spellbook — книга заклинаний Lyra (4 известных + серые learnable).
+func _shot_spellbook() -> void:
+        Game.set_active(2)
+        Game.set_stats_for_test(14, 12, 10, 22, 14, 18)
+        _world._open_stats_window()
+        await _frames(2)
+        var stats: Variant = ModalStack.top()
+        if stats == null or not stats.has_method("_on_spellbook_pressed"):
+                return
+        stats._on_spellbook_pressed()  # кнопка Spellbook
+        await _frames(3)
+        await shot("30_spellbook")
+        ModalStack.pop()  # Spellbook
+        await _frames(1)
+        ModalStack.pop()  # Stats
+        await _frames(2)
+
+
+## 31_alchemy — окно алхимии: рецепты, подсветка «есть/нужно» (травы Ervin).
+func _shot_alchemy() -> void:
+        Game.set_active(1)  # Ervin: стартовые herb_bloodroot x2
+        var ervin := Game.get_active_character()
+        ervin.inventory.add_item("herb_moonshade", 2, null)  # для второй строки
+        ervin.inventory.add_item("crystal_shard", 1, null)
+        _world._open_stats_window()
+        await _frames(2)
+        var stats: Variant = ModalStack.top()
+        if stats == null or not stats.has_method("_on_alchemy_pressed"):
+                return
+        stats._on_alchemy_pressed()
+        await _frames(3)
+        await shot("31_alchemy")
+        ModalStack.pop()
+        await _frames(1)
+        ModalStack.pop()
+        await _frames(2)
+
+
+## 32_trade_buy — TradeWindow Elena, вкладка Buy (ассортимент + цены).
+func _shot_trade_buy() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null:
+                return
+        var elena: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "trader":
+                        elena = npc
+        if elena == null:
+                return
+        _world._player.global_position = (elena as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(3)
+        var dialogue: Variant = ModalStack.top()
+        if dialogue == null or not (dialogue is DialogueWindow):
+                return
+        dialogue._on_trade_pressed()
+        await _frames(3)
+        await shot("32_trade_buy")
+        ModalStack.pop()  # Trade
+        await _frames(1)
+        if ModalStack.top() is DialogueWindow:
+                (ModalStack.top() as DialogueWindow)._close()
+        await _frames(2)
+
+
+## 33_trade_sell — вкладка Sell (сумка героя + цены продажи).
+func _shot_trade_sell() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null:
+                return
+        var elena: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "trader":
+                        elena = npc
+        if elena == null:
+                return
+        _world._player.global_position = (elena as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(3)
+        var dialogue: Variant = ModalStack.top()
+        if dialogue == null or not (dialogue is DialogueWindow):
+                return
+        dialogue._on_trade_pressed()
+        await _frames(2)
+        var trade: Variant = ModalStack.top()
+        if trade != null and trade is TradeWindow:
+                trade._set_mode("sell")
+                await _frames(2)
+        await shot("33_trade_sell")
+        ModalStack.pop()
+        await _frames(1)
+        if ModalStack.top() is DialogueWindow:
+                (ModalStack.top() as DialogueWindow)._close()
+        await _frames(2)
+
+
+## 34_craft_result — результат Craft у Mira: попап Success! в окне алхимии.
+func _shot_craft_result() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null:
+                return
+        var mira: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "mira":
+                        mira = npc
+        if mira == null:
+                return
+        Game.set_active(1)  # Ervin с травами (дал _shot_alchemy)
+        _world._player.global_position = (mira as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(3)
+        var dialogue: Variant = ModalStack.top()
+        if dialogue == null or not (dialogue is DialogueWindow):
+                return
+        dialogue._on_alchemy_pressed()
+        await _frames(2)
+        var alchemy: Variant = ModalStack.top()
+        if alchemy != null and alchemy is AlchemyWindow:
+                alchemy._on_craft_pressed("r_minor_heal_potion")
+                await _frames(2)
+        await shot("34_craft_result")
+        ModalStack.pop()
+        await _frames(1)
+        if ModalStack.top() is DialogueWindow:
+                (ModalStack.top() as DialogueWindow)._close()
+        await _frames(2)
+
+
+## 35_learn_spell — LearnSpellWindow магистра (цены/требования, disabled).
+func _shot_learn_spell() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null:
+                return
+        var orlof: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "orlof":
+                        orlof = npc
+        if orlof == null:
+                return
+        Game.set_active(3)  # kael — Apprentice (Adept-заклинания disabled)
+        _world._player.global_position = (orlof as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(3)
+        var dialogue: Variant = ModalStack.top()
+        if dialogue == null or not (dialogue is DialogueWindow):
+                return
+        dialogue._on_learn_pressed()
+        await _frames(3)
+        await shot("35_learn_spell")
+        ModalStack.pop()
+        await _frames(1)
+        if ModalStack.top() is DialogueWindow:
+                (ModalStack.top() as DialogueWindow)._close()
+        await _frames(2)
+
+
+## 36_battle_fire_bolt — Lyra кастует fire_bolt (попап урона над врагом).
+## Ловим action_resolved каста + 1 кадр (как 22_battle_action).
+func _shot_battle_fire_bolt() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null or scene.enemies_spawned.is_empty():
+                return
+        Game.set_active(2)
+        Game.party[2].dex = 99  # первый ход Lyra (см. playtest_p7)
+        Game.party[2].recalc_stats()
+        var rat: EnemyPlaceholder = scene.enemies_spawned[0]
+        _world._player.global_position = rat.global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(6)
+        var battle := _battle()
+        if battle == null:
+                return
+        var cast_resolved := [false]
+        battle.manager.action_resolved.connect(func(r: Dictionary) -> void:
+                if String(r.get("spell", "")) == "fire_bolt":
+                        cast_resolved[0] = true)
+        var guard := 0
+        var shot_taken := false
+        while not battle.manager.finished and guard < 20:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                var actor: Variant = battle.manager.current_actor
+                if actor != null and actor.character != null and actor.character.data.id == "lyra":
+                        battle._ui._on_target_chosen(0, "fire_bolt")
+                        # fire_bolt убивает крысу мгновенно (71 > 20 HP) — снимок
+                        # сразу после action_resolved каста (как 22_battle_action):
+                        # попап урона в кадре ДО end-экрана.
+                        var wait := 0
+                        while not cast_resolved[0] and wait < 120:
+                                wait += 1
+                                await _frames(1)
+                        await _frames(1)
+                        await shot("36_battle_fire_bolt")
+                        shot_taken = true
+                        break
+                battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                await _frames(45)
+        if not shot_taken and not battle.manager.finished:
+                await _frames(1)
+                await shot("36_battle_fire_bolt")
+                shot_taken = true
+        if not shot_taken:
+                print("[SHOT] 36_battle_fire_bolt ПРОПУЩЕН (бой кончился до каста)")
+        # Добор боя и закрытие экрана победы.
+        guard = 0
+        while not battle.manager.finished and guard < 10:
+                guard += 1
+                await _wait_player_turn(battle)
+                if battle.manager.finished:
+                        break
+                battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                await _frames(45)
+        await _frames(50)
         battle._ui.end_screen_closed.emit("load_autosave")
         await _frames(6)
 

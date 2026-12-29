@@ -1,169 +1,376 @@
 [
-  {
-    "id": "vivien",
-    "display_name": "Vivien",
-    "role": "hybrid",
-    "base_str": 18,
-    "base_dex": 14,
-    "base_int": 16,
-    "base_vit": 20,
-    "base_luck": 15,
-    "base_hp": 0,
-    "base_mp": 0,
-    "base_walk_speed": 5.0,
-    "growth_hp_per_level": 0,
-    "growth_mp_per_level": 0,
-    "growth_stat_points_per_level": 1,
-    "growth_cycle": ["int", "str", "vit"],
-    "job_defs": {
-      "mage": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["cast_spells", "read_tomes"]
-      },
-      "fighter": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["melee_kills"]
-      }
-    },
-    "starting_equipment": {"weapon": "sword_rusty", "armor": "leather_vest", "boots": "leather_boots"},
-    "starting_inventory": [
-      {"id": "bread", "count": 2},
-      {"id": "waterskin_small", "count": 1},
-      {"id": "minor_mana_potion", "count": 2}
+ {
+  "id": "vivien",
+  "display_name": "Vivien",
+  "role": "hybrid",
+  "base_str": 18,
+  "base_dex": 14,
+  "base_int": 16,
+  "base_vit": 20,
+  "base_luck": 15,
+  "base_hp": 0,
+  "base_mp": 0,
+  "base_walk_speed": 5.0,
+  "growth_hp_per_level": 0,
+  "growth_mp_per_level": 0,
+  "growth_stat_points_per_level": 1,
+  "growth_cycle": [
+   "int",
+   "str",
+   "vit"
+  ],
+  "job_defs": {
+   "mage": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
     ],
-    "soulbound_items": ["vivien_gods_shard"],
-    "default_row": 0,
-    "portrait_path": "res://assets/portraits/vivien.png",
-    "portrait_color": "#6e4f9e",
-    "model_path": "res://assets/models/vivien.glb"
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "cast_spells",
+     "read_tomes"
+    ]
+   },
+   "fighter": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
+    ],
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "melee_kills"
+    ]
+   }
   },
-  {
-    "id": "ervin",
-    "display_name": "Ervin",
-    "role": "warrior",
-    "base_str": 21,
-    "base_dex": 10,
-    "base_int": 18,
-    "base_vit": 41,
-    "base_luck": 21,
-    "base_hp": 0,
-    "base_mp": 0,
-    "base_walk_speed": 6.5,
-    "growth_hp_per_level": 0,
-    "growth_mp_per_level": 0,
-    "growth_stat_points_per_level": 1,
-    "growth_cycle": ["str", "str", "str", "vit", "str", "str", "str", "vit", "str", "str", "str", "vit", "vit"],
-    "job_defs": {
-      "mage": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["cast_spells"]
-      },
-      "fighter": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 100,
-        "xp_sources": ["melee_kills", "arena_wins"]
-      }
-    },
-    "starting_equipment": {"weapon": "sword_rusty", "shield": "wooden_shield", "armor": "leather_cuirass", "helmet": "leather_cap", "boots": "leather_boots", "gloves": "leather_gloves"},
-    "starting_inventory": [
-      {"id": "bread", "count": 3},
-      {"id": "waterskin_full", "count": 1},
-      {"id": "minor_heal_potion", "count": 3}
-    ],
-    "soulbound_items": ["ervin_family_blade"],
-    "default_row": 0,
-    "portrait_path": "res://assets/portraits/ervin.png",
-    "portrait_color": "#9c4444",
-    "model_path": "res://assets/models/ervin.glb"
+  "starting_equipment": {
+   "weapon": "sword_rusty",
+   "armor": "leather_vest",
+   "boots": "leather_boots"
   },
-  {
-    "id": "lyra",
-    "display_name": "Lyra",
-    "role": "mage_archer",
-    "base_str": 12,
-    "base_dex": 16,
-    "base_int": 22,
-    "base_vit": 14,
-    "base_luck": 18,
-    "base_hp": 0,
-    "base_mp": 0,
-    "base_walk_speed": 5.5,
-    "growth_hp_per_level": 0,
-    "growth_mp_per_level": 0,
-    "growth_stat_points_per_level": 1,
-    "growth_cycle": ["int", "int", "dex"],
-    "job_defs": {
-      "mage": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 100,
-        "xp_sources": ["cast_spells", "read_tomes"]
-      },
-      "fighter": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["ranged_kills"]
-      }
-    },
-    "starting_equipment": {"weapon": "bow_short", "armor": "mage_robe", "boots": "leather_boots"},
-    "starting_inventory": [
-      {"id": "bread", "count": 1},
-      {"id": "waterskin_small", "count": 1}
+  "starting_inventory": [
+   {
+    "id": "bread",
+    "count": 2
+   },
+   {
+    "id": "waterskin_small",
+    "count": 1
+   },
+   {
+    "id": "minor_mana_potion",
+    "count": 2
+   },
+   {
+    "id": "herb_bloodroot",
+    "count": 2
+   }
+  ],
+  "soulbound_items": [
+   "vivien_gods_shard"
+  ],
+  "default_row": 0,
+  "portrait_path": "res://assets/portraits/vivien.png",
+  "portrait_color": "#6e4f9e",
+  "model_path": "res://assets/models/vivien.glb",
+  "spells_known": [
+   "magic_missile"
+  ]
+ },
+ {
+  "id": "ervin",
+  "display_name": "Ervin",
+  "role": "warrior",
+  "base_str": 21,
+  "base_dex": 10,
+  "base_int": 18,
+  "base_vit": 41,
+  "base_luck": 21,
+  "base_hp": 0,
+  "base_mp": 0,
+  "base_walk_speed": 6.5,
+  "growth_hp_per_level": 0,
+  "growth_mp_per_level": 0,
+  "growth_stat_points_per_level": 1,
+  "growth_cycle": [
+   "str",
+   "str",
+   "str",
+   "vit",
+   "str",
+   "str",
+   "str",
+   "vit",
+   "str",
+   "str",
+   "str",
+   "vit",
+   "vit"
+  ],
+  "job_defs": {
+   "mage": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
     ],
-    "soulbound_items": ["lyra_focus_crystal"],
-    "default_row": 1,
-    "spells": ["fire_bolt", "ice_shard", "heal"],
-    "portrait_path": "res://assets/portraits/lyra.png",
-    "portrait_color": "#3f7fae",
-    "model_path": "res://assets/models/lyra.glb"
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "cast_spells"
+    ]
+   },
+   "fighter": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
+    ],
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 100,
+    "xp_sources": [
+     "melee_kills",
+     "arena_wins"
+    ]
+   }
   },
-  {
-    "id": "kael",
-    "display_name": "Kael",
-    "role": "archer",
-    "base_str": 14,
-    "base_dex": 18,
-    "base_int": 12,
-    "base_vit": 16,
-    "base_luck": 20,
-    "base_hp": 0,
-    "base_mp": 0,
-    "base_walk_speed": 6.0,
-    "growth_hp_per_level": 0,
-    "growth_mp_per_level": 0,
-    "growth_stat_points_per_level": 1,
-    "growth_cycle": ["dex", "vit", "dex"],
-    "job_defs": {
-      "mage": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["cast_spells"]
-      },
-      "fighter": {
-        "rank_thresholds": [0, 100, 300, 700],
-        "rank_names": ["Apprentice", "Adept", "Expert", "Master"],
-        "start_xp": 0,
-        "xp_sources": ["ranged_kills"]
-      }
-    },
-    "starting_equipment": {"weapon": "bow_short", "armor": "leather_vest", "boots": "leather_boots", "gloves": "leather_gloves"},
-    "starting_inventory": [
-      {"id": "dried_meat", "count": 2},
-      {"id": "waterskin_small", "count": 1}
+  "starting_equipment": {
+   "weapon": "sword_rusty",
+   "shield": "wooden_shield",
+   "armor": "leather_cuirass",
+   "helmet": "leather_cap",
+   "boots": "leather_boots",
+   "gloves": "leather_gloves"
+  },
+  "starting_inventory": [
+   {
+    "id": "bread",
+    "count": 3
+   },
+   {
+    "id": "waterskin_full",
+    "count": 1
+   },
+   {
+    "id": "minor_heal_potion",
+    "count": 3
+   },
+   {
+    "id": "herb_bloodroot",
+    "count": 2
+   }
+  ],
+  "soulbound_items": [
+   "ervin_family_blade"
+  ],
+  "default_row": 0,
+  "portrait_path": "res://assets/portraits/ervin.png",
+  "portrait_color": "#9c4444",
+  "model_path": "res://assets/models/ervin.glb",
+  "spells_known": []
+ },
+ {
+  "id": "lyra",
+  "display_name": "Lyra",
+  "role": "mage_archer",
+  "base_str": 12,
+  "base_dex": 16,
+  "base_int": 22,
+  "base_vit": 14,
+  "base_luck": 18,
+  "base_hp": 0,
+  "base_mp": 0,
+  "base_walk_speed": 5.5,
+  "growth_hp_per_level": 0,
+  "growth_mp_per_level": 0,
+  "growth_stat_points_per_level": 1,
+  "growth_cycle": [
+   "int",
+   "int",
+   "dex"
+  ],
+  "job_defs": {
+   "mage": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
     ],
-    "soulbound_items": [],
-    "default_row": 0,
-    "portrait_path": "res://assets/portraits/kael.png",
-    "portrait_color": "#4f8c5a",
-    "model_path": "res://assets/models/kael.glb"
-  }
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 100,
+    "xp_sources": [
+     "cast_spells",
+     "read_tomes"
+    ]
+   },
+   "fighter": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
+    ],
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "ranged_kills"
+    ]
+   }
+  },
+  "starting_equipment": {
+   "weapon": "bow_short",
+   "armor": "mage_robe",
+   "boots": "leather_boots"
+  },
+  "starting_inventory": [
+   {
+    "id": "bread",
+    "count": 1
+   },
+   {
+    "id": "waterskin_small",
+    "count": 1
+   },
+   {
+    "id": "herb_bloodroot",
+    "count": 2
+   }
+  ],
+  "soulbound_items": [
+   "lyra_focus_crystal"
+  ],
+  "default_row": 1,
+  "portrait_path": "res://assets/portraits/lyra.png",
+  "portrait_color": "#3f7fae",
+  "model_path": "res://assets/models/lyra.glb",
+  "spells_known": [
+   "magic_missile",
+   "fire_bolt",
+   "ice_shard",
+   "heal"
+  ]
+ },
+ {
+  "id": "kael",
+  "display_name": "Kael",
+  "role": "archer",
+  "base_str": 14,
+  "base_dex": 18,
+  "base_int": 12,
+  "base_vit": 16,
+  "base_luck": 20,
+  "base_hp": 0,
+  "base_mp": 0,
+  "base_walk_speed": 6.0,
+  "growth_hp_per_level": 0,
+  "growth_mp_per_level": 0,
+  "growth_stat_points_per_level": 1,
+  "growth_cycle": [
+   "dex",
+   "vit",
+   "dex"
+  ],
+  "job_defs": {
+   "mage": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
+    ],
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "cast_spells"
+    ]
+   },
+   "fighter": {
+    "rank_thresholds": [
+     0,
+     100,
+     300,
+     700
+    ],
+    "rank_names": [
+     "Apprentice",
+     "Adept",
+     "Expert",
+     "Master"
+    ],
+    "start_xp": 0,
+    "xp_sources": [
+     "ranged_kills"
+    ]
+   }
+  },
+  "starting_equipment": {
+   "weapon": "bow_short",
+   "armor": "leather_vest",
+   "boots": "leather_boots",
+   "gloves": "leather_gloves"
+  },
+  "starting_inventory": [
+   {
+    "id": "dried_meat",
+    "count": 2
+   },
+   {
+    "id": "waterskin_small",
+    "count": 1
+   },
+   {
+    "id": "herb_bloodroot",
+    "count": 2
+   }
+  ],
+  "soulbound_items": [],
+  "default_row": 0,
+  "portrait_path": "res://assets/portraits/kael.png",
+  "portrait_color": "#4f8c5a",
+  "model_path": "res://assets/models/kael.glb",
+  "spells_known": []
+ }
 ]

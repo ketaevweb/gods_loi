@@ -32,6 +32,9 @@ var damage_taken: int = 0
 
 
 ## Игрок: статы берутся из Character (recalc_stats уже учёл экипировку).
+## P7: баффы, наложенные ВНЕ боя (bless/shield из SpellbookWindow) едут в
+## Character.statuses с флагом until_battle_end — копируем их в бой, тик
+## раундов их погасит как обычные статусы.
 static func from_character(ch: Character, battle_row: int) -> BattleCombatant:
         var c := BattleCombatant.new()
         c.source_id = ch.data.id
@@ -47,6 +50,9 @@ static func from_character(ch: Character, battle_row: int) -> BattleCombatant:
         c.current_crit_chance = ch.get_crit_chance()
         c.current_crit_multiplier = ch.get_crit_multiplier()
         c.current_initiative = ch.dex
+        for entry in ch.statuses:
+                if bool(entry.get("until_battle_end", false)):
+                        c.add_status(String(entry.get("name", "?")), int(entry.get("turns", 0)), entry)
         return c
 
 
@@ -87,11 +93,22 @@ func get_dex() -> int:
 
 
 func get_melee_power() -> int:
-        return current_melee_power
+        # P7: bless (+20% melee) и прочие stat_bonus — сумма множителей статусов.
+        return int(round(float(current_melee_power) * (1.0 + _stat_bonus_total("melee"))))
 
 
 func get_magic_power() -> int:
-        return current_magic_power
+        return int(round(float(current_magic_power) * (1.0 + _stat_bonus_total("magic"))))
+
+
+## Сумма процентных бонусов статов из статусов ({"melee": 0.2, ...}).
+func _stat_bonus_total(stat: String) -> float:
+        var total := 0.0
+        for entry in statuses:
+                var bonus: Variant = entry.get("stat_bonus", null)
+                if bonus is Dictionary:
+                        total += float(bonus.get(stat, 0.0))
+        return total
 
 
 func get_crit_chance() -> float:
@@ -103,7 +120,14 @@ func get_crit_multiplier() -> float:
 
 
 func get_defence(damage_type: String) -> int:
-        return int(current_defences.get(damage_type, 0))
+        var base := float(int(current_defences.get(damage_type, 0)))
+        # P7: shield (+50% защит) и curse (-20% защит) — сумма бонусов/штрафов,
+        # множитель клампится снизу 0.1 (защита не уходит в минус).
+        var modifier := 0.0
+        for entry in statuses:
+                modifier += float(entry.get("defence_bonus", 0.0))
+                modifier -= float(entry.get("defence_penalty", 0.0))
+        return int(round(base * maxf(0.1, 1.0 + modifier)))
 
 
 func has_status(status_name: String) -> bool:
@@ -173,12 +197,21 @@ func restore_mana(n: int) -> void:
 
 
 ## Добавляет статус; существующий тот же — обновляет turns (максимум).
-func add_status(status_name: String, turns: int) -> void:
+## extra: дополнительные поля (stat_bonus/defence_bonus/defence_penalty) —
+## попадают в статус-словарь и читаются get_melee_power/get_defence.
+func add_status(status_name: String, turns: int, extra: Dictionary = {}) -> void:
         for entry in statuses:
                 if String(entry.get("name", "")) == status_name:
                         entry["turns"] = maxi(int(entry.get("turns", 0)), turns)
+                        for key in extra:
+                                if key != "name" and key != "turns" and not entry.has(key):
+                                        entry[key] = extra[key]
                         return
-        statuses.append({"name": status_name, "turns": turns})
+        var new_entry := {"name": status_name, "turns": turns}
+        for key in extra:
+                if key != "name" and key != "turns":
+                        new_entry[key] = extra[key]
+        statuses.append(new_entry)
 
 
 func remove_status(status_name: String) -> void:

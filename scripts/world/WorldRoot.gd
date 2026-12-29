@@ -240,6 +240,13 @@ func _on_location_changed(_location_id: String) -> void:
                 return
         _player.global_position = scene.get_spawn_point()
         _player.velocity = Vector3.ZERO
+        # ФИКС P7 (BLOCK 0.5): направление взгляда при спавне — из данных
+        # локации (spawn_yaw/spawn_pitch). Претензия приёмки P5/P6: камера
+        # смотрела в пустой двор; теперь castle — на ворота/фонари/знамёна
+        # (yaw 0, pitch -0.06), лес — вглубь к деревьям/ручьу.
+        if scene.location_data != null:
+                _yaw = float(scene.location_data.spawn_yaw)
+                _pitch = float(scene.location_data.spawn_pitch)
         _apply_environment_settings()
 
 
@@ -382,6 +389,9 @@ func _open_dialogue_window(npc: NPC) -> void:
         _dialogue_window = DialogueWindow.new()
         _dialogue_window.npc_display_name = npc.display_name
         _dialogue_window.dialogue_id = npc.dialogue_id
+        # P7: торговец/мастер за NPC — DialogueWindow построит кнопки
+        # Trade / Alchemy / Learn (traders.json).
+        _dialogue_window.trader_id = npc.trader_id
         add_child(_dialogue_window)
         ModalStack.push(_dialogue_window)
         _dialogue_window.connect("closed", _on_dialogue_closed)
@@ -418,6 +428,12 @@ func _try_interact() -> void:
                 BlackBox.log("enemy.interact", {"id": enemy.enemy_id, "name": enemy.display_name})
                 scene.enemy_interacted.emit(enemy)
                 start_battle_for_enemy(enemy)
+                return
+        # 2.7) P7 (BLOCK 0.4): сундук — лут в инвентарь активного героя.
+        var chest := scene.nearest_chest(from_pos)
+        if chest != null:
+                BlackBox.log("chest.interact", {"chest": chest.chest_id, "opened": chest.opened})
+                chest.open_for(Game.get_active_character())
                 return
         # 3) Предметы на земле (P4).
         if _try_pickup():
@@ -602,22 +618,12 @@ func _footsteps(delta: float) -> void:
 func _update_hud() -> void:
         if _hud_label == null:
                 return
-        var ch := Game.get_active_character()
-        var character_name := "—" if ch == null else ch.data.display_name
-        var day_night := "ночь" if Game.is_night() else "день"
-        var location_name := Game.current_location
-        var scene := LocationManager.current_scene
-        if scene != null and scene.location_data != null:
-                location_name = scene.location_data.display_name
-        # Время в левом верхнем углу (мануал, p.8). Золото только в PartyHUD.
-        _hud_label.text = "WASD/стрелки — движение, мышь — обзор, Shift — бег, E — интеракция, Esc — меню, Alt+I — статы, I/Tab — инвентарь, Alt+M/Alt+W — карты, F9 — уровень, F10/F11 — сейв/лоад, F12 — +1 час\n%s | %s | %02d:%02d, день %d (%s)" % [
-                        character_name,
-                        location_name,
-                        Game.get_hour(),
-                        Game.get_minute(),
-                        Game.day,
-                        day_night,
-        ]
+        # ФИКС P7 (BLOCK 0.3): HUD показывает РОВНО 2 короткие строки подсказок
+        # (без name|location|time — то переехало в PartyHUD «золото»-строку).
+        # Претензия приёмки P5/P6: длинная строка подсказок уходила под панель
+        # компаса (правый верхний угол). Каждая строка теперь <= ~70 символов и
+        # заканчивается задолго до x компаса (см. тест test_p7_microfixes).
+        _hud_label.text = "WASD — движение | мышь — обзор | Shift — бег | E — интеракция\nEsc — меню | Alt+I — статы | I — инвентарь | Alt+M/W — карты"
 
 
 # ---------- Скорость и события партии ----------

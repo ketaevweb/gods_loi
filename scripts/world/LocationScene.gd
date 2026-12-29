@@ -18,6 +18,7 @@ var env: Environment = null
 var sun: DirectionalLight3D = null
 var lamps: Array[OmniLight3D] = []
 var npcs: Array[NPC] = []
+var chests_spawned: Array[Chest] = []             # P7: сундуки локации (BLOCK 0.4)
 var animals: Array[Animal] = []
 var enemies_spawned: Array[Node3D] = []          # P6: EnemyPlaceholder вместо заглушек
 var exits: Array[Dictionary] = []        # {area, to_location, radius, label}
@@ -33,6 +34,7 @@ func build(data: LocationData) -> void:
         _build_enemies()
         _build_animals()
         _build_ground_items()
+        _build_chests()
 
 
 func get_spawn_point() -> Vector3:
@@ -120,6 +122,8 @@ func _build_npcs() -> void:
                                 String(npc_def.get("dialogue_id", "")))
                 npc.position = LocationData._vec3(npc_def.get("position", [0, 0, 0]))
                 npc.rotation = Vector3(0.0, deg_to_rad(float(npc_def.get("rotation_y", 0.0))), 0.0)
+                # P7: NPC может быть торговцем/мастером (trader_id из traders.json).
+                npc.set_trader(String(npc_def.get("trader_id", "")))
                 add_child(npc)
                 npcs.append(npc)
 
@@ -148,6 +152,43 @@ func _build_animals() -> void:
                         add_child(animal)
                         animal.configure(type, pos, 4.0)
                         animals.append(animal)
+
+
+## P7 (BLOCK 0.4): сундуки из locations.json. Открытость переживает сейв
+## (Game.world_flags.chests_opened) — восстановление здесь при (пере)строении.
+func _build_chests() -> void:
+        var opened_list: Array = Game.world_flags.get("chests_opened", [])
+        for chest_def in location_data.chests:
+                var chest := Chest.new()
+                add_child(chest)
+                var loot: Array[Dictionary] = []
+                for entry in chest_def.get("items", []):
+                        if entry is Dictionary:
+                                loot.append({"item_id": String(entry.get("item_id", "")),
+                                                "count": int(entry.get("count", 1))})
+                chest.setup(String(chest_def.get("id", "chest")),
+                                String(chest_def.get("display_name", "Chest")), loot)
+                chest.position = LocationData._vec3(chest_def.get("position", [0, 0, 0]))
+                var key := "%s#%s" % [location_data.id, chest.chest_id]
+                if opened_list.has(key):
+                        chest.opened = true
+                chests_spawned.append(chest)
+
+
+## Ближайший закрытый ИЛИ открытый сундук в радиусе interact (E открывает заново
+## только лут-часть; открытый сундук больше не даёт предметов — открытость
+## проверяет сам Chest.open_for: items выдаются один раз за игру).
+func nearest_chest(from_position: Vector3, radius: float = 2.4) -> Chest:
+        var best: Chest = null
+        var best_dist := radius
+        for chest in chests_spawned:
+                if not is_instance_valid(chest):
+                        continue
+                var dist := from_position.distance_to(chest.global_position)
+                if dist <= chest.interact_radius and dist < best_dist:
+                        best_dist = dist
+                        best = chest
+        return best
 
 
 func _build_ground_items() -> void:

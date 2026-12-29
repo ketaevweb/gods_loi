@@ -97,3 +97,41 @@
 **Калибровка боёв (BalanceSimulator, 10 прогонов/сценарий)**: Ervin14 vs rat (Easy/Normal/Hard) 100% · Ervin1 vs rat 100% · Ervin14+Lyra14 vs mortagorn_cleric 100% · Ervin14 vs rat×3 Hard 100% · Ervin1 vs bear Hard 100%. Причина: калибровка героя по мануалу (melee 256 на lvl 14) при HP врагов из таблицы промпта (rat 20) даёт ваншоты, а защиты героя (pierce 298 на lvl 14, ~70 на lvl 1) сводят урон врагов к минимуму 1. Вывод для P9: HP врагов ×5–10 ИЛИ урон игрока /5 — решать по таблицам BalanceSimulator (инфраструктура готова).
 
 Магия: spell.power — АБСОЛЮТНЫЙ урон, масштабируемый множителем кастера `(magic·0.01 + 1)` (решение P6; прямой «magic·power/100» давал клирику 13 урона — отклонение зафиксировано в STATUS).
+
+## P7: алхимия, торговля, заклинания (для P9-баланса)
+
+### Алхимия — шансы успеха
+- Формула: `chance = min(recipe.success_chance + rank_bonus, 0.95)`, где rank_bonus: Apprentice/"" +0.0, Adept +0.10, Expert/Master +0.20.
+- Провал теряет ПОЛОВИНУ каждого ингредиента рецепта (ceil). Пример: r_minor_heal_potion (0.9, Apprentice) при Adept → 1.0 → clamp 0.95.
+- Диапазоны рецептов: 0.55 (r_elixir_of_luck, Expert) … 0.95 (r_trail_ration/r_bread_toasting, Apprentice).
+- Экономика: ингредиенты стоят 2..30g, зелья-результаты 12..180g — крафт выгоднее покупки при доступных травах (лоот крыс/волков/змей), маржа компенсирует шанс провала.
+
+### Торговля — коэффициенты
+- `buy_price = round(base × 1.5)`, `sell_price = round(value × 0.5)`, clamp ≥ 1. `base` = value предмета или `price_override` торговца.
+- Анти-арбитраж: продажа всегда от БАЗОВОГО value (override ≤ 2×value проверяет check_p7) — цикл buy→sell теряет ≥ 2/3 цены.
+- Пример: minor_heal_potion (25g): buy 38g / sell 13g; bread (3g, override 2): buy 3g / sell 2g.
+- Золото торговца: Elena 500g, Mira 300g, Orlof 100g; живёт в `world_flags["trader_gold"]` (сейв). Покупка → торговец +price, продажа → торговец −price.
+
+### Заклинания — мощность (таблица для P9)
+Множитель кастера: `(magic·0.01 + 1)` (P6-формула). Примеры: Lyra14 (magic 182) ×2.82; клирик (45) ×1.45.
+
+| spell | школа | mana | power | цель | урон Lyra14 (def 0) | требование |
+|---|---|---|---|---|---|---|
+| magic_missile | arcane | 4 | 15 | single | 42 | Apprentice (60g) |
+| fire_bolt | fire | 6 | 25 | single | 71 | Apprentice (100g) |
+| ice_shard | ice | 6 | 22 | single | 62 | Apprentice (100g) |
+| poison_cloud | poison | 12 | 30 | all_enemies | 85 ×N | Adept (200g) |
+| chain_lightning | arcane | 18 | 40 | all_enemies | 113 ×N | Expert (300g) |
+| heal | holy | 10 | 40 | self | лечение 113 | Apprentice (120g) |
+| greater_heal | holy | 18 | 80 | self | лечение 226 | Expert (280g) |
+| bless | holy | 12 | — | all_allies | melee/magic ×1.2, 3 раунда | Adept (200g) |
+| shield | arcane | 8 | — | self | защиты ×1.5, 3 раунда | Apprentice (120g) |
+| curse | death | 10 | — | single | защиты ×0.8, 3 раунда | Adept (180g) |
+| resurrection | holy | 40 | — | fallen_ally | поднять с 50% HP | Master (300g) |
+
+- Модификаторы статусов: melee/magic ×(1+Σ stat_bonus); защиты ×(1+Σbonus−Σpenalty), пол ×0.1.
+- Баланс-техдолг P9 сохраняется: BalanceSimulator win 100% во всех сценариях (враги по таблицам промпта P6 слишком слабы против калибровки Ervin14) — теперь плюс «magic_missile слабее атаки Lyra мечом/посохом» (42 < ~160): политика симулятора кастует первое damage-заклинание и теряет DPS — учтено в test_p7_battle_spells (сравнение DPS с/без заклинаний).
+
+### Обучение заклинаний (Orlof)
+- Цены 60..300g (магический missile 60 → fire/ice 100 → shield/heal 120 → curse 180 → bless/poison_cloud 200 → greater_heal 280 → chain_lightning/resurrection 300).
+- Стартовое золото 100g: NEW GAME может позволить magic_missile (60) ИЛИ зелье+травы — выбор «сначала магия или сначала экономика» — первая осмысленная развилка прототипа.

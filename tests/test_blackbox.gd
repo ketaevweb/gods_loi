@@ -103,26 +103,29 @@ func _test_actions_logged() -> void:
 
 ## E-подбор через Input.parse_input_event (открытие P4.5) — ground.pickup в журнале.
 func _test_pickup_via_synthetic_input() -> void:
-        Assert.begin_case("blackbox: подбор E-кнопкой -> ground.pickup в журнале")
+        Assert.begin_case("blackbox: подбор E-кнопкой (drop-предмет, P7) -> ground.pickup в журнале")
         BlackBox.clear()
         world = (load("res://scripts/world/WorldRoot.gd") as GDScript).new()
         Engine.get_main_loop().root.add_child(world)
         await _two_frames()
         var ch := Game.get_active_character()
-        var before := ch.inventory.count_item("iron_dagger")
-        world._player.global_position = Vector3(5.0, 1.0, -5.0)  # iron_dagger
+        # P7 (BLOCK 0.4): iron_dagger переехал в сундук — на земле его нет.
+        # Бросаем bread перед игроком и подбираем через dispatch/резерв.
+        var before := ch.inventory.count_item("bread")
+        world._on_inventory_drop("bread", 1)
+        await _two_frames()
         # Реальный dispatch (работает в headless — открыто в P4.5); прямой вызов — резерв.
         var ev := InputEventAction.new()
         ev.action = StringName("interact")
         ev.pressed = true
         Input.parse_input_event(ev)
         await _two_frames()
-        var delivered := ch.inventory.count_item("iron_dagger") == before + 1
+        var delivered := ch.inventory.count_item("bread") == before + 1
         if not delivered:
                 print("[INFO] parse_input_event не доставлен — резервный прямой вызов _try_pickup")
                 world._try_pickup()
                 await _two_frames()
-        Assert.assert_eq(ch.inventory.count_item("iron_dagger"), before + 1, "iron_dagger подобран")
+        Assert.assert_eq(ch.inventory.count_item("bread"), before + 1, "bread подобран")
         Assert.assert_true(BlackBox.dump_tail(20).contains("ground.pickup"),
                         "в журнале есть ground.pickup")
         Assert.end_case()

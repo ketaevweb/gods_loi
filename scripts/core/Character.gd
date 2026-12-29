@@ -49,6 +49,10 @@ var equipment: Equipment
 # Сумка (P4): стаки предметов, вес, split.
 var inventory: Inventory
 var statuses: Array[Dictionary] = []
+# P7: известные заклинания (id из spells.json). Инициализируется из шаблона
+# (CharacterData.spells_known), растёт через learn_spell (Magister Orlof);
+# состояние едет в сейве вместе с остальными полями героя.
+var spells_known: Array[String] = []
 
 # Пересчитанные параметры (recalc_stats) — кэш для UI/боя.
 var melee_power: int = 0
@@ -83,6 +87,10 @@ func _init(character_data: CharacterData, level: int = 1) -> void:
                 inventory.add_item(String(entry.get("id", "")), int(entry.get("count", 1)), null)
         job_mage = _make_job("mage")
         job_fighter = _make_job("fighter")
+        # P7: стартовая книга из шаблона (lyra/vivien — см. characters.json).
+        for spell_id in data.spells_known:
+                if not spells_known.has(spell_id):
+                        spells_known.append(spell_id)
         # Прямое создание с level>1 даёт те же статы, что и level_up_hero() столько раз.
         for i in range(hero_level - 1):
                 _apply_growth()
@@ -265,6 +273,11 @@ func get_defence(def_type: String) -> int:
         return int(defences.get(def_type, 0))
 
 
+## Текущий ранг Mage (имя из DEFAULT_JOB_RANKS/job_defs — Apprentice..Master).
+func mage_rank() -> String:
+        return String(job_mage.get("rank", ""))
+
+
 func get_walk_speed_units() -> int:
         return int(round(walk_speed * 10.0))
 
@@ -407,6 +420,132 @@ func use_item(item_id: String) -> bool:
         return true
 
 
+# ---------- Заклинания (P7: книга заклинаний, мануал стр. 26-30) ----------
+
+## Проверка возможности каста. in_battle=false добавляет требование
+## применимости эффекта вне боя (damage/debuff вне боя не работают).
+## Возвращает "" если каст возможен, иначе строку-причину (для UI/тестов).
+func cast_blocker(spell_id: String, in_battle: bool = false) -> String:
+        var spell := SpellData.from_id(spell_id)
+        if spell == null:
+                return "unknown spell '%s'" % spell_id
+        if not spells_known.has(spell_id):
+                return "spell not known"
+        if not SpellData.rank_sufficient(mage_rank(), spell.min_mage_rank):
+                return "needs %s rank" % spell.min_mage_rank
+        if hero_level < spell.min_hero_level:
+                return "needs hero level %d" % spell.min_hero_level
+        if mp < spell.mana_cost:
+                return "not enough mana (%d/%d)" % [mp, spell.mana_cost]
+        if not in_battle and not _castable_out_of_battle(spell):
+                return "battle only"
+        return ""
+
+
+## Каст вне боя (SpellbookWindow). В бою заклинания идут через
+## BattleManager._perform_action — этот метод там НЕ вызывается.
+## Результат: {ok: bool, reason: String, ...эффекты}.
+func cast_spell(spell_id: String, target: Character = null) -> Dictionary:
+        var blocker := cast_blocker(spell_id, false)
+        if not blocker.is_empty():
+                BlackBox.log("spell.cast", {"spell": spell_id, "caster": data.id, "ok": false, "reason": blocker})
+                return {"ok": false, "reason": blocker}
+        var spell := SpellData.from_id(spell_id)
+        var out := {"ok": true, "spell": spell_id}
+        match spell.effect_type:
+                "heal":
+                        var amount := maxi(1, power_of_spell(spell))
+                        var before := hp
+                        heal(amount)
+                        out["heal"] = hp - before
+                "buff":
+                        apply_buff_status(spell)
+                        out["status"] = spell.display_name
+                "utility":
+                        if spell.target_type == "fallen_ally":
+                                var revived := _revive_ally(spell)
+                                if revived.is_empty():
+                                        # Мана не тратится: цель не найдена (решение P7).
+                                        return {"ok": false, "reason": "no fallen ally"}
+                                out["revived"] = revived
+                        else:
+                                return {"ok": false, "reason": "unsupported utility target"}
+                _:
+                        return {"ok": false, "reason": "battle only"}
+        mp -= spell.mana_cost
+        add_job_xp("mage", 2)  # каст вне боя тоже учит (manual p.13, упрощение P7)
+        Events.spell_cast.emit(spell_id, data.id, "" if target == null else target.data.id)
+        BlackBox.log("spell.cast", {"spell": spell_id, "caster": data.id, "ok": true})
+        return out
+
+
+## Урон заклинания вне боя: та же формула множителя, что в бою (BattleFormulas
+## .spell_heal_amount для heal — с защитой holy в P6; вне боя защиты нет —
+## чистая мощность × множитель кастера).
+func power_of_spell(spell: SpellData) -> int:
+        return int(round((float(magic_power) * 0.01 + 1.0) * float(spell.power)))
+
+
+## Бафф вне боя: статус в Character.statuses с флагом until_battle_end —
+## живёт до конца СЛЕДУЮЩЕГО боя (решение P7: «до конца боя/до сна»;
+## сна (лагерь) на P7 нет — снимается после боя в BattleManager).
+func apply_buff_status(spell: SpellData) -> void:
+        var entry := {"name": spell.id, "turns": int(spell.extra.get("duration", 3)), "until_battle_end": true}
+        if spell.extra.has("stat_bonus"):
+                entry["stat_bonus"] = spell.extra["stat_bonus"]
+        if spell.extra.has("defence_bonus"):
+                entry["defence_bonus"] = float(spell.extra["defence_bonus"])
+        if spell.extra.has("defence_penalty"):
+                entry["defence_penalty"] = float(spell.extra["defence_penalty"])
+        # Тот же бафф — обновляем срок (максимум), не дублируем.
+        for existing in statuses:
+                if String(existing.get("name", "")) == spell.id:
+                        existing["turns"] = maxi(int(existing.get("turns", 0)), entry["turns"])
+                        return
+        statuses.append(entry)
+
+
+## Resurrection вне боя: первый павший член партии (hp == 0) поднимается
+## с revive_ratio долей max_hp. Возвращает id поднятого или "".
+func _revive_ally(spell: SpellData) -> String:
+        var ratio := float(spell.extra.get("revive_ratio", 0.5))
+        for member in Game.party:
+                if member != null and member != self and member.hp <= 0:
+                        member.hp = maxi(1, int(round(float(member.max_hp) * ratio)))
+                        return member.data.id
+        return ""
+
+
+## Изучение заклинания (требования ранга/уровня; золото проверяет окно NPC).
+func learn_spell(spell_id: String) -> bool:
+        var spell := SpellData.from_id(spell_id)
+        if spell == null:
+                push_warning("Character.learn_spell: неизвестное заклинание '%s'" % spell_id)
+                return false
+        if spells_known.has(spell_id):
+                BlackBox.log("spell.learn", {"spell": spell_id, "char": data.id, "ok": false, "reason": "known"})
+                return false
+        if not spell.is_learnable:
+                BlackBox.log("spell.learn", {"spell": spell_id, "char": data.id, "ok": false, "reason": "not learnable"})
+                return false
+        if not SpellData.rank_sufficient(mage_rank(), spell.min_mage_rank):
+                BlackBox.log("spell.learn", {"spell": spell_id, "char": data.id, "ok": false, "reason": "rank"})
+                return false
+        if hero_level < spell.min_hero_level:
+                BlackBox.log("spell.learn", {"spell": spell_id, "char": data.id, "ok": false, "reason": "level"})
+                return false
+        spells_known.append(spell_id)
+        Events.spell_cast.emit(spell_id, data.id, "learn")
+        BlackBox.log("spell.learn", {"spell": spell_id, "char": data.id, "ok": true})
+        return true
+
+
+## Вне боя применимы: heal/buff и utility-воскрешение. damage/debuff — только в бою.
+func _castable_out_of_battle(spell: SpellData) -> bool:
+        return spell.effect_type in ["heal", "buff"] \
+                        or (spell.effect_type == "utility" and spell.target_type == "fallen_ally")
+
+
 # ---------- Сериализация ----------
 
 func to_dict() -> Dictionary:
@@ -434,6 +573,7 @@ func to_dict() -> Dictionary:
                 "inventory": inventory.to_dict(),
                 "equipment": equipment.to_dict(),
                 "statuses": statuses_copy,
+                "spells_known": spells_known.duplicate(),
                 "growth_index": _growth_index,
                 "free_stat_points": free_stat_points,
         }
@@ -488,6 +628,13 @@ static func from_dict(d: Dictionary, character_data: CharacterData) -> Character
                 for entry in raw_statuses:
                         if entry is Dictionary:
                                 ch.statuses.append(entry)
+        # P7: известные заклинания. Отсутствуют в сейвах P4-P6 — берём шаблон
+        # (миграция: одна строка в missing не пишется — это ожидаемый путь).
+        var raw_spells_known: Variant = d.get("spells_known", null)
+        if raw_spells_known is Array:
+                ch.spells_known.clear()
+                for entry in raw_spells_known:
+                        ch.spells_known.append(String(entry))
         # Пересчёт всегда по текущим формулам; сохранённые max_* игнорируем намеренно
         # (формулы могут правиться между этапами).
         ch.recalc_stats()

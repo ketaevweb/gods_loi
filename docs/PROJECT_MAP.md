@@ -64,6 +64,29 @@
 | `scripts/world/EnemyPlaceholder.gd` | **P6: враг на карте** — модель по EnemyData (цвет/размер), Label3D «— E: battle», группа enemies | P6 |
 | `data/enemies.json` | **P6: 7 врагов** (rat/wolf/bandit/skeleton/mortagorn_cleric/boar/bear) — роли, статы, 7 защит, loot_table, spells; клирик — death 80 + death_bolt (лор p.11) | P6 |
 | `data/spells.json` | **P6: 4 заклинания** — death_bolt/fire_bolt (+burning 30%)/ice_shard/heal (school/mana/power/target) | P6 |
+| `scripts/core/SpellData.gd` | **P7: class_name SpellData (RefCounted)** — типизированная обёртка spells.json (школа/эффект/цель/range/ранг/уровень/learn_price/extra); rank_sufficient (лестница Apprentice..Master, unknown→Apprentice), from_id, effect_text | P7 |
+| `data/spells.json` | **P7: 12 заклинаний** (4 P6 + magic_missile/poison_cloud/curse/bless/shield/chain_lightning/greater_heal/resurrection); школа arcane; learnable+learn_price 60..300; статусы burning/poison | P6, +P7 |
+| `scripts/core/Character.gd` (P7-часть) | **spells_known** (сериализация+миграция), cast_blocker/cast_spell (heal/buff/resurrection вне боя), learn_spell, mage_rank, power_of_spell; баффы until_battle_end в statuses | P2, +P7 |
+| `scripts/ui/SpellbookWindow.gd` | **P7: книга заклинаний (layer 43)** — известные (Cast/Info) + серые learnable; кнопка из StatsWindow | P7 |
+| `scripts/ui/LearnSpellWindow.gd` | **P7: изучение у мага (layer 43)** — learn_for_gold (статическая транзакция с атомарностью), blocker-причины, disabled+tooltip | P7 |
+| `scripts/core/AlchemyManager.gd` | **P7: алхимия (статическая)** — known_recipes по рангу, can_craft (вес/ранг), craft (успех/провал-половина, бонус ранга +0.10/+0.20 cap 0.95, Game.rng) | P7 |
+| `data/recipes.json` | **P7: 16 рецептов** — все 8 ингредиентов покрыты; 11 новых предметов в items.json (58 итого) | P7 |
+| `scripts/ui/AlchemyWindow.gd` | **P7: крафт-окно (layer 43)** — подсветка «есть/нужно», шанс %, Craft disabled, строка Success!/Failed | P7 |
+| `scripts/core/TradeManager.gd` | **P7: торговля (статическая)** — цены ×1.5/×0.5 (+override базы), золото торговца в world_flags (сейв), анти-арбитраж, buy/sell атомарны | P7 |
+| `data/traders.json` | **P7: 3 торговца** — Elena (500g, 18 позиций), Mira (300g, зелья/ингредиенты), Orlof (учит all_learnable) | P7 |
+| `scripts/ui/TradeWindow.gd` | **P7: торговля (layer 43)** — Buy/Sell тумблеры, ассорт./сумка, «Your gold | Trader gold» | P7 |
+| `scripts/world/Chest.gd` | **P7: class_name Chest** — сундук (лут одним открытием, weight-гейт, world_flags.chests_opened переживает сейв) | P7 |
+| `scripts/ui/DialogueWindow.gd` (P7-часть) | кнопки **Trade/Alchemy/Learn** по trader_id NPC; подокна поверх диалога | P5, +P7 |
+| `scripts/ui/StatsWindow.gd` (P7-часть) | кнопки Spellbook/Alchemy; **BLOCK 0.1: бары фиксированные 200px** (BAR_WIDTH + SHRINK_BEGIN) | P2, +P5/P7 |
+| `scripts/ui/PartyHUD.gd` (P7-часть) | **BLOCK 0.3: строка «локация | время, день | золото»** (переехала из HUD) | P2, +P7 |
+| `scripts/world/WorldRoot.gd` (P7-часть) | **BLOCK 0.3: HUD 2 строки**; **0.5: spawn_yaw/pitch**; интеракция: +сундук; диалогу передаётся trader_id | P1–P6, +P7 |
+| `data/locations.json` (P7-часть) | +NPC orlof/mira (+trader_id у троих), chests (castle_storage: P4-набор), ground_items: [], spawn_yaw/pitch | P5, +P7 |
+| `data/items.json` | **58 предметов** (47 P4 + 11 P7: greater_heal_potion, mana_potion, strength_potion, poison_coating, trail_ration, herb_salve, ice_resist_potion, elixir_of_luck, warrior_brew, holy_water, alembic) | P4, +P7 |
+| `scripts/battle/BattleManager.gd` (P7-часть) | **_apply_spell_effect**: heal/buff(all_allies)/debuff/utility(resurrect)/damage(single|all_enemies); until_battle_end снимается после боя | P6, +P7 |
+| `scripts/battle/BattleCombatant.gd` (P7-часть) | статусы с extra: stat_bonus/defence_bonus/defence_penalty в геттерах; from_character переносит баффы книги | P6, +P7 |
+| `tests/test_p7_*.gd` (8 модулей) | **P7: +35 кейсов** — данные/книга/алхимия/торговля/статусы/бой-заклинания/изучение/микрофиксы | P7 |
+| `tests/playtest_p7.gd` | **P7: playtest `--scenario=p7`** — торговля→обучение→крафт→книга→бой fire_bolt→save/load (7/7) | P7 |
+| `scripts/check_p7.py` (в scripts/ песочницы) | **P7: self-check 109** — данные, файлы, гейты, зеркала цен/шансов/рангов, раннеры | P7 |
 | `tests/test_p6_*.gd` (5 модулей) | **P6: +35 кейсов** — данные/обёртка+очередь/формулы (зеркальные броски)/ИИ/бой end-to-end + BalanceSimulator | P6 |
 | `tests/playtest_p6.gd` | **P6: playtest `--scenario=p6`** — E→бой→victory→возврат, Esc-меню боя, defeat→autosave (4/4) | P6 |
 | `scripts/check_p6.py` | **P6: self-check 67** — данные, файлы, гейты, зеркала формул, контракт ИИ, раннеры, детерминизм | P6 |

@@ -19,6 +19,10 @@ signal dialogue_started(npc_id: String)
 signal battle_started(enemies: Array)
 signal battle_ended(result: String)
 
+# Заклинания (P7: каст вне боя из SpellbookWindow, изучение у NPC; target_id
+# пуст при self-касте, "learn" — сигнал изучения)
+signal spell_cast(spell_id: String, caster_id: String, target_id: String)
+
 # Прогресс персонажей
 signal xp_gained(character_id: String, amount: int)
 signal level_up(character_id: String, new_level: int)

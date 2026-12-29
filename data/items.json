@@ -1,509 +1,772 @@
 [
-  {
-    "id": "sword_rusty",
-    "display_name": "Rusty sword",
-    "description": "A worn blade passed down too many hands. It still bites.",
-    "item_type": "weapon",
-    "weapon_subtype": "sword",
-    "weight": 2.5,
-    "value": 10,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 3, "max": 6}
-  },
-  {
-    "id": "short_sword",
-    "display_name": "Short sword",
-    "description": "A plain but reliable militia blade.",
-    "item_type": "weapon",
-    "weapon_subtype": "sword",
-    "weight": 2.5,
-    "value": 60,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 5, "max": 9},
-    "weapon_bonus_melee": 3
-  },
-  {
-    "id": "iron_sword",
-    "display_name": "Iron sword",
-    "description": "Forge-tempered iron, the backbone of any soldier's kit.",
-    "item_type": "weapon",
-    "weapon_subtype": "sword",
-    "weight": 3.0,
-    "value": 110,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 8, "max": 14},
-    "weapon_bonus_melee": 5
-  },
-  {
-    "id": "iron_dagger",
-    "display_name": "Iron dagger",
-    "description": "Quick, quiet, and easily hidden in a sleeve.",
-    "item_type": "weapon",
-    "weapon_subtype": "dagger",
-    "weight": 0.5,
-    "value": 30,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 2, "max": 5},
-    "weapon_bonus_melee": 2
-  },
-  {
-    "id": "dagger_of_shadows",
-    "display_name": "Dagger of Shadows",
-    "description": "A soul-bound blade; it answers only to the hand it chose.",
-    "item_type": "weapon",
-    "weapon_subtype": "dagger",
-    "weight": 0.6,
-    "value": 220,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 4, "max": 8},
-    "weapon_bonus_melee": 4,
-    "soulbound": true,
-    "tags": ["shadow", "rare"]
-  },
-  {
-    "id": "iron_axe",
-    "display_name": "Iron axe",
-    "description": "A woodsman's axe eager for other work.",
-    "item_type": "weapon",
-    "weapon_subtype": "axe",
-    "weight": 4.0,
-    "value": 85,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 6, "max": 12},
-    "weapon_bonus_melee": 6
-  },
-  {
-    "id": "battle_axe",
-    "display_name": "Battle axe",
-    "description": "A heavy two-handed axe; no room for a shield while swinging it.",
-    "item_type": "weapon",
-    "weapon_subtype": "axe",
-    "two_handed": true,
-    "weight": 6.5,
-    "value": 180,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 9, "max": 16},
-    "weapon_bonus_melee": 8
-  },
-  {
-    "id": "wooden_club",
-    "display_name": "Wooden club",
-    "description": "A branch with intent. Crude, but it dents armor.",
-    "item_type": "weapon",
-    "weapon_subtype": "mace",
-    "weight": 2.0,
-    "value": 15,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 3, "max": 7},
-    "weapon_bonus_melee": 1
-  },
-  {
-    "id": "war_hammer",
-    "display_name": "War hammer",
-    "description": "A two-handed hammer that turns plates into basins.",
-    "item_type": "weapon",
-    "weapon_subtype": "mace",
-    "two_handed": true,
-    "weight": 5.5,
-    "value": 150,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 8, "max": 15},
-    "weapon_bonus_melee": 10
-  },
-  {
-    "id": "bow_short",
-    "display_name": "Short bow",
-    "description": "A ranger's standby: light, quick, honest.",
-    "item_type": "weapon",
-    "weapon_subtype": "bow",
-    "weight": 1.5,
-    "value": 65,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 4, "max": 8},
-    "tags": ["ranged"]
-  },
-  {
-    "id": "hunting_bow",
-    "description": "A recurve bow for quiet hunting — and louder arguments.",
-    "display_name": "Hunting bow",
-    "item_type": "weapon",
-    "weapon_subtype": "bow",
-    "weight": 1.5,
-    "value": 70,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 4, "max": 8},
-    "tags": ["ranged"]
-  },
-  {
-    "id": "apprentice_staff",
-    "display_name": "Apprentice staff",
-    "description": "A focus of carved ashwood for first-year mages.",
-    "item_type": "weapon",
-    "weapon_subtype": "staff",
-    "weight": 2.0,
-    "value": 90,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 2, "max": 6},
-    "weapon_bonus_magic": 4
-  },
-  {
-    "id": "mage_staff",
-    "display_name": "Mage staff",
-    "description": "A two-handed staff humming with borrowed starlight.",
-    "item_type": "weapon",
-    "weapon_subtype": "staff",
-    "two_handed": true,
-    "weight": 2.5,
-    "value": 200,
-    "equip_slot": "weapon",
-    "weapon_damage": {"min": 3, "max": 7},
-    "weapon_bonus_magic": 8
-  },
-  {
-    "id": "wooden_shield",
-    "display_name": "Wooden shield",
-    "description": "Studded pine and leather. Stops most of what it should.",
-    "item_type": "shield",
-    "weight": 3.0,
-    "value": 30,
-    "equip_slot": "shield"
-  },
-  {
-    "id": "iron_shield",
-    "display_name": "Iron shield",
-    "description": "A riveted iron shield; heavy as a promise.",
-    "item_type": "shield",
-    "weight": 5.0,
-    "value": 90,
-    "equip_slot": "shield",
-    "defence_bonuses": {"pierce": 10, "crush": 10}
-  },
-  {
-    "id": "leather_cuirass",
-    "display_name": "Leather cuirass",
-    "description": "Boiled leather over the chest and back.",
-    "item_type": "armor",
-    "weight": 8.0,
-    "value": 70,
-    "equip_slot": "armor"
-  },
-  {
-    "id": "leather_vest",
-    "display_name": "Leather vest",
-    "description": "Light travel armor for those who run more than they fight.",
-    "item_type": "armor",
-    "weight": 5.0,
-    "value": 45,
-    "equip_slot": "armor"
-  },
-  {
-    "id": "mage_robe",
-    "display_name": "Mage robe",
-    "description": "Layered cloth stitched with quiet wards.",
-    "item_type": "armor",
-    "weight": 2.0,
-    "value": 85,
-    "equip_slot": "armor",
-    "tags": ["mage"]
-  },
-  {
-    "id": "chain_mail",
-    "display_name": "Chain mail",
-    "description": "Interlocked rings that shrug off edges.",
-    "item_type": "armor",
-    "weight": 12.0,
-    "value": 160,
-    "equip_slot": "armor",
-    "defence_bonuses": {"pierce": 15, "crush": 15}
-  },
-  {
-    "id": "plate_armor",
-    "display_name": "Plate armor",
-    "description": "Full steel plate. Walking in it is exercise by itself.",
-    "item_type": "armor",
-    "weight": 15.0,
-    "value": 320,
-    "equip_slot": "armor",
-    "stat_bonuses": {"vit": 2},
-    "defence_bonuses": {"pierce": 30, "crush": 30}
-  },
-  {
-    "id": "leather_cap",
-    "display_name": "Leather cap",
-    "description": "Better than nothing, most days.",
-    "item_type": "helmet",
-    "weight": 1.0,
-    "value": 25,
-    "equip_slot": "helmet"
-  },
-  {
-    "id": "iron_helmet",
-    "display_name": "Iron helmet",
-    "description": "A plain conical helm with a nasal bar.",
-    "item_type": "helmet",
-    "weight": 3.5,
-    "value": 60,
-    "equip_slot": "helmet",
-    "defence_bonuses": {"pierce": 8, "crush": 8}
-  },
-  {
-    "id": "leather_boots",
-    "display_name": "Leather boots",
-    "description": "Sturdy traveler's boots, half worn-in.",
-    "item_type": "boots",
-    "weight": 1.5,
-    "value": 35,
-    "equip_slot": "boots"
-  },
-  {
-    "id": "iron_boots",
-    "display_name": "Iron boots",
-    "description": "Shod feet; muddy roads lose their argument.",
-    "item_type": "boots",
-    "weight": 3.0,
-    "value": 70,
-    "equip_slot": "boots",
-    "defence_bonuses": {"crush": 6}
-  },
-  {
-    "id": "leather_gloves",
-    "display_name": "Leather gloves",
-    "description": "Gripped palms, guarded knuckles.",
-    "item_type": "gloves",
-    "weight": 0.5,
-    "value": 20,
-    "equip_slot": "gloves"
-  },
-  {
-    "id": "amulet_of_focus",
-    "display_name": "Amulet of Focus",
-    "description": "A quiet crystal that steadies the mind.",
-    "item_type": "artifact",
-    "weight": 0.1,
-    "value": 150,
-    "stat_bonuses": {"int": 2},
-    "recipe_ingredient_of": ["amulet_recipe"],
-    "tags": ["artifact"]
-  },
-  {
-    "id": "ring_of_strength",
-    "display_name": "Ring of Strength",
-    "description": "Iron band engraved with a bull.",
-    "item_type": "artifact",
-    "weight": 0.1,
-    "value": 180,
-    "stat_bonuses": {"str": 2},
-    "tags": ["artifact"]
-  },
-  {
-    "id": "minor_heal_potion",
-    "display_name": "Minor healing potion",
-    "description": "Restores 25 HP. Tastes of iron and honey.",
-    "item_type": "potion",
-    "weight": 0.2,
-    "value": 25,
-    "stackable": true,
-    "max_stack": 20,
-    "heal_hp": 25
-  },
-  {
-    "id": "heal_potion",
-    "display_name": "Healing potion",
-    "description": "Restores 60 HP. Standard field issue.",
-    "item_type": "potion",
-    "weight": 0.3,
-    "value": 60,
-    "stackable": true,
-    "max_stack": 20,
-    "heal_hp": 60
-  },
-  {
-    "id": "minor_mana_potion",
-    "display_name": "Minor mana potion",
-    "description": "Restores 20 MP. Blue, bitter, indispensable.",
-    "item_type": "potion",
-    "weight": 0.2,
-    "value": 30,
-    "stackable": true,
-    "max_stack": 20,
-    "heal_mp": 20
-  },
-  {
-    "id": "antidote",
-    "display_name": "Antidote",
-    "description": "Cures poison. Keep one per boot.",
-    "item_type": "potion",
-    "weight": 0.2,
-    "value": 40,
-    "stackable": true,
-    "max_stack": 20,
-    "cure_statuses": ["poison"]
-  },
-  {
-    "id": "fire_resist_potion",
-    "display_name": "Fire resist potion",
-    "description": "Coats the throat with ash-warm calm. Effect arrives with battle magic (P6).",
-    "item_type": "potion",
-    "weight": 0.2,
-    "value": 55,
-    "stackable": true,
-    "max_stack": 20,
-    "tags": ["fire_resist", "p6_buff"]
-  },
-  {
-    "id": "herb_bloodroot",
-    "display_name": "Bloodroot herb",
-    "description": "Red-veined leaves for healing draughts.",
-    "item_type": "ingredient",
-    "weight": 0.1,
-    "value": 8,
-    "stackable": true,
-    "max_stack": 50,
-    "recipe_ingredient_of": ["minor_heal_potion", "heal_potion"]
-  },
-  {
-    "id": "herb_moonshade",
-    "display_name": "Moonshade herb",
-    "description": "Silver-underside leaves picked at dusk.",
-    "item_type": "ingredient",
-    "weight": 0.1,
-    "value": 10,
-    "stackable": true,
-    "max_stack": 50,
-    "recipe_ingredient_of": ["minor_mana_potion"]
-  },
-  {
-    "id": "mushroom_glowcap",
-    "display_name": "Glowcap mushroom",
-    "description": "Faintly luminous cap; fires like it when brewed.",
-    "item_type": "ingredient",
-    "weight": 0.2,
-    "value": 12,
-    "stackable": true,
-    "max_stack": 50,
-    "recipe_ingredient_of": ["fire_resist_potion"],
-    "tags": ["crystal"]
-  },
-  {
-    "id": "rat_tail",
-    "display_name": "Rat tail",
-    "description": "Alchemists insist it is useful. The rat disagrees.",
-    "item_type": "ingredient",
-    "weight": 0.1,
-    "value": 2,
-    "stackable": true,
-    "max_stack": 50
-  },
-  {
-    "id": "wolf_pelt",
-    "display_name": "Wolf pelt",
-    "description": "Winter-thick hide, ready for tanning.",
-    "item_type": "ingredient",
-    "weight": 2.0,
-    "value": 12,
-    "stackable": true,
-    "max_stack": 20
-  },
-  {
-    "id": "bandit_coin",
-    "display_name": "Bandit's lucky coin",
-    "description": "Minted by no kingdom; spent by no honest hand.",
-    "item_type": "ingredient",
-    "weight": 0.05,
-    "value": 25,
-    "stackable": true,
-    "max_stack": 50,
-    "tags": ["quest_item"]
-  },
-  {
-    "id": "crystal_shard",
-    "display_name": "Crystal shard",
-    "description": "A splinter of something larger and older.",
-    "item_type": "ingredient",
-    "weight": 0.3,
-    "value": 30,
-    "stackable": true,
-    "max_stack": 50,
-    "recipe_ingredient_of": ["amulet_recipe"],
-    "tags": ["crystal"]
-  },
-  {
-    "id": "snake_venom",
-    "display_name": "Snake venom",
-    "description": "Milky-green drop; the antidote begins here.",
-    "item_type": "ingredient",
-    "weight": 0.1,
-    "value": 20,
-    "stackable": true,
-    "max_stack": 50
-  },
-  {
-    "id": "bread",
-    "display_name": "Bread",
-    "description": "Restores 15% Food. Dense as a whetstone.",
-    "item_type": "food",
-    "weight": 0.3,
-    "value": 3,
-    "stackable": true,
-    "max_stack": 20,
-    "food_value": 15
-  },
-  {
-    "id": "dried_meat",
-    "display_name": "Dried meat",
-    "description": "Restores 35% Food. Chewing required.",
-    "item_type": "food",
-    "weight": 0.4,
-    "value": 8,
-    "stackable": true,
-    "max_stack": 20,
-    "food_value": 35
-  },
-  {
-    "id": "waterskin_small",
-    "display_name": "Waterskin, small",
-    "description": "Restores 25% Water.",
-    "item_type": "water",
-    "weight": 1.0,
-    "value": 10,
-    "water_value": 25
-  },
-  {
-    "id": "waterskin_full",
-    "display_name": "Waterskin, full",
-    "description": "Restores 50% Water.",
-    "item_type": "water",
-    "weight": 2.0,
-    "value": 15,
-    "water_value": 50
-  },
-  {
-    "id": "lockpick",
-    "display_name": "Lockpick",
-    "description": "Thin steel for thin margins.",
-    "item_type": "misc",
-    "weight": 0.1,
-    "value": 12,
-    "stackable": true,
-    "max_stack": 10
-  },
-  {
-    "id": "torch",
-    "display_name": "Torch",
-    "description": "Pitch-soaked rag on a stick. Night's argument loser.",
-    "item_type": "misc",
-    "weight": 0.3,
-    "value": 5,
-    "stackable": true,
-    "max_stack": 10
-  },
-  {
-    "id": "key_rusty",
-    "display_name": "Rusty key",
-    "description": "It opened a door once; it remembers which.",
-    "item_type": "misc",
-    "weight": 0.05,
-    "value": 1,
-    "tags": ["quest_item"]
+ {
+  "id": "sword_rusty",
+  "display_name": "Rusty sword",
+  "description": "A worn blade passed down too many hands. It still bites.",
+  "item_type": "weapon",
+  "weapon_subtype": "sword",
+  "weight": 2.5,
+  "value": 10,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 3,
+   "max": 6
   }
+ },
+ {
+  "id": "short_sword",
+  "display_name": "Short sword",
+  "description": "A plain but reliable militia blade.",
+  "item_type": "weapon",
+  "weapon_subtype": "sword",
+  "weight": 2.5,
+  "value": 60,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 5,
+   "max": 9
+  },
+  "weapon_bonus_melee": 3
+ },
+ {
+  "id": "iron_sword",
+  "display_name": "Iron sword",
+  "description": "Forge-tempered iron, the backbone of any soldier's kit.",
+  "item_type": "weapon",
+  "weapon_subtype": "sword",
+  "weight": 3.0,
+  "value": 110,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 8,
+   "max": 14
+  },
+  "weapon_bonus_melee": 5
+ },
+ {
+  "id": "iron_dagger",
+  "display_name": "Iron dagger",
+  "description": "Quick, quiet, and easily hidden in a sleeve.",
+  "item_type": "weapon",
+  "weapon_subtype": "dagger",
+  "weight": 0.5,
+  "value": 30,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 2,
+   "max": 5
+  },
+  "weapon_bonus_melee": 2
+ },
+ {
+  "id": "dagger_of_shadows",
+  "display_name": "Dagger of Shadows",
+  "description": "A soul-bound blade; it answers only to the hand it chose.",
+  "item_type": "weapon",
+  "weapon_subtype": "dagger",
+  "weight": 0.6,
+  "value": 220,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 4,
+   "max": 8
+  },
+  "weapon_bonus_melee": 4,
+  "soulbound": true,
+  "tags": [
+   "shadow",
+   "rare"
+  ]
+ },
+ {
+  "id": "iron_axe",
+  "display_name": "Iron axe",
+  "description": "A woodsman's axe eager for other work.",
+  "item_type": "weapon",
+  "weapon_subtype": "axe",
+  "weight": 4.0,
+  "value": 85,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 6,
+   "max": 12
+  },
+  "weapon_bonus_melee": 6
+ },
+ {
+  "id": "battle_axe",
+  "display_name": "Battle axe",
+  "description": "A heavy two-handed axe; no room for a shield while swinging it.",
+  "item_type": "weapon",
+  "weapon_subtype": "axe",
+  "two_handed": true,
+  "weight": 6.5,
+  "value": 180,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 9,
+   "max": 16
+  },
+  "weapon_bonus_melee": 8
+ },
+ {
+  "id": "wooden_club",
+  "display_name": "Wooden club",
+  "description": "A branch with intent. Crude, but it dents armor.",
+  "item_type": "weapon",
+  "weapon_subtype": "mace",
+  "weight": 2.0,
+  "value": 15,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 3,
+   "max": 7
+  },
+  "weapon_bonus_melee": 1
+ },
+ {
+  "id": "war_hammer",
+  "display_name": "War hammer",
+  "description": "A two-handed hammer that turns plates into basins.",
+  "item_type": "weapon",
+  "weapon_subtype": "mace",
+  "two_handed": true,
+  "weight": 5.5,
+  "value": 150,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 8,
+   "max": 15
+  },
+  "weapon_bonus_melee": 10
+ },
+ {
+  "id": "bow_short",
+  "display_name": "Short bow",
+  "description": "A ranger's standby: light, quick, honest.",
+  "item_type": "weapon",
+  "weapon_subtype": "bow",
+  "weight": 1.5,
+  "value": 65,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 4,
+   "max": 8
+  },
+  "tags": [
+   "ranged"
+  ]
+ },
+ {
+  "id": "hunting_bow",
+  "description": "A recurve bow for quiet hunting — and louder arguments.",
+  "display_name": "Hunting bow",
+  "item_type": "weapon",
+  "weapon_subtype": "bow",
+  "weight": 1.5,
+  "value": 70,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 4,
+   "max": 8
+  },
+  "tags": [
+   "ranged"
+  ]
+ },
+ {
+  "id": "apprentice_staff",
+  "display_name": "Apprentice staff",
+  "description": "A focus of carved ashwood for first-year mages.",
+  "item_type": "weapon",
+  "weapon_subtype": "staff",
+  "weight": 2.0,
+  "value": 90,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 2,
+   "max": 6
+  },
+  "weapon_bonus_magic": 4
+ },
+ {
+  "id": "mage_staff",
+  "display_name": "Mage staff",
+  "description": "A two-handed staff humming with borrowed starlight.",
+  "item_type": "weapon",
+  "weapon_subtype": "staff",
+  "two_handed": true,
+  "weight": 2.5,
+  "value": 200,
+  "equip_slot": "weapon",
+  "weapon_damage": {
+   "min": 3,
+   "max": 7
+  },
+  "weapon_bonus_magic": 8
+ },
+ {
+  "id": "wooden_shield",
+  "display_name": "Wooden shield",
+  "description": "Studded pine and leather. Stops most of what it should.",
+  "item_type": "shield",
+  "weight": 3.0,
+  "value": 30,
+  "equip_slot": "shield"
+ },
+ {
+  "id": "iron_shield",
+  "display_name": "Iron shield",
+  "description": "A riveted iron shield; heavy as a promise.",
+  "item_type": "shield",
+  "weight": 5.0,
+  "value": 90,
+  "equip_slot": "shield",
+  "defence_bonuses": {
+   "pierce": 10,
+   "crush": 10
+  }
+ },
+ {
+  "id": "leather_cuirass",
+  "display_name": "Leather cuirass",
+  "description": "Boiled leather over the chest and back.",
+  "item_type": "armor",
+  "weight": 8.0,
+  "value": 70,
+  "equip_slot": "armor"
+ },
+ {
+  "id": "leather_vest",
+  "display_name": "Leather vest",
+  "description": "Light travel armor for those who run more than they fight.",
+  "item_type": "armor",
+  "weight": 5.0,
+  "value": 45,
+  "equip_slot": "armor"
+ },
+ {
+  "id": "mage_robe",
+  "display_name": "Mage robe",
+  "description": "Layered cloth stitched with quiet wards.",
+  "item_type": "armor",
+  "weight": 2.0,
+  "value": 85,
+  "equip_slot": "armor",
+  "tags": [
+   "mage"
+  ]
+ },
+ {
+  "id": "chain_mail",
+  "display_name": "Chain mail",
+  "description": "Interlocked rings that shrug off edges.",
+  "item_type": "armor",
+  "weight": 12.0,
+  "value": 160,
+  "equip_slot": "armor",
+  "defence_bonuses": {
+   "pierce": 15,
+   "crush": 15
+  }
+ },
+ {
+  "id": "plate_armor",
+  "display_name": "Plate armor",
+  "description": "Full steel plate. Walking in it is exercise by itself.",
+  "item_type": "armor",
+  "weight": 15.0,
+  "value": 320,
+  "equip_slot": "armor",
+  "stat_bonuses": {
+   "vit": 2
+  },
+  "defence_bonuses": {
+   "pierce": 30,
+   "crush": 30
+  }
+ },
+ {
+  "id": "leather_cap",
+  "display_name": "Leather cap",
+  "description": "Better than nothing, most days.",
+  "item_type": "helmet",
+  "weight": 1.0,
+  "value": 25,
+  "equip_slot": "helmet"
+ },
+ {
+  "id": "iron_helmet",
+  "display_name": "Iron helmet",
+  "description": "A plain conical helm with a nasal bar.",
+  "item_type": "helmet",
+  "weight": 3.5,
+  "value": 60,
+  "equip_slot": "helmet",
+  "defence_bonuses": {
+   "pierce": 8,
+   "crush": 8
+  }
+ },
+ {
+  "id": "leather_boots",
+  "display_name": "Leather boots",
+  "description": "Sturdy traveler's boots, half worn-in.",
+  "item_type": "boots",
+  "weight": 1.5,
+  "value": 35,
+  "equip_slot": "boots"
+ },
+ {
+  "id": "iron_boots",
+  "display_name": "Iron boots",
+  "description": "Shod feet; muddy roads lose their argument.",
+  "item_type": "boots",
+  "weight": 3.0,
+  "value": 70,
+  "equip_slot": "boots",
+  "defence_bonuses": {
+   "crush": 6
+  }
+ },
+ {
+  "id": "leather_gloves",
+  "display_name": "Leather gloves",
+  "description": "Gripped palms, guarded knuckles.",
+  "item_type": "gloves",
+  "weight": 0.5,
+  "value": 20,
+  "equip_slot": "gloves"
+ },
+ {
+  "id": "amulet_of_focus",
+  "display_name": "Amulet of Focus",
+  "description": "A quiet crystal that steadies the mind.",
+  "item_type": "artifact",
+  "weight": 0.1,
+  "value": 150,
+  "stat_bonuses": {
+   "int": 2
+  },
+  "recipe_ingredient_of": [
+   "amulet_recipe"
+  ],
+  "tags": [
+   "artifact"
+  ]
+ },
+ {
+  "id": "ring_of_strength",
+  "display_name": "Ring of Strength",
+  "description": "Iron band engraved with a bull.",
+  "item_type": "artifact",
+  "weight": 0.1,
+  "value": 180,
+  "stat_bonuses": {
+   "str": 2
+  },
+  "tags": [
+   "artifact"
+  ]
+ },
+ {
+  "id": "minor_heal_potion",
+  "display_name": "Minor healing potion",
+  "description": "Restores 25 HP. Tastes of iron and honey.",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 25,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 25
+ },
+ {
+  "id": "heal_potion",
+  "display_name": "Healing potion",
+  "description": "Restores 60 HP. Standard field issue.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 60,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 60
+ },
+ {
+  "id": "minor_mana_potion",
+  "display_name": "Minor mana potion",
+  "description": "Restores 20 MP. Blue, bitter, indispensable.",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 30,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_mp": 20
+ },
+ {
+  "id": "antidote",
+  "display_name": "Antidote",
+  "description": "Cures poison. Keep one per boot.",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 40,
+  "stackable": true,
+  "max_stack": 20,
+  "cure_statuses": [
+   "poison"
+  ]
+ },
+ {
+  "id": "fire_resist_potion",
+  "display_name": "Fire resist potion",
+  "description": "Coats the throat with ash-warm calm. Effect arrives with battle magic (P6).",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 55,
+  "stackable": true,
+  "max_stack": 20,
+  "tags": [
+   "fire_resist",
+   "p6_buff"
+  ]
+ },
+ {
+  "id": "herb_bloodroot",
+  "display_name": "Bloodroot herb",
+  "description": "Red-veined leaves for healing draughts.",
+  "item_type": "ingredient",
+  "weight": 0.1,
+  "value": 8,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "minor_heal_potion",
+   "heal_potion",
+   "antidote",
+   "holy_water",
+   "herb_salve"
+  ]
+ },
+ {
+  "id": "herb_moonshade",
+  "display_name": "Moonshade herb",
+  "description": "Silver-underside leaves picked at dusk.",
+  "item_type": "ingredient",
+  "weight": 0.1,
+  "value": 10,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "heal_potion",
+   "greater_heal_potion",
+   "strength_potion",
+   "ice_resist_potion",
+   "herb_salve"
+  ]
+ },
+ {
+  "id": "mushroom_glowcap",
+  "display_name": "Glowcap mushroom",
+  "description": "Faintly luminous cap; fires like it when brewed.",
+  "item_type": "ingredient",
+  "weight": 0.2,
+  "value": 12,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "minor_mana_potion",
+   "mana_potion",
+   "fire_resist_potion",
+   "ice_resist_potion"
+  ],
+  "tags": [
+   "crystal"
+  ]
+ },
+ {
+  "id": "rat_tail",
+  "display_name": "Rat tail",
+  "description": "Alchemists insist it is useful. The rat disagrees.",
+  "item_type": "ingredient",
+  "weight": 0.1,
+  "value": 2,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "trail_ration",
+   "warrior_brew"
+  ]
+ },
+ {
+  "id": "wolf_pelt",
+  "display_name": "Wolf pelt",
+  "description": "Winter-thick hide, ready for tanning.",
+  "item_type": "ingredient",
+  "weight": 2.0,
+  "value": 12,
+  "stackable": true,
+  "max_stack": 20,
+  "recipe_ingredient_of": [
+   "strength_potion",
+   "warrior_brew"
+  ]
+ },
+ {
+  "id": "bandit_coin",
+  "display_name": "Bandit's lucky coin",
+  "description": "Minted by no kingdom; spent by no honest hand.",
+  "item_type": "ingredient",
+  "weight": 0.05,
+  "value": 25,
+  "stackable": true,
+  "max_stack": 50,
+  "tags": [
+   "quest_item"
+  ],
+  "recipe_ingredient_of": [
+   "elixir_of_luck"
+  ]
+ },
+ {
+  "id": "crystal_shard",
+  "display_name": "Crystal shard",
+  "description": "A splinter of something larger and older.",
+  "item_type": "ingredient",
+  "weight": 0.3,
+  "value": 30,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "greater_heal_potion",
+   "mana_potion",
+   "fire_resist_potion",
+   "elixir_of_luck",
+   "holy_water"
+  ],
+  "tags": [
+   "crystal"
+  ]
+ },
+ {
+  "id": "snake_venom",
+  "display_name": "Snake venom",
+  "description": "Milky-green drop; the antidote begins here.",
+  "item_type": "ingredient",
+  "weight": 0.1,
+  "value": 20,
+  "stackable": true,
+  "max_stack": 50,
+  "recipe_ingredient_of": [
+   "antidote",
+   "poison_coating"
+  ]
+ },
+ {
+  "id": "bread",
+  "display_name": "Bread",
+  "description": "Restores 15% Food. Dense as a whetstone.",
+  "item_type": "food",
+  "weight": 0.3,
+  "value": 3,
+  "stackable": true,
+  "max_stack": 20,
+  "food_value": 15
+ },
+ {
+  "id": "dried_meat",
+  "display_name": "Dried meat",
+  "description": "Restores 35% Food. Chewing required.",
+  "item_type": "food",
+  "weight": 0.4,
+  "value": 8,
+  "stackable": true,
+  "max_stack": 20,
+  "food_value": 35
+ },
+ {
+  "id": "waterskin_small",
+  "display_name": "Waterskin, small",
+  "description": "Restores 25% Water.",
+  "item_type": "water",
+  "weight": 1.0,
+  "value": 10,
+  "water_value": 25
+ },
+ {
+  "id": "waterskin_full",
+  "display_name": "Waterskin, full",
+  "description": "Restores 50% Water.",
+  "item_type": "water",
+  "weight": 2.0,
+  "value": 15,
+  "water_value": 50
+ },
+ {
+  "id": "lockpick",
+  "display_name": "Lockpick",
+  "description": "Thin steel for thin margins.",
+  "item_type": "misc",
+  "weight": 0.1,
+  "value": 12,
+  "stackable": true,
+  "max_stack": 10
+ },
+ {
+  "id": "torch",
+  "display_name": "Torch",
+  "description": "Pitch-soaked rag on a stick. Night's argument loser.",
+  "item_type": "misc",
+  "weight": 0.3,
+  "value": 5,
+  "stackable": true,
+  "max_stack": 10
+ },
+ {
+  "id": "key_rusty",
+  "display_name": "Rusty key",
+  "description": "It opened a door once; it remembers which.",
+  "item_type": "misc",
+  "weight": 0.05,
+  "value": 1,
+  "tags": [
+   "quest_item"
+  ]
+ },
+ {
+  "id": "greater_heal_potion",
+  "display_name": "Greater healing potion",
+  "description": "Restores 80 HP. The alchemist's masterpiece.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 150,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 80
+ },
+ {
+  "id": "mana_potion",
+  "display_name": "Mana potion",
+  "description": "Restores 60 MP. Tastes of lightning and mint.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 110,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_mp": 60
+ },
+ {
+  "id": "strength_potion",
+  "display_name": "Strength potion",
+  "description": "Battle draught: +str for 3 rounds. Battle effect arrives with P9 buffs-of-items.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 90,
+  "stackable": true,
+  "max_stack": 20,
+  "tags": [
+   "battle_buff",
+   "p9_buff"
+  ]
+ },
+ {
+  "id": "poison_coating",
+  "display_name": "Poison coating",
+  "description": "Weapon dressing: +poison damage for 3 hits (effect with P9).",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 70,
+  "stackable": true,
+  "max_stack": 20,
+  "tags": [
+   "weapon_coating",
+   "p9_buff"
+  ]
+ },
+ {
+  "id": "trail_ration",
+  "display_name": "Trail ration",
+  "description": "Restores 30% Food. Herbs hide the rat.",
+  "item_type": "food",
+  "weight": 0.4,
+  "value": 12,
+  "stackable": true,
+  "max_stack": 20,
+  "food_value": 30
+ },
+ {
+  "id": "herb_salve",
+  "display_name": "Herb salve",
+  "description": "Restores 15 HP and cures poison. Bitter green paste.",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 30,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 15,
+  "cure_statuses": [
+   "poison"
+  ]
+ },
+ {
+  "id": "ice_resist_potion",
+  "display_name": "Ice resist potion",
+  "description": "Warm from the first swallow. Battle effect arrives with P9.",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 55,
+  "stackable": true,
+  "max_stack": 20,
+  "tags": [
+   "ice_resist",
+   "p9_buff"
+  ]
+ },
+ {
+  "id": "elixir_of_luck",
+  "display_name": "Elixir of luck",
+  "description": "Fortune in a bottle. Its promise is still being bottled (P9).",
+  "item_type": "potion",
+  "weight": 0.2,
+  "value": 180,
+  "stackable": true,
+  "max_stack": 10,
+  "tags": [
+   "battle_buff",
+   "p9_buff"
+  ]
+ },
+ {
+  "id": "warrior_brew",
+  "display_name": "Warrior brew",
+  "description": "Restores 20 HP; courage included at no extra cost.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 45,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 20
+ },
+ {
+  "id": "holy_water",
+  "display_name": "Holy water",
+  "description": "Restores 20 HP. Undead find it rude.",
+  "item_type": "potion",
+  "weight": 0.3,
+  "value": 65,
+  "stackable": true,
+  "max_stack": 20,
+  "heal_hp": 20
+ },
+ {
+  "id": "alembic",
+  "display_name": "Alembic",
+  "description": "Portable alchemy kit. Crafting away from Mira's bench arrives with P9.",
+  "item_type": "misc",
+  "weight": 1.5,
+  "value": 200,
+  "stackable": false,
+  "max_stack": 1,
+  "tags": [
+   "alchemy_tool"
+  ]
+ }
 ]

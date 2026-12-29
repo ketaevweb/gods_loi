@@ -18,9 +18,9 @@ func run_all() -> void:
 
 
 func _test_items_json() -> void:
-	Assert.begin_case("items.json: 47 записей, типы/вес/урон/стаки")
+	Assert.begin_case("items.json: 58 записей (47 P4 + 11 P7: зелья/ингредиенты/alembic)")
 	var table := DB.get_table("items")
-	Assert.assert_eq(table.size(), 47, "записей в items.json")
+	Assert.assert_eq(table.size(), 58, "записей в items.json")
 	var bad_type: Array[String] = []
 	var bad_weight: Array[String] = []
 	var bad_damage: Array[String] = []

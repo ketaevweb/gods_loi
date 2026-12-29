@@ -134,28 +134,10 @@ func _perform_action(actor: BattleCombatant, action: Dictionary) -> void:
                         elif not actor.spend_mana(int(spell.get("mana_cost", 0))):
                                 result["invalid"] = "не хватает маны"
                         else:
-                                var school := String(spell.get("school", "fire"))
-                                if school == "holy" and String(spell.get("target", "")) == "self":
-                                        var amount := BattleFormulas.spell_heal_amount(actor, spell)
-                                        var healed := actor.heal(amount)
-                                        result["heal"] = healed
-                                        result["target"] = actor.display_name
-                                        if actor.is_player_side:
-                                                actor.character.add_job_xp("mage", 3)
-                                else:
-                                        target = _side_living(not actor.is_player_side, target_idx)
-                                        if target == null:
-                                                actor.restore_mana(int(spell.get("mana_cost", 0)))
-                                                result["invalid"] = "нет живой цели"
-                                        else:
-                                                var outcome := BattleFormulas.spell_attack(actor, target, spell)
-                                                result["target"] = target.display_name
-                                                result.merge(outcome)
-                                                _apply_damage(target, int(outcome["damage"]), actor)
-                                                _apply_spell_status(spell, target)
-                                                if actor.is_player_side:
-                                                        actor.character.add_job_xp("mage", 3)
                                 result["spell"] = spell_id
+                                _apply_spell_effect(actor, spell, target_idx, result)
+                                if actor.is_player_side and not result.has("invalid"):
+                                        actor.character.add_job_xp("mage", 3)
                 "item":
                         var item_id := String(action.get("item_id", ""))
                         var used := _use_item_in_battle(actor, item_id)
@@ -217,6 +199,112 @@ func _apply_spell_status(spell: Dictionary, target: BattleCombatant) -> void:
                 if chance > 0.0 and Game.rng.randf() < chance:
                         target.add_status(String(raw_status.get("name", "poisoned")),
                                         int(raw_status.get("turns", 2)))
+
+
+# ---------- Эффекты заклинаний в бою (P7: расширение с 4 до 12 заклинаний) ----------
+
+## Единая точка применения эффекта заклинания в бою (эффект-типы из spells.json:
+## damage/heal/buff/debuff/utility; цели single/self/all_allies/all_enemies/
+## fallen_ally). invalid-случай ВОЗВРАЩАЕТ ману (успешный spend_mana был выше).
+func _apply_spell_effect(actor: BattleCombatant, spell: Dictionary, target_idx: int,
+                result: Dictionary) -> void:
+        var effect := String(spell.get("effect_type", "damage"))
+        var target_spec := String(spell.get("target", "single"))
+        match effect:
+                "heal":
+                        # heal/greater_heal — цель self (P6-семантика сохранена).
+                        var amount := BattleFormulas.spell_heal_amount(actor, spell)
+                        result["heal"] = actor.heal(amount)
+                        result["target"] = actor.display_name
+                "buff":
+                        var duration := int(spell.get("extra", {}).get("duration", 3))
+                        for t in _spell_targets(actor, target_spec, -1):
+                                t.add_status(spell_id_for(spell), duration, spell.get("extra", {}))
+                        result["target"] = "party" if target_spec == "all_allies" else actor.display_name
+                        result["status"] = String(spell.get("id", "?"))
+                "debuff":
+                        var target := _side_living(not actor.is_player_side, target_idx)
+                        if target == null:
+                                actor.restore_mana(int(spell.get("mana_cost", 0)))
+                                result["invalid"] = "нет живой цели"
+                                return
+                        var duration2 := int(spell.get("extra", {}).get("duration", 3))
+                        target.add_status(spell_id_for(spell), duration2, spell.get("extra", {}))
+                        result["target"] = target.display_name
+                        result["status"] = String(spell.get("id", "?"))
+                "utility":
+                        # resurrection: первый павший союзник своей стороны (target
+                        # выбирается автоматически — UI павших в списке целей не даёт).
+                        var revived := _revive_fallen_ally(actor, spell)
+                        if revived.is_empty():
+                                actor.restore_mana(int(spell.get("mana_cost", 0)))
+                                result["invalid"] = "нет павших союзников"
+                                return
+                        result["revived"] = revived
+                        result["target"] = revived
+                _:
+                        # damage: single или all_enemies.
+                        if target_spec == "all_enemies":
+                                var total := 0
+                                var hits: Array[String] = []
+                                for t in _spell_targets(actor, "all_enemies", -1):
+                                        var outcome := BattleFormulas.spell_attack(actor, t, spell)
+                                        _apply_damage(t, int(outcome["damage"]), actor)
+                                        _apply_spell_status(spell, t)
+                                        total += int(outcome["damage"])
+                                        hits.append("%s %d" % [t.display_name, int(outcome["damage"])])
+                                result["damage"] = total
+                                result["targets"] = hits
+                                result["target"] = "all foes"
+                        else:
+                                var target_single := _side_living(not actor.is_player_side, target_idx)
+                                if target_single == null:
+                                        actor.restore_mana(int(spell.get("mana_cost", 0)))
+                                        result["invalid"] = "нет живой цели"
+                                        return
+                                var outcome2 := BattleFormulas.spell_attack(actor, target_single, spell)
+                                result["target"] = target_single.display_name
+                                result.merge(outcome2)
+                                _apply_damage(target_single, int(outcome2["damage"]), actor)
+                                _apply_spell_status(spell, target_single)
+
+
+## Список живых целей по спецификатору цели (actor — на чьей стороне смотреть).
+func _spell_targets(actor: BattleCombatant, target_spec: String, _target_idx: int) -> Array[BattleCombatant]:
+        var out: Array[BattleCombatant] = []
+        match target_spec:
+                "self":
+                        out.append(actor)
+                "all_allies":
+                        for c in player_party if actor.is_player_side else enemies:
+                                if c.is_alive():
+                                        out.append(c)
+                "all_enemies":
+                        for c in enemies if actor.is_player_side else player_party:
+                                if c.is_alive():
+                                        out.append(c)
+                _:
+                        var single := _side_living(not actor.is_player_side, _target_idx)
+                        if single != null:
+                                out.append(single)
+        return out
+
+
+## spells.json хранит id записи; словарь из DB.get_spell его содержит.
+func spell_id_for(spell: Dictionary) -> String:
+        return String(spell.get("id", "status"))
+
+
+## Resurrection в бою: первый павший союзник своей стороны поднимается с
+## revive_ratio долей max_hp (по умолчанию 50%).
+func _revive_fallen_ally(actor: BattleCombatant, spell: Dictionary) -> String:
+        var ratio := float(spell.get("extra", {}).get("revive_ratio", 0.5))
+        for c in player_party if actor.is_player_side else enemies:
+                if not c.is_alive():
+                        c.alive = true
+                        c.current_hp = maxi(1, int(round(float(c.max_hp_of()) * ratio)))
+                        return c.display_name
+        return ""
 
 
 ## Использование расходника в бою: лечит/кормит АКТОРА (решение P6: цель —
@@ -320,12 +408,19 @@ func _finish(final_result: String, rewards: Dictionary) -> void:
 ## Синхронизация состояния партии в Character: victory — hp==0 → 1
 ## («пришёл в себя», решение в STATUS); defeat — hp как есть (0 допустим,
 ## перезагрузка autosave восстановит состояние до боя).
+## P7: баффы until_battle_end (bless/shield из книги) СНИМАЮТСЯ после боя —
+## решение P7 «бафф живёт до конца следующего боя».
 func _apply_victory_sync(final_result: String) -> void:
         for c in player_party:
                 if c.character == null:
                         continue
                 c.character.hp = c.current_hp if final_result != "victory" else maxi(c.current_hp, 1)
                 c.character.mp = c.current_mp
+                var kept: Array[Dictionary] = []
+                for entry in c.character.statuses:
+                        if not bool(entry.get("until_battle_end", false)):
+                                kept.append(entry)
+                c.character.statuses = kept
 
 
 ## Награды победы: XP/JobXP всем живым, gold суммой по врагам, loot активному.

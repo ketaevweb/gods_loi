@@ -5,6 +5,52 @@
 
 ---
 
+# Этап P7 — магия вне боя, алхимия, торговля + микрофиксы P5/P6
+
+Автотесты: **TestRunner 149/149** (+35 P7), **PlaytestRunner p7 7/7** (p5 8/8, p6 4/4),
+check_p1 96, p2 130, p3 38, p4 133, p5 92, p6 67, **p7 109**, check_rand 0;
+smoke Main.tscn 0. Скриншоты: 31 PNG в `download/screenshots_p7/`. Ручная приёмка:
+
+## A7. BLOCK 0 — микрофиксы (главное)
+- [ ] A7.1. `03_stats.png` (свежий): Health 183/183 и Mana 72/72 — заливки 200px = ширина бара (ratio 1.000); Food 130px = 0.650; Water 176px = 0.880. Пиксельная таблица: `python3 scripts/measure_bars_p7.py`.
+- [ ] A7.2. `26_battle_caster.png`: в логе боя строка «Cleric of Mortagorn casts death_bolt: Ervin takes 44» — РЕАЛЬНЫЙ каст, не defeat-экран.
+- [ ] A7.3. HUD: ровно 2 короткие строки подсказок, компас (правый верх) не перекрыт; «Castle Aldenford | 06:12, день 1 (день) | 100 Gold» — внизу справа (PartyHUD).
+- [ ] A7.4. P4-предметы на земле замка ОТСУТСТВУЮТ; сундук «Storage chest — E: open» у западной стены; E → лут (iron_dagger, minor_heal_potion, bread x3) в инвентарь, Label меняется на «opened»; повторный E — лут НЕ дублируется; после save/load сундук остаётся открытым.
+- [ ] A7.5. Спавн в замке: камера смотрит на ворота/знамёна/фонарный ряд (не в пустой двор); в лесу — вглубь леса.
+
+## B7. Книга заклинаний
+- [ ] B7.1. Alt+I → кнопка «Spellbook» → «Spellbook — Ervin: lvl 14 (Mage Apprentice)»; Ervin без заклинаний — серая надпись «no spells known».
+- [ ] B7.2. Клик по портрету Lyra → Spellbook: Magic Missile/Fire Bolt/Ice Shard (Info — «battle only»), Heal (Cast) → Cast: HP вырос, MP −10, строка «Lyra… healed +N HP».
+- [ ] B7.3. Cast Bless (Lyra, Adept): статус «bless» в StatsWindow; после любого боя статус снят (until_battle_end).
+- [ ] B7.4. В бою: Skill у Lyra — Magic Missile/Fire Bolt/Ice Shard (с попапом цели), Heal/Bless — БЕЗ попапа цели; урон по школе; bless — вся партия с ×1.2.
+- [ ] B7.5. Все 12 заклинаний в spells.json; death_bolt не learnable (серый список без него).
+
+## C7. Обучение у мага
+- [ ] C7.1. E у «Magister Orlof» → диалог с кнопкой «Learn» → окно «Learn spells — Kael (Mage Apprentice)»: fire_bolt/ice_shard Learn (100 g), Heal 120g disabled?, magic_missile «Learn (60 g)».
+- [ ] C7.2. Learn magic_missile при 100g → gold 40, заклинание в книге (Spellbook показывает Cast/Info).
+- [ ] C7.3. При < цене — кнопка disabled, «needs gold X (have Y)»; при ранге Adept-заклинание — «needs Adept rank».
+- [ ] C7.4. Orlof НЕ имеет кнопки Trade (не торгует предметами).
+
+## D7. Алхимия
+- [ ] D7.1. E у «Alchemist Mira» → кнопки «Trade» и «Alchemy» → AlchemyWindow: 8+ рецептов Apprentice, подсветка «есть/нужно» (зелёный/красный).
+- [ ] D7.2. Craft minor_heal_potion (2 bloodroot) при старте → Success! (или Failed! с потерей половины — обе ветви валидны, шанс 90%); травы списаны, зелье в сумке.
+- [ ] D7.3. Craft без трав → кнопка disabled (tooltip); Adept-рецепты у Apprentice скрыты (в списке только доступные по рангу).
+- [ ] D7.4. Кнопка «Alchemy» из StatsWindow открывает то же окно для активного героя.
+
+## E7. Торговля
+- [ ] E7.1. E у «Trader Elena» → «Trade» → TradeWindow: вкладки Buy/Sell, «Your gold: 100 | Trader gold: 500».
+- [ ] E7.2. Buy minor_heal_potion (38g) → gold 62, зелье в сумке; Buy при gold < цене — disabled «not enough gold».
+- [ ] E7.3. Sell вкладка: хлеб 2g → gold +2, «Trader gold» уменьшился; weapon у Mira — disabled («does not buy this type»).
+- [ ] E7.4. Покупка при полном инвентаре — disabled «inventory full» (weight-гейт).
+
+## F7. Регрессия
+- [ ] F7.1. Бой P6 не сломан: E у крысы → Attack/Skill/Flee/Defend; fire_bolt в бою даёт урон по fire-защите (71 по волку без неё).
+- [ ] F7.2. Save/Load: заклинания, травы, золото торговцев, сундук — всё восстановлено; старый сейв P4-P6 грузится (spells_known из шаблона).
+- [ ] F7.3. F9/F10/F11/F12, Alt+I, I/Tab, EscMenu, Options, SaveLoad, LocalMap, WorldMap, Dialogue — работают как в P6.
+- [ ] F7.4. PartyHUD: клик портрета меняет активного героя; строка «локация | время | золото» обновляется.
+
+---
+
 # Этап P5 — локации, день/ночь, карты, NPC, животные, автосейв
 
 Автотесты: **TestRunner 78/78**, **PlaytestRunner 8/8** (`godot --headless

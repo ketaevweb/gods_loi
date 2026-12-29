@@ -49,10 +49,12 @@ var soulbound_items: Array[String] = []
 # P6: ряд в бою (0 = front, 1 = back). Решение промпта 3.2: warriors/archers
 # front, mage — back; задаётся в characters.json, читает BattleManager.
 var default_row: int = 0
-# P6: заклинания, известные персонажу (id из spells.json). Мануал не даёт
-# стартовой книги — решение P6: Lyra знает fire_bolt/ice_shard/heal;
-# изучение заклинаний (книга/мастера) — P7.
-var spells: Array[String] = []
+# P7: заклинания, известные персонажу (id из spells.json). Миграция P6->P7:
+# ключ characters.json переименован "spells" -> "spells_known"; from_dict читает
+# ОБА ключа (старые данные/фикстуры не ломаются). Стартовые книги (решение P7):
+# Lyra — magic_missile/fire_bolt/ice_shard/heal, Vivien — magic_missile;
+# Ervin/Kael начинают без магии и учатся у Magister Orlof.
+var spells_known: Array[String] = []
 
 # Портрет/модель: пути проверяются через Assets.exists(); отсутствующий
 # ассет -> цветной квадрат-заглушка (portrait_color), правило 5 проекта.
@@ -106,10 +108,11 @@ static func from_dict(d: Dictionary) -> CharacterData:
                         cd.soulbound_items.append(String(entry))
 
         cd.default_row = clampi(int(d.get("default_row", 0)), 0, 1)
-        var raw_spells: Variant = d.get("spells", [])
+        # P7: spells_known (новый ключ) или spells (миграция P6-записей).
+        var raw_spells: Variant = d.get("spells_known", d.get("spells", []))
         if raw_spells is Array:
                 for entry in raw_spells:
-                        cd.spells.append(String(entry))
+                        cd.spells_known.append(String(entry))
 
         cd.portrait_path = String(d.get("portrait_path", ""))
         # Некорректная строка цвета -> fallback-цвет (Color.from_string не падает).
@@ -140,7 +143,7 @@ func to_dict() -> Dictionary:
                 "starting_inventory": starting_inventory.duplicate(true),
                 "soulbound_items": soulbound_items.duplicate(),
                 "default_row": default_row,
-                "spells": spells.duplicate(),
+                "spells_known": spells_known.duplicate(),
                 "portrait_path": portrait_path,
                 "portrait_color": portrait_color.to_html(true),
                 "model_path": model_path,

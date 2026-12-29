@@ -39,6 +39,10 @@
 						{
 							"count": 2,
 							"item_id": "minor_mana_potion"
+						},
+						{
+							"count": 2,
+							"item_id": "herb_bloodroot"
 						}
 					]
 				},
@@ -56,6 +60,9 @@
 				"max_hp": 82,
 				"max_mp": 54,
 				"mp": 54,
+				"spells_known": [
+					"magic_missile"
+				],
 				"statuses": [],
 				"str": 18,
 				"vit": 20,
@@ -95,6 +102,10 @@
 						{
 							"count": 3,
 							"item_id": "minor_heal_potion"
+						},
+						{
+							"count": 2,
+							"item_id": "herb_bloodroot"
 						}
 					]
 				},
@@ -112,6 +123,7 @@
 				"max_hp": 183,
 				"max_mp": 72,
 				"mp": 72,
+				"spells_known": [],
 				"statuses": [],
 				"str": 30,
 				"vit": 45,
@@ -147,6 +159,10 @@
 						{
 							"count": 1,
 							"item_id": "waterskin_small"
+						},
+						{
+							"count": 2,
+							"item_id": "herb_bloodroot"
 						}
 					]
 				},
@@ -164,6 +180,12 @@
 				"max_hp": 64,
 				"max_mp": 69,
 				"mp": 69,
+				"spells_known": [
+					"magic_missile",
+					"fire_bolt",
+					"ice_shard",
+					"heal"
+				],
 				"statuses": [],
 				"str": 12,
 				"vit": 14,
@@ -199,6 +221,10 @@
 						{
 							"count": 1,
 							"item_id": "waterskin_small"
+						},
+						{
+							"count": 2,
+							"item_id": "herb_bloodroot"
 						}
 					]
 				},
@@ -216,6 +242,7 @@
 				"max_hp": 70,
 				"max_mp": 44,
 				"mp": 44,
+				"spells_known": [],
 				"statuses": [],
 				"str": 14,
 				"vit": 16,
@@ -234,6 +261,6 @@
 			]
 		}
 	},
-	"timestamp": "2026-12-28T19:09:23",
+	"timestamp": "2026-12-29T04:59:14",
 	"version": 1
 }

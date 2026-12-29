@@ -32,6 +32,16 @@ const MODULES: Array[String] = [
         "res://tests/test_p6_formulas.gd",
         "res://tests/test_p6_ai.gd",
         "res://tests/test_p6_battle.gd",
+        # P7: заклинания/книга, алхимия, торговля, статусы, бой-заклинания,
+        # изучение у мага, BLOCK 0 микрофиксы.
+        "res://tests/test_p7_spells_data.gd",
+        "res://tests/test_p7_spellbook.gd",
+        "res://tests/test_p7_alchemy.gd",
+        "res://tests/test_p7_trade.gd",
+        "res://tests/test_p7_statuses.gd",
+        "res://tests/test_p7_battle_spells.gd",
+        "res://tests/test_p7_learn_spell.gd",
+        "res://tests/test_p7_microfixes.gd",
 ]
 
 

@@ -75,15 +75,16 @@ static func _run_loop(manager: BattleManager) -> int:
 
 
 ## Простая детерминированная политика (не «ИИ», а спарринг-партнёр симулятора).
+## P7: spells_known (миграция с CharacterData.spells); баффы/debuff casting
+## не делаем — симулятор спаррингует уроном, статусные заклинания использует
+## только если они damage-типа (all_enemies — по первой итерации targets).
 static func _player_policy(actor: BattleCombatant) -> Dictionary:
         if actor.character != null:
-                for spell_id in actor.character.data.spells:
+                for spell_id in actor.character.spells_known:
                         var spell: Dictionary = DB.get_spell(spell_id)
                         if spell.is_empty():
                                 continue
-                        if String(spell.get("target", "")) == "self":
-                                if actor.hp_ratio() < 0.5 and actor.current_mp >= int(spell.get("mana_cost", 0)):
-                                        return {"type": "skill", "spell_id": spell_id}
+                        if String(spell.get("effect_type", "damage")) != "damage":
                                 continue
                         if actor.current_mp >= int(spell.get("mana_cost", 0)):
                                 return {"type": "skill", "spell_id": spell_id, "target_idx": 0}

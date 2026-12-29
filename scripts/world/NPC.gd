@@ -11,6 +11,10 @@ const INTERACT_RADIUS: float = 2.5   # радиус interact (E), мануал-�
 var npc_id: String = ""
 var display_name: String = ""
 var dialogue_id: String = ""
+# P7: торговец/мастер за этим NPC (id из traders.json; пусто — просто житель).
+# Читает WorldRoot._open_dialogue_window -> DialogueWindow строит кнопки
+# Trade/Alchemy/Learn по типу торговца.
+var trader_id: String = ""
 var interact_radius: float = INTERACT_RADIUS
 
 
@@ -28,6 +32,11 @@ func setup(id: String, name_text: String, new_dialogue_id: String) -> void:
 	dialogue_id = new_dialogue_id
 	if is_inside_tree():
 		_build_visuals()
+
+
+## P7: трейдер-id из locations.json (traders.json подключается окнами).
+func set_trader(id: String) -> void:
+	trader_id = id
 
 
 func _build_visuals() -> void:

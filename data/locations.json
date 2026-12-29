@@ -1,115 +1,946 @@
 {
-	"castle": {
-		"id": "castle",
-		"display_name": "Castle Aldenford",
-		"description": "The starting castle: walls, gate towers, keep, red banners, lamps, trees and grass border. Two NPCs, rats and SE animals.",
-		"map_position": [0.3, 0.4],
-		"is_unlocked_by_default": true,
-		"spawn_point": [0.0, 1.0, 10.0],
-		"exits": [
-			{"to_location": "forest", "position": [0.0, 0.0, -27.0], "radius": 3.0, "label": "Forest ->"}
-		],
-		"npcs": [
-			{"id": "guard", "display_name": "Guard Marcus", "position": [2.0, 0.0, -8.0], "rotation_y": 180.0, "dialogue_id": "greeting_guard"},
-			{"id": "trader", "display_name": "Trader Elena", "position": [-8.0, 0.0, 4.0], "rotation_y": 45.0, "dialogue_id": "greeting_trader"}
-		],
-		"enemies": [
-			{"id": "rat", "count": 2, "positions": [[-14.0, 0.0, -18.0], [16.0, 0.0, -2.0]]}
-		],
-		"animals": [
-			{"type": "chicken", "count": 3, "positions": [[6.0, 0.0, 14.0], [8.0, 0.0, 16.0], [-6.0, 0.0, 18.0]]},
-			{"type": "dog", "count": 1, "positions": [[10.0, 0.0, -10.0]]},
-			{"type": "mouse", "count": 2, "positions": [[-18.0, 0.0, 2.0], [20.0, 0.0, 12.0]]}
-		],
-		"landmarks": [
-			{"type": "floor", "position": [0.0, -0.1, 0.0], "rotation_y": 0.0, "scale": [60.0, 0.2, 60.0]},
-			{"type": "wall", "position": [-16.5, 2.0, -30.0], "rotation_y": 0.0, "scale": [27.0, 4.0, 1.0]},
-			{"type": "wall", "position": [16.5, 2.0, -30.0], "rotation_y": 0.0, "scale": [27.0, 4.0, 1.0]},
-			{"type": "wall", "position": [0.0, 2.0, 30.0], "rotation_y": 0.0, "scale": [60.0, 4.0, 1.0]},
-			{"type": "wall", "position": [-30.0, 2.0, 0.0], "rotation_y": 90.0, "scale": [60.0, 4.0, 1.0]},
-			{"type": "wall", "position": [30.0, 2.0, 0.0], "rotation_y": 90.0, "scale": [60.0, 4.0, 1.0]},
-			{"type": "gate", "position": [-2.0, 1.5, -30.0], "rotation_y": 0.0, "scale": [2.2, 3.0, 0.4]},
-			{"type": "gate", "position": [2.0, 1.5, -30.0], "rotation_y": 0.0, "scale": [2.2, 3.0, 0.4]},
-			{"type": "tower", "position": [-28.0, 3.0, -28.0], "rotation_y": 0.0, "scale": [3.0, 6.0, 3.0]},
-			{"type": "tower", "position": [28.0, 3.0, -28.0], "rotation_y": 0.0, "scale": [3.0, 6.0, 3.0]},
-			{"type": "keep", "position": [-12.0, 4.0, 8.0], "rotation_y": 0.0, "scale": [10.0, 8.0, 10.0]},
-			{"type": "roof", "position": [-12.0, 8.9, 8.0], "rotation_y": 0.0, "scale": [7.0, 1.8, 7.0]},
-			{"type": "banner", "position": [-8.0, 2.5, -29.3], "rotation_y": 0.0, "scale": [1.6, 2.4, 0.1]},
-			{"type": "banner", "position": [8.0, 2.5, -29.3], "rotation_y": 0.0, "scale": [1.6, 2.4, 0.1]},
-			{"type": "banner", "position": [-6.6, 2.5, 2.6], "rotation_y": 90.0, "scale": [1.6, 2.4, 0.1]},
-			{"type": "lamp", "position": [-4.0, 0.0, -20.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "lamp", "position": [4.0, 0.0, -20.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "lamp", "position": [-4.0, 0.0, -6.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "lamp", "position": [4.0, 0.0, -6.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "lamp", "position": [-4.0, 0.0, 8.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "lamp", "position": [4.0, 0.0, 8.0], "rotation_y": 0.0, "scale": [0.3, 3.4, 0.3]},
-			{"type": "tree", "position": [-20.0, 0.0, -10.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [18.0, 0.0, -14.0], "rotation_y": 30.0, "scale": 1.2},
-			{"type": "tree", "position": [22.0, 0.0, 6.0], "rotation_y": 0.0, "scale": 0.9},
-			{"type": "tree", "position": [-22.0, 0.0, 14.0], "rotation_y": 0.0, "scale": 1.1},
-			{"type": "tree", "position": [14.0, 0.0, 20.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [-14.0, 0.0, 22.0], "rotation_y": 0.0, "scale": 0.8},
-			{"type": "grass_border", "position": [0.0, 0.0, -27.5], "rotation_y": 0.0, "scale": [58.0, 0.02, 3.0]},
-			{"type": "grass_border", "position": [0.0, 0.0, 27.5], "rotation_y": 0.0, "scale": [58.0, 0.02, 3.0]},
-			{"type": "grass_border", "position": [-27.5, 0.0, 0.0], "rotation_y": 90.0, "scale": [58.0, 0.02, 3.0]},
-			{"type": "grass_border", "position": [27.5, 0.0, 0.0], "rotation_y": 90.0, "scale": [58.0, 0.02, 3.0]}
-		],
-		"ground_items": [
-			{"item_id": "iron_dagger", "count": 1, "position": [5.0, 0.0, -5.0]},
-			{"item_id": "minor_heal_potion", "count": 1, "position": [-3.0, 0.0, 4.0]},
-			{"item_id": "bread", "count": 3, "position": [2.0, 0.0, 7.0]}
-		],
-		"music_path": "res://assets/audio/music/castle.ogg",
-		"ambient_color": [1.0, 0.9, 0.75],
-		"time_locked": false,
-		"builder": "castle"
-	},
-	"forest": {
-		"id": "forest",
-		"display_name": "Greenwood Outskirts",
-		"description": "A forest glade: trees, boulders, a dirt path and a stream. A hermit lives here; wolves prowl and snakes and butterflies roam.",
-		"map_position": [0.7, 0.65],
-		"is_unlocked_by_default": true,
-		"spawn_point": [0.0, 1.0, 25.0],
-		"exits": [
-			{"to_location": "castle", "position": [0.0, 0.0, 27.0], "radius": 3.0, "label": "Castle ->"}
-		],
-		"npcs": [
-			{"id": "hermit", "display_name": "Hermit Old Fen", "position": [5.0, 0.0, 5.0], "rotation_y": 200.0, "dialogue_id": "greeting_hermit"}
-		],
-		"enemies": [
-			{"id": "wolf", "count": 4, "positions": [[-8.0, 0.0, -10.0], [12.0, 0.0, -14.0], [-14.0, 0.0, 8.0], [8.0, 0.0, -2.0]]}
-		],
-		"animals": [
-			{"type": "snake", "count": 2, "positions": [[-20.0, 0.0, -6.0], [18.0, 0.0, 18.0]]},
-			{"type": "butterfly", "count": 3, "positions": [[0.0, 1.5, -6.0], [6.0, 1.2, -10.0], [-6.0, 1.4, -2.0]]}
-		],
-		"landmarks": [
-			{"type": "floor", "position": [0.0, -0.1, 0.0], "rotation_y": 0.0, "scale": [60.0, 0.2, 60.0]},
-			{"type": "path", "position": [0.0, 0.0, 12.0], "rotation_y": 0.0, "scale": [3.0, 0.02, 26.0]},
-			{"type": "path", "position": [1.5, 0.0, -8.0], "rotation_y": 40.0, "scale": [3.0, 0.02, 18.0]},
-			{"type": "stream", "position": [15.0, 0.0, 0.0], "rotation_y": 15.0, "scale": [3.0, 0.02, 56.0]},
-			{"type": "tree", "position": [-8.0, 0.0, 20.0], "rotation_y": 0.0, "scale": 1.3},
-			{"type": "tree", "position": [6.0, 0.0, 22.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [-12.0, 0.0, 12.0], "rotation_y": 0.0, "scale": 1.1},
-			{"type": "tree", "position": [10.0, 0.0, 14.0], "rotation_y": 0.0, "scale": 0.9},
-			{"type": "tree", "position": [-6.0, 0.0, 2.0], "rotation_y": 0.0, "scale": 1.4},
-			{"type": "tree", "position": [9.0, 0.0, 4.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [-10.0, 0.0, -6.0], "rotation_y": 0.0, "scale": 1.2},
-			{"type": "tree", "position": [4.0, 0.0, -10.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [-4.0, 0.0, -18.0], "rotation_y": 0.0, "scale": 1.3},
-			{"type": "tree", "position": [12.0, 0.0, -20.0], "rotation_y": 0.0, "scale": 1.1},
-			{"type": "tree", "position": [-16.0, 0.0, -14.0], "rotation_y": 0.0, "scale": 1.0},
-			{"type": "tree", "position": [20.0, 0.0, 8.0], "rotation_y": 0.0, "scale": 1.2},
-			{"type": "rock", "position": [-4.0, 0.0, 14.0], "rotation_y": 10.0, "scale": [1.6, 1.0, 1.2]},
-			{"type": "rock", "position": [3.0, 0.0, -2.0], "rotation_y": 70.0, "scale": [1.2, 0.8, 1.0]},
-			{"type": "rock", "position": [-14.0, 0.0, -2.0], "rotation_y": 40.0, "scale": [1.8, 1.2, 1.4]},
-			{"type": "rock", "position": [18.0, 0.0, -6.0], "rotation_y": 0.0, "scale": [1.4, 1.0, 1.1]}
-		],
-		"ground_items": [],
-		"music_path": "res://assets/audio/music/forest.ogg",
-		"ambient_color": [0.75, 0.85, 1.0],
-		"time_locked": false,
-		"builder": "forest"
-	}
+ "castle": {
+  "id": "castle",
+  "display_name": "Castle Aldenford",
+  "description": "The starting castle: walls, gate towers, keep, red banners, lamps, trees and grass border. Two NPCs, rats and SE animals.",
+  "map_position": [
+   0.3,
+   0.4
+  ],
+  "is_unlocked_by_default": true,
+  "spawn_point": [
+   0.0,
+   1.0,
+   10.0
+  ],
+  "exits": [
+   {
+    "to_location": "forest",
+    "position": [
+     0.0,
+     0.0,
+     -27.0
+    ],
+    "radius": 3.0,
+    "label": "Forest ->"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "guard",
+    "display_name": "Guard Marcus",
+    "position": [
+     2.0,
+     0.0,
+     -8.0
+    ],
+    "rotation_y": 180.0,
+    "dialogue_id": "greeting_guard"
+   },
+   {
+    "id": "trader",
+    "display_name": "Trader Elena",
+    "position": [
+     -8.0,
+     0.0,
+     4.0
+    ],
+    "rotation_y": 45.0,
+    "dialogue_id": "greeting_trader",
+    "trader_id": "trader_elena"
+   },
+   {
+    "id": "orlof",
+    "display_name": "Magister Orlof",
+    "position": [
+     -6.0,
+     0.0,
+     -2.0
+    ],
+    "rotation_y": 150.0,
+    "dialogue_id": "greeting_orlof",
+    "trader_id": "magister_orlof"
+   },
+   {
+    "id": "mira",
+    "display_name": "Alchemist Mira",
+    "position": [
+     -11.5,
+     0.0,
+     8.0
+    ],
+    "rotation_y": 45.0,
+    "dialogue_id": "greeting_mira",
+    "trader_id": "alchemist_mira"
+   }
+  ],
+  "enemies": [
+   {
+    "id": "rat",
+    "count": 2,
+    "positions": [
+     [
+      -14.0,
+      0.0,
+      -18.0
+     ],
+     [
+      16.0,
+      0.0,
+      -2.0
+     ]
+    ]
+   }
+  ],
+  "animals": [
+   {
+    "type": "chicken",
+    "count": 3,
+    "positions": [
+     [
+      6.0,
+      0.0,
+      14.0
+     ],
+     [
+      8.0,
+      0.0,
+      16.0
+     ],
+     [
+      -6.0,
+      0.0,
+      18.0
+     ]
+    ]
+   },
+   {
+    "type": "dog",
+    "count": 1,
+    "positions": [
+     [
+      10.0,
+      0.0,
+      -10.0
+     ]
+    ]
+   },
+   {
+    "type": "mouse",
+    "count": 2,
+    "positions": [
+     [
+      -18.0,
+      0.0,
+      2.0
+     ],
+     [
+      20.0,
+      0.0,
+      12.0
+     ]
+    ]
+   }
+  ],
+  "landmarks": [
+   {
+    "type": "floor",
+    "position": [
+     0.0,
+     -0.1,
+     0.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     60.0,
+     0.2,
+     60.0
+    ]
+   },
+   {
+    "type": "wall",
+    "position": [
+     -16.5,
+     2.0,
+     -30.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     27.0,
+     4.0,
+     1.0
+    ]
+   },
+   {
+    "type": "wall",
+    "position": [
+     16.5,
+     2.0,
+     -30.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     27.0,
+     4.0,
+     1.0
+    ]
+   },
+   {
+    "type": "wall",
+    "position": [
+     0.0,
+     2.0,
+     30.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     60.0,
+     4.0,
+     1.0
+    ]
+   },
+   {
+    "type": "wall",
+    "position": [
+     -30.0,
+     2.0,
+     0.0
+    ],
+    "rotation_y": 90.0,
+    "scale": [
+     60.0,
+     4.0,
+     1.0
+    ]
+   },
+   {
+    "type": "wall",
+    "position": [
+     30.0,
+     2.0,
+     0.0
+    ],
+    "rotation_y": 90.0,
+    "scale": [
+     60.0,
+     4.0,
+     1.0
+    ]
+   },
+   {
+    "type": "gate",
+    "position": [
+     -2.0,
+     1.5,
+     -30.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     2.2,
+     3.0,
+     0.4
+    ]
+   },
+   {
+    "type": "gate",
+    "position": [
+     2.0,
+     1.5,
+     -30.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     2.2,
+     3.0,
+     0.4
+    ]
+   },
+   {
+    "type": "tower",
+    "position": [
+     -28.0,
+     3.0,
+     -28.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     3.0,
+     6.0,
+     3.0
+    ]
+   },
+   {
+    "type": "tower",
+    "position": [
+     28.0,
+     3.0,
+     -28.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     3.0,
+     6.0,
+     3.0
+    ]
+   },
+   {
+    "type": "keep",
+    "position": [
+     -12.0,
+     4.0,
+     8.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     10.0,
+     8.0,
+     10.0
+    ]
+   },
+   {
+    "type": "roof",
+    "position": [
+     -12.0,
+     8.9,
+     8.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     7.0,
+     1.8,
+     7.0
+    ]
+   },
+   {
+    "type": "banner",
+    "position": [
+     -8.0,
+     2.5,
+     -29.3
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     1.6,
+     2.4,
+     0.1
+    ]
+   },
+   {
+    "type": "banner",
+    "position": [
+     8.0,
+     2.5,
+     -29.3
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     1.6,
+     2.4,
+     0.1
+    ]
+   },
+   {
+    "type": "banner",
+    "position": [
+     -6.6,
+     2.5,
+     2.6
+    ],
+    "rotation_y": 90.0,
+    "scale": [
+     1.6,
+     2.4,
+     0.1
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     -4.0,
+     0.0,
+     -20.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     4.0,
+     0.0,
+     -20.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     -4.0,
+     0.0,
+     -6.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     4.0,
+     0.0,
+     -6.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     -4.0,
+     0.0,
+     8.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "lamp",
+    "position": [
+     4.0,
+     0.0,
+     8.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     0.3,
+     3.4,
+     0.3
+    ]
+   },
+   {
+    "type": "tree",
+    "position": [
+     -20.0,
+     0.0,
+     -10.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     18.0,
+     0.0,
+     -14.0
+    ],
+    "rotation_y": 30.0,
+    "scale": 1.2
+   },
+   {
+    "type": "tree",
+    "position": [
+     22.0,
+     0.0,
+     6.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 0.9
+   },
+   {
+    "type": "tree",
+    "position": [
+     -22.0,
+     0.0,
+     14.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.1
+   },
+   {
+    "type": "tree",
+    "position": [
+     14.0,
+     0.0,
+     20.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     -14.0,
+     0.0,
+     22.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 0.8
+   },
+   {
+    "type": "grass_border",
+    "position": [
+     0.0,
+     0.0,
+     -27.5
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     58.0,
+     0.02,
+     3.0
+    ]
+   },
+   {
+    "type": "grass_border",
+    "position": [
+     0.0,
+     0.0,
+     27.5
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     58.0,
+     0.02,
+     3.0
+    ]
+   },
+   {
+    "type": "grass_border",
+    "position": [
+     -27.5,
+     0.0,
+     0.0
+    ],
+    "rotation_y": 90.0,
+    "scale": [
+     58.0,
+     0.02,
+     3.0
+    ]
+   },
+   {
+    "type": "grass_border",
+    "position": [
+     27.5,
+     0.0,
+     0.0
+    ],
+    "rotation_y": 90.0,
+    "scale": [
+     58.0,
+     0.02,
+     3.0
+    ]
+   }
+  ],
+  "ground_items": [],
+  "music_path": "res://assets/audio/music/castle.ogg",
+  "ambient_color": [
+   1.0,
+   0.9,
+   0.75
+  ],
+  "time_locked": false,
+  "builder": "castle",
+  "chests": [
+   {
+    "id": "castle_storage",
+    "display_name": "Storage chest",
+    "position": [
+     -5.0,
+     0.0,
+     12.0
+    ],
+    "items": [
+     {
+      "item_id": "iron_dagger",
+      "count": 1
+     },
+     {
+      "item_id": "minor_heal_potion",
+      "count": 1
+     },
+     {
+      "item_id": "bread",
+      "count": 3
+     }
+    ]
+   }
+  ],
+  "spawn_yaw": 0.0,
+  "spawn_pitch": -0.06
+ },
+ "forest": {
+  "id": "forest",
+  "display_name": "Greenwood Outskirts",
+  "description": "A forest glade: trees, boulders, a dirt path and a stream. A hermit lives here; wolves prowl and snakes and butterflies roam.",
+  "map_position": [
+   0.7,
+   0.65
+  ],
+  "is_unlocked_by_default": true,
+  "spawn_point": [
+   0.0,
+   1.0,
+   25.0
+  ],
+  "exits": [
+   {
+    "to_location": "castle",
+    "position": [
+     0.0,
+     0.0,
+     27.0
+    ],
+    "radius": 3.0,
+    "label": "Castle ->"
+   }
+  ],
+  "npcs": [
+   {
+    "id": "hermit",
+    "display_name": "Hermit Old Fen",
+    "position": [
+     5.0,
+     0.0,
+     5.0
+    ],
+    "rotation_y": 200.0,
+    "dialogue_id": "greeting_hermit"
+   }
+  ],
+  "enemies": [
+   {
+    "id": "wolf",
+    "count": 4,
+    "positions": [
+     [
+      -8.0,
+      0.0,
+      -10.0
+     ],
+     [
+      12.0,
+      0.0,
+      -14.0
+     ],
+     [
+      -14.0,
+      0.0,
+      8.0
+     ],
+     [
+      8.0,
+      0.0,
+      -2.0
+     ]
+    ]
+   }
+  ],
+  "animals": [
+   {
+    "type": "snake",
+    "count": 2,
+    "positions": [
+     [
+      -20.0,
+      0.0,
+      -6.0
+     ],
+     [
+      18.0,
+      0.0,
+      18.0
+     ]
+    ]
+   },
+   {
+    "type": "butterfly",
+    "count": 3,
+    "positions": [
+     [
+      0.0,
+      1.5,
+      -6.0
+     ],
+     [
+      6.0,
+      1.2,
+      -10.0
+     ],
+     [
+      -6.0,
+      1.4,
+      -2.0
+     ]
+    ]
+   }
+  ],
+  "landmarks": [
+   {
+    "type": "floor",
+    "position": [
+     0.0,
+     -0.1,
+     0.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     60.0,
+     0.2,
+     60.0
+    ]
+   },
+   {
+    "type": "path",
+    "position": [
+     0.0,
+     0.0,
+     12.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     3.0,
+     0.02,
+     26.0
+    ]
+   },
+   {
+    "type": "path",
+    "position": [
+     1.5,
+     0.0,
+     -8.0
+    ],
+    "rotation_y": 40.0,
+    "scale": [
+     3.0,
+     0.02,
+     18.0
+    ]
+   },
+   {
+    "type": "stream",
+    "position": [
+     15.0,
+     0.0,
+     0.0
+    ],
+    "rotation_y": 15.0,
+    "scale": [
+     3.0,
+     0.02,
+     56.0
+    ]
+   },
+   {
+    "type": "tree",
+    "position": [
+     -8.0,
+     0.0,
+     20.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.3
+   },
+   {
+    "type": "tree",
+    "position": [
+     6.0,
+     0.0,
+     22.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     -12.0,
+     0.0,
+     12.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.1
+   },
+   {
+    "type": "tree",
+    "position": [
+     10.0,
+     0.0,
+     14.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 0.9
+   },
+   {
+    "type": "tree",
+    "position": [
+     -6.0,
+     0.0,
+     2.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.4
+   },
+   {
+    "type": "tree",
+    "position": [
+     9.0,
+     0.0,
+     4.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     -10.0,
+     0.0,
+     -6.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.2
+   },
+   {
+    "type": "tree",
+    "position": [
+     4.0,
+     0.0,
+     -10.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     -4.0,
+     0.0,
+     -18.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.3
+   },
+   {
+    "type": "tree",
+    "position": [
+     12.0,
+     0.0,
+     -20.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.1
+   },
+   {
+    "type": "tree",
+    "position": [
+     -16.0,
+     0.0,
+     -14.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.0
+   },
+   {
+    "type": "tree",
+    "position": [
+     20.0,
+     0.0,
+     8.0
+    ],
+    "rotation_y": 0.0,
+    "scale": 1.2
+   },
+   {
+    "type": "rock",
+    "position": [
+     -4.0,
+     0.0,
+     14.0
+    ],
+    "rotation_y": 10.0,
+    "scale": [
+     1.6,
+     1.0,
+     1.2
+    ]
+   },
+   {
+    "type": "rock",
+    "position": [
+     3.0,
+     0.0,
+     -2.0
+    ],
+    "rotation_y": 70.0,
+    "scale": [
+     1.2,
+     0.8,
+     1.0
+    ]
+   },
+   {
+    "type": "rock",
+    "position": [
+     -14.0,
+     0.0,
+     -2.0
+    ],
+    "rotation_y": 40.0,
+    "scale": [
+     1.8,
+     1.2,
+     1.4
+    ]
+   },
+   {
+    "type": "rock",
+    "position": [
+     18.0,
+     0.0,
+     -6.0
+    ],
+    "rotation_y": 0.0,
+    "scale": [
+     1.4,
+     1.0,
+     1.1
+    ]
+   }
+  ],
+  "ground_items": [],
+  "music_path": "res://assets/audio/music/forest.ogg",
+  "ambient_color": [
+   0.75,
+   0.85,
+   1.0
+  ],
+  "time_locked": false,
+  "builder": "forest",
+  "spawn_yaw": 0.0,
+  "spawn_pitch": -0.06
+ }
 }

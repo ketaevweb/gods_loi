@@ -315,10 +315,12 @@ func _on_skill_pressed() -> void:
                 var mana_cost := int(spell.get("mana_cost", 0))
                 var can_cast := _current_actor != null and _current_actor.current_mp >= mana_cost
                 var btn := Button.new()
-                btn.text = "%s (%s, %d MP, power %d)" % [
+                var target_note := String(spell.get("target", "single"))
+                btn.text = "%s (%s, %d MP, power %d%s)" % [
                                 String(spell.get("display_name", spell_id)),
                                 String(spell.get("school", "?")), mana_cost,
-                                int(spell.get("power", 0))]
+                                int(spell.get("power", 0)),
+                                "" if target_note == "single" else ", %s" % target_note]
                 btn.disabled = not can_cast
                 btn.pressed.connect(_on_spell_chosen.bind(spell_id))
                 _popup_box.add_child(btn)
@@ -360,7 +362,10 @@ func _on_spell_chosen(spell_id: String) -> void:
         var spell: Dictionary = DB.get_spell(spell_id)
         if spell.is_empty():
                 return
-        if String(spell.get("school", "")) == "holy" and String(spell.get("target", "")) == "self":
+        # P7: self/all_allies/all_enemies/fallen_ally идут БЕЗ попапа цели —
+        # manager сам перебирает живые стороны (single — попап как в P6).
+        var target_note := String(spell.get("target", "single"))
+        if target_note != "single":
                 hide_action_menu()
                 action_selected.emit({"type": "skill", "spell_id": spell_id})
                 return
@@ -420,7 +425,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _actor_spells(actor: BattleCombatant) -> Array[String]:
         if actor == null or not actor.is_player_side or actor.character == null:
                 return []
-        return actor.character.data.spells
+        # P7: миграция CharacterData.spells -> spells_known (ключ characters.json).
+        return actor.character.spells_known
 
 
 func _usable_items(actor: BattleCombatant) -> Array[String]:
@@ -473,10 +479,19 @@ func _format_result(result: Dictionary) -> String:
                         return "%s hits %s for %d%s" % [actor, target, int(result.get("damage", 0)), crit]
                 "skill":
                         var spell := String(result.get("spell", "?"))
+                        if result.has("revived"):
+                                return "%s casts %s: %s returns to the fight" % [actor, spell,
+                                                String(result.get("revived", "?"))]
+                        if result.has("status"):
+                                return "%s casts %s: %s affected" % [actor, spell,
+                                                String(result.get("target", "self"))]
                         if result.has("heal"):
                                 return "%s casts %s: heals self +%d" % [actor, spell, int(result.get("heal", 0))]
                         if bool(result.get("miss", false)):
                                 return "%s casts %s — MISS" % [actor, spell]
+                        if result.has("targets"):
+                                return "%s casts %s: %s (total %d)" % [actor, spell,
+                                                ", ".join(result.get("targets", [])), int(result.get("damage", 0))]
                         return "%s casts %s: %s takes %d%s" % [actor, spell, target,
                                         int(result.get("damage", 0)),
                                         " CRIT!" if bool(result.get("crit", false)) else ""]

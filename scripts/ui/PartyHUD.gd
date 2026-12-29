@@ -28,9 +28,11 @@ func _ready() -> void:
 
 
 # HP/MP меняются и без событий (heal/spend_mana) — обновляем бары каждый кадр
-# (4 слота, дёшево); золото — строго по Events.gold_changed.
+# (4 слота, дёшево). P7 (BLOCK 0.3): строка «локация | время | золото» тоже
+# здесь (переехала из HUD-подсказок — теперь HUD держит только 2 строки клавиш).
 func _process(_delta: float) -> void:
         _refresh_bars()
+        _refresh_status_line()
 
 
 # ---------- Построение ----------
@@ -185,6 +187,22 @@ func _refresh_styles() -> void:
 
 func _on_gold_changed(value: int) -> void:
         _gold_label.text = "%d Gold" % value
+        _refresh_status_line()
+
+
+## P7 (BLOCK 0.3): строка статуса «Локация | 12:34, день N | N Gold» внизу справа.
+## Время/локация переехали сюда из HUD-подсказок (см. WorldRoot._update_hud).
+func _refresh_status_line() -> void:
+        if _gold_label == null:
+                return
+        var location_name := Game.current_location
+        var scene := LocationManager.current_scene
+        if scene != null and scene.location_data != null:
+                location_name = scene.location_data.display_name
+        var day_night := "ночь" if Game.is_night() else "день"
+        _gold_label.text = "%s | %02d:%02d, день %d (%s) | %d Gold" % [
+                        location_name, Game.get_hour(), Game.get_minute(), Game.day,
+                        day_night, Game.gold]
 
 
 func _on_active_changed(_index: int) -> void:

@@ -37,16 +37,18 @@ func run_all() -> void:
 # ---------- GroundItem / pickup / drop ----------
 
 func _test_ground_items_spawned() -> void:
-        Assert.begin_case("ground_item: тестовые предметы заспавнены, Label3D есть")
-        var nodes := _ground_nodes()
-        Assert.assert_eq(nodes.size(), 3, "3 тестовых GroundItem (iron_dagger/minor_heal_potion/bread)")
-        var label_found := false
-        for node in nodes:
-                var ground := node as GroundItem
-                Assert.assert_not_null(ground, "узел группы — GroundItem")
-                if ground != null and _has_label3d(ground):
-                        label_found = true
-        Assert.assert_true(label_found, "хотя бы у одного GroundItem есть Label3D с текстом")
+        # P7 (BLOCK 0.4): P4-тестовые предметы больше НЕ на земле — они переехали
+        # в сундук castle_storage; земля чиста, сундук в группе chests с Label3D.
+        Assert.begin_case("ground_item: земля замка чиста (P4-набор в сундуке), сундук заспавлен")
+        Assert.assert_eq(_ground_nodes().size(), 0, "0 GroundItem в замке (P4-набор убран в сундук)")
+        var chests := _chest_nodes()
+        Assert.assert_eq(chests.size(), 1, "1 сундук castle_storage в сцене")
+        var chest := chests[0] as Chest if chests.size() > 0 else null
+        Assert.assert_not_null(chest, "узел группы — Chest")
+        if chest != null:
+                Assert.assert_eq(chest.chest_id, "castle_storage", "chest_id == castle_storage")
+                Assert.assert_eq(chest.items.size(), 3, "лут: iron_dagger/minor_heal_potion/bread x3")
+                Assert.assert_true(_has_label3d(chest), "у сундука Label3D с текстом")
         Assert.end_case()
 
 
@@ -67,14 +69,18 @@ func _test_pickup_nothing_far() -> void:
 
 
 func _test_pickup_near() -> void:
-        Assert.begin_case("pickup: рядом с iron_dagger — E подобрал в инвентарь, предмет исчез")
+        # P7: на земле замка предметов больше нет — бросаем bread перед игроком
+        # (тот же путь, что RMB-Drop) и подбираем E-кнопкой.
+        Assert.begin_case("pickup: drop bread -> E подобрал в инвентарь, предмет исчез")
         var ch := Game.get_active_character()
-        var before_inv := ch.inventory.count_item("iron_dagger")
+        var before_inv := ch.inventory.count_item("bread")
+        world._on_inventory_drop("bread", 1)
+        await _two_frames()
         var before := _ground_count()
-        world._player.global_position = Vector3(5.0, 1.0, -5.0)
+        Assert.assert_eq(before, 1, "bread на земле после drop")
         world._try_pickup()
         await _two_frames()  # queue_free предмета сработает к концу кадра
-        Assert.assert_eq(ch.inventory.count_item("iron_dagger"), before_inv + 1, "iron_dagger в сумке")
+        Assert.assert_eq(ch.inventory.count_item("bread"), before_inv + 1, "bread в сумке")
         Assert.assert_eq(_ground_count(), before - 1, "GroundItem исчез с земли")
         Assert.end_case()
 
@@ -96,6 +102,10 @@ func _test_drop_spawns_ground_item() -> void:
 
 func _ground_nodes() -> Array:
         return Engine.get_main_loop().root.get_tree().get_nodes_in_group("ground_items")
+
+
+func _chest_nodes() -> Array:
+        return Engine.get_main_loop().root.get_tree().get_nodes_in_group("chests")
 
 
 func _ground_count() -> int:

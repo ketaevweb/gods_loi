@@ -1,0 +1,65 @@
+[
+	{
+		"id": "trader_elena",
+		"display_name": "Trader Elena",
+		"gold": 500,
+		"refresh_days": 7,
+		"npc_id": "trader",
+		"items_buy": [
+			{"item_id": "minor_heal_potion"},
+			{"item_id": "heal_potion"},
+			{"item_id": "minor_mana_potion"},
+			{"item_id": "antidote"},
+			{"item_id": "bread", "price_override": 2},
+			{"item_id": "dried_meat"},
+			{"item_id": "waterskin_small"},
+			{"item_id": "waterskin_full"},
+			{"item_id": "torch"},
+			{"item_id": "lockpick"},
+			{"item_id": "iron_dagger"},
+			{"item_id": "wooden_shield"},
+			{"item_id": "leather_vest"},
+			{"item_id": "leather_cap"},
+			{"item_id": "leather_boots"},
+			{"item_id": "leather_gloves"},
+			{"item_id": "herb_bloodroot"},
+			{"item_id": "herb_moonshade"}
+		],
+		"buys_types": ["potion", "food", "water", "misc", "ingredient", "weapon", "armor", "helmet", "boots", "gloves", "shield"],
+		"note": "General trader of the castle courtyard; buys almost everything."
+	},
+	{
+		"id": "alchemist_mira",
+		"display_name": "Alchemist Mira",
+		"gold": 300,
+		"refresh_days": 7,
+		"npc_id": "mira",
+		"items_buy": [
+			{"item_id": "minor_heal_potion"},
+			{"item_id": "heal_potion"},
+			{"item_id": "minor_mana_potion"},
+			{"item_id": "antidote"},
+			{"item_id": "herb_bloodroot"},
+			{"item_id": "herb_moonshade"},
+			{"item_id": "mushroom_glowcap"},
+			{"item_id": "snake_venom"},
+			{"item_id": "crystal_shard"},
+			{"item_id": "rat_tail"},
+			{"item_id": "wolf_pelt"},
+			{"item_id": "alembic"}
+		],
+		"buys_types": ["potion", "ingredient"],
+		"note": "Alchemist: sells herbs and potions, buys ingredients; her bench is the craft station (craft available only at her window, alembic - P9)."
+	},
+	{
+		"id": "magister_orlof",
+		"display_name": "Magister Orlof",
+		"gold": 100,
+		"refresh_days": 0,
+		"npc_id": "orlof",
+		"items_buy": [],
+		"buys_types": [],
+		"teaches": "all_learnable",
+		"note": "Mage trainer: teaches every spell with is_learnable=true for gold (rank/level requirements of the spell still apply)."
+	}
+]

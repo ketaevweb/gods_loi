@@ -192,9 +192,11 @@ check_p4 134/134, check_rand 0 нарушений. Скриншоты: 9/9 ос�
 (Xvfb+GL llvmpipe), прогон ~10 c.
 
 
-## Playtest (P5) — сценарий полного флоу
+## Playtest (P5/P6/P7) — сценарии полного флоу
 
     godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p5
+    godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p6
+    godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p7  # P7: торговля→обучение→крафт→книга→бой→сейв
 
 Отличие от TestRunner: гоняет РЕАЛЬНЫЙ WorldRoot (как после New Game) и шлёт
 ввод через `InputEventAction` + `Input.parse_input_event` (доставка в headless

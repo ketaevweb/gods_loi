@@ -1,14 +1,22 @@
 {
-	"greeting_guard": {
-		"npc": "guard",
-		"text": "Hail, traveller. I am Marcus of the castle watch. The forest road is open, but wolves prowl past the gate at dusk. Come back when steel rings in battle - for now I only watch."
-	},
-	"greeting_trader": {
-		"npc": "trader",
-		"text": "Welcome to my stall, adventurer. I am Elena. My wagons arrive with the next caravan - for now my shelves are empty, but my prices will be fair."
-	},
-	"greeting_hermit": {
-		"npc": "hermit",
-		"text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood. The wolves grow bold and the deer grow few. Rest by my fire, but do not wander north after dark."
-	}
+ "greeting_guard": {
+  "npc": "guard",
+  "text": "Hail, traveller. I am Marcus of the castle watch. The forest road is open, but wolves prowl past the gate at dusk. Come back when steel rings in battle - for now I only watch."
+ },
+ "greeting_trader": {
+  "npc": "trader",
+  "text": "Welcome to my stall, adventurer. I am Elena. Potions, provisions, a blade or two - and I pay fair coin for whatever you haul back from the wilds. Step closer and we shall trade."
+ },
+ "greeting_hermit": {
+  "npc": "hermit",
+  "text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood. The wolves grow bold and the deer grow few. Rest by my fire, but do not wander north after dark."
+ },
+ "greeting_orlof": {
+  "npc": "orlof",
+  "text": "Ah, a student walks in. I am Magister Orlof, keeper of the castle's arcane library. For honest gold I will teach what your rank can hold - no more, no less. Magic is a ladder: one rung at a time."
+ },
+ "greeting_mira": {
+  "npc": "mira",
+  "text": "Mind the fumes, dear. I am Mira, the castle alchemist. My bench is yours if you bring herbs - bloodroot, moonshade, glowcaps. Hand me the ingredients and I will show you what brews."
+ }
 }

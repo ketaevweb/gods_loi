@@ -82,7 +82,7 @@
 |---|---|---|---|
 | Враги (крысы/волки — заглушки на локациях) | боксы + Label3D «battle in P6» | test_p5_locations | deferred (P6) |
 | Очередь ходов, 7 защит, формация 2 ряда, сложность | — | — | TODO (P6) |
-| Магия/алхимия/торговля, мастера | — | — | TODO (P7) |
+| Магия/алхимия/торговля, мастера | SpellData/AlchemyManager/TradeManager + окна | test_p7_* (35 кейсов) | done (P7) |
 | Квесты, диалоги-ветвления, Journal/Quests UI | — | — | TODO (P8) |
 | Интро/полировка/debounce Settings/ввод Split | — | — | TODO (P9) |
 
@@ -100,3 +100,15 @@
 | p.14 | COMBAT SYSTEM: формация 2 ряда, типы оружия, защиты | front/back (`default_row`), штраф −50% melee из заднего ряда (bow/staff без штрафа), 7 защит в уроне | test_p6_formulas (back row, типы урона, defend), test_p6_ai (ряды) | partial (точная формула стр. 14 не сверена с мануалом — ручная приёмка) |
 | p.6 | Difficulty Easy/Normal/Hard — менять только вне боя | `BattleFormulas.scale_by_difficulty` при спавне (×0.7/1.0/1.3, floor); в бою не меняется | test_p6_enemy_data (14/20/26), test_p6_battle | done |
 | p.17–25 | Оружие/броня: типы урона и сопротивления | карта подтип→damage_type (sword/bow/dagger pierce, axe/mace/staff crush) в `BattleFormulas.DAMAGE_TYPE_BY_SUBTYPE` | test_p6_formulas | done (staff → crush — отклонение задокументировано) |
+
+
+## Стр. 13, 26–34 — МАГИЯ / АЛХИМИЯ / ТОРГОВЛЯ (P7)
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.26–30 MAGIC / MAGIC SPELLS | школы магии, типы (атака/лечение/баффы/проклятия), стоимость маны, требования ранга Mage | `SpellData` + `spells.json` 12 (6 школ incl. arcane, 5 эффектов, 5 целей, ранги Apprentice..Master), `Character.cast_spell/cast_blocker` | test_p7_spells_data, test_p7_spellbook, test_p7_battle_spells, test_p7_statuses | done |
+| p.26–30 | магия вне боя (книга заклинаний) | `SpellbookWindow` (layer 43, Cast: heal/buff/resurrection; damage/debuff — battle only) | test_p7_spellbook (mp списан, hp вырос), playtest_p7, 30_spellbook | done |
+| p.13 JOB LEVELS | обучение у мастеров за монеты (Neophyte → Wizard/Expert) | `LearnSpellWindow.learn_for_gold` (ранг-гейт + цена), NPC Magister Orlof, `traders.json teaches: all_learnable` | test_p7_learn_spell, playtest_p7, 35_learn_spell | done (ранги — наша лестница, таблицы рангов мануала не сверены построчно) |
+| p.31–33 ALCHEMY | рецепты, ингредиенты, станок, шанс успеха, ранги | `recipes.json` 16, `AlchemyManager` (шанс + бонус ранга, провал = половина ингредиентов), `AlchemyWindow`, станок — у Alchemist Mira (alembic — P9) | test_p7_alchemy (детерминизм, обе ветви, weight-гейт), playtest_p7, 31/34 | done |
+| p.33–34 TRADE | покупка/продажа, цены, ассортимент, золото торговцев | `traders.json` 3 NPC, `TradeManager` (×1.5/×0.5, золото торговца в world_flags), `TradeWindow` (Buy/Sell), кнопка Trade в диалоге | test_p7_trade (цены, транзакции, персистентность), playtest_p7, 32/33 | done |
+| p.13 | job XP за действия (Fighter — удары, Mage — касты) | mage job-xp за каст вне боя (+2) и в бою (+3, P6) | test_p7_spellbook (каст учит) | partial (job XP «по действию» для победы — упрощение P6 сохраняется) |

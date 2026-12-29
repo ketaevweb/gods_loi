@@ -9,6 +9,9 @@ extends CanvasLayer
 
 signal closed
 
+# P7 (BLOCK 0.1): единая фиксированная ширина баров окна (см. _make_bar).
+const BAR_WIDTH: float = 200.0
+
 const DEFENCE_ORDER: Array[String] = ["pierce", "crush", "fire", "poison", "ice", "death", "holy"]
 const DEFENCE_LABELS: Dictionary = {
         "pierce": "Pierce",
@@ -52,6 +55,8 @@ var _stat_values: Dictionary = {}  # stat -> Label
 var _defence_values: Dictionary = {}  # def_type -> Label
 var _equip_window: Node = null    # EquipmentWindow поверх этого окна (P4)
 var _preview_window: Node = null  # PreviewWindow поверх этого окна (P4)
+var _spellbook_window: Node = null  # SpellbookWindow поверх этого окна (P7)
+var _alchemy_window: Node = null    # AlchemyWindow поверх этого окна (P7)
 
 
 func _ready() -> void:
@@ -125,6 +130,7 @@ func _build_ui() -> void:
         column.add_child(_title)
 
         # XP-бар: процент xp / xp_to_next (на скриншоте стр. 9 бар показывает 53.0%).
+        # P7 (BLOCK 0.1): бар фиксированной ширины, как все бары окна.
         var xp_row := HBoxContainer.new()
         xp_row.add_theme_constant_override("separation", 8)
         column.add_child(xp_row)
@@ -132,7 +138,6 @@ func _build_ui() -> void:
         xp_caption.custom_minimum_size = Vector2(100.0, 0.0)
         xp_row.add_child(xp_caption)
         _xp_bar = _make_bar(Color(0.45, 0.65, 0.3))
-        _xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         xp_row.add_child(_xp_bar)
         _xp_value = Assets.make_label("0%", 15)
         # ФИКС P5 (BLOCK 0): фиксированная ширина столбца значений — все бары
@@ -195,14 +200,17 @@ func _build_ui() -> void:
         for def_type in DEFENCE_ORDER:
                 _defence_values[def_type] = _make_value_row(right, String(DEFENCE_LABELS[def_type]))
 
-        # --- Нижние кнопки-заглушки ---
+        # --- Нижние кнопки: Journal (заглушка P8) / Equipment / Preview / ---
+        # --- Spellbook / Alchemy (P7: книга заклинаний и алхимия)      ---
         var buttons := HBoxContainer.new()
-        buttons.add_theme_constant_override("separation", 10)
+        buttons.add_theme_constant_override("separation", 8)
         buttons.alignment = BoxContainer.ALIGNMENT_CENTER
         column.add_child(buttons)
         buttons.add_child(_make_stub_button("Journal", _on_journal_pressed))
         buttons.add_child(_make_stub_button("Equipment", _on_equipment_pressed))
         buttons.add_child(_make_stub_button("Preview", _on_preview_pressed))
+        buttons.add_child(_make_stub_button("Spellbook", _on_spellbook_pressed))
+        buttons.add_child(_make_stub_button("Alchemy", _on_alchemy_pressed))
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -219,6 +227,13 @@ func _panel_style() -> StyleBoxFlat:
         return style
 
 
+## ФИКС P7 (BLOCK 0.1): фиксированная ширина баров 200px — ПРИЧИНА претензии
+## приёмки P5/P6 «полный HP выглядит ~70%»: XP-бар лежал ВНЕ split и растягивался
+## на всю панель (~380px), а HP/Mana-бары жили в левой колонке split (~200px).
+## ratio был верен (заливка = 100% СВОЕГО бара), но геометрия сравнивалась с XP.
+## Теперь все 5 баров окна (XP/Health/Mana/Food/Water) — ровно 200px, начало на
+## одной x-координате (подпись 100px + 8px разделитель): ratio визуальный ==
+## ratio численному. Проверяется пиксельным замером (03_stats.png) и тестом.
 func _make_bar(fill_color: Color) -> ProgressBar:
         var bar := ProgressBar.new()
         bar.min_value = 0.0
@@ -229,7 +244,9 @@ func _make_bar(fill_color: Color) -> ProgressBar:
         # непрерывные отношения hp/max_hp.
         bar.step = 0.0
         bar.show_percentage = false
-        bar.custom_minimum_size = Vector2(180.0, 16.0)
+        bar.custom_minimum_size = Vector2(BAR_WIDTH, 16.0)
+        # SHRINK_BEGIN: бар не растягивается контейнером — держит 200px всегда.
+        bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
         var bg := StyleBoxFlat.new()
         bg.bg_color = Color(0.0, 0.0, 0.0, 0.6)
         bg.border_color = Color(0.35, 0.35, 0.35)
@@ -250,7 +267,6 @@ func _make_row(parent: Control, caption_text: String, bar: ProgressBar) -> Dicti
         var caption := Assets.make_label(caption_text, 15)
         caption.custom_minimum_size = Vector2(100.0, 0.0)
         row.add_child(caption)
-        bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         row.add_child(bar)
         var value := Assets.make_label("-", 15)
         value.custom_minimum_size = Vector2(64.0, 0.0)
@@ -384,3 +400,32 @@ func _on_preview_pressed() -> void:
 
 func _on_preview_window_closed() -> void:
         _preview_window = null
+
+
+# P7: книга заклинаний и алхимия открываются ПОВЕРХ StatsWindow (как
+# Equipment/Preview — push в ModalStack; Esc закрывает подокно и возвращает
+# статистику). Окна берут активного героя сами (Game.get_active_character()).
+func _on_spellbook_pressed() -> void:
+        if _spellbook_window != null:
+                return
+        _spellbook_window = (load("res://scripts/ui/SpellbookWindow.gd") as GDScript).new()
+        add_child(_spellbook_window)
+        ModalStack.push(_spellbook_window)
+        _spellbook_window.connect("closed", _on_spellbook_window_closed)
+
+
+func _on_spellbook_window_closed() -> void:
+        _spellbook_window = null
+
+
+func _on_alchemy_pressed() -> void:
+        if _alchemy_window != null:
+                return
+        _alchemy_window = (load("res://scripts/ui/AlchemyWindow.gd") as GDScript).new()
+        add_child(_alchemy_window)
+        ModalStack.push(_alchemy_window)
+        _alchemy_window.connect("closed", _on_alchemy_window_closed)
+
+
+func _on_alchemy_window_closed() -> void:
+        _alchemy_window = null

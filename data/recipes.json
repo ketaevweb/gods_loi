@@ -1,0 +1,146 @@
+[
+	{
+		"id": "r_minor_heal_potion",
+		"display_name": "Minor healing potion",
+		"result_item_id": "minor_heal_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_bloodroot", "count": 2}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.9
+	},
+	{
+		"id": "r_heal_potion",
+		"display_name": "Healing potion",
+		"result_item_id": "heal_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_bloodroot", "count": 2}, {"item_id": "herb_moonshade", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.75
+	},
+	{
+		"id": "r_greater_heal_potion",
+		"display_name": "Greater healing potion",
+		"result_item_id": "greater_heal_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_moonshade", "count": 2}, {"item_id": "crystal_shard", "count": 1}],
+		"min_mage_rank": "Expert",
+		"success_chance": 0.6
+	},
+	{
+		"id": "r_minor_mana_potion",
+		"display_name": "Minor mana potion",
+		"result_item_id": "minor_mana_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "mushroom_glowcap", "count": 2}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.9
+	},
+	{
+		"id": "r_mana_potion",
+		"display_name": "Mana potion",
+		"result_item_id": "mana_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "mushroom_glowcap", "count": 2}, {"item_id": "crystal_shard", "count": 1}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.7
+	},
+	{
+		"id": "r_antidote",
+		"display_name": "Antidote",
+		"result_item_id": "antidote",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_bloodroot", "count": 1}, {"item_id": "snake_venom", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.85
+	},
+	{
+		"id": "r_fire_resist_potion",
+		"display_name": "Fire resist potion",
+		"result_item_id": "fire_resist_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "mushroom_glowcap", "count": 1}, {"item_id": "crystal_shard", "count": 1}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.75
+	},
+	{
+		"id": "r_ice_resist_potion",
+		"display_name": "Ice resist potion",
+		"result_item_id": "ice_resist_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "mushroom_glowcap", "count": 1}, {"item_id": "herb_moonshade", "count": 1}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.75
+	},
+	{
+		"id": "r_strength_potion",
+		"display_name": "Strength potion",
+		"result_item_id": "strength_potion",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_moonshade", "count": 2}, {"item_id": "wolf_pelt", "count": 1}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.7
+	},
+	{
+		"id": "r_poison_coating",
+		"display_name": "Poison coating",
+		"result_item_id": "poison_coating",
+		"result_count": 1,
+		"ingredients": [{"item_id": "snake_venom", "count": 2}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.7
+	},
+	{
+		"id": "r_herb_salve",
+		"display_name": "Herb salve",
+		"result_item_id": "herb_salve",
+		"result_count": 1,
+		"ingredients": [{"item_id": "herb_bloodroot", "count": 1}, {"item_id": "herb_moonshade", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.9
+	},
+	{
+		"id": "r_trail_ration",
+		"display_name": "Trail ration",
+		"result_item_id": "trail_ration",
+		"result_count": 1,
+		"ingredients": [{"item_id": "rat_tail", "count": 1}, {"item_id": "herb_bloodroot", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.95
+	},
+	{
+		"id": "r_warrior_brew",
+		"display_name": "Warrior brew",
+		"result_item_id": "warrior_brew",
+		"result_count": 1,
+		"ingredients": [{"item_id": "rat_tail", "count": 2}, {"item_id": "wolf_pelt", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.8
+	},
+	{
+		"id": "r_holy_water",
+		"display_name": "Holy water",
+		"result_item_id": "holy_water",
+		"result_count": 1,
+		"ingredients": [{"item_id": "crystal_shard", "count": 1}, {"item_id": "herb_bloodroot", "count": 2}],
+		"min_mage_rank": "Adept",
+		"success_chance": 0.65
+	},
+	{
+		"id": "r_elixir_of_luck",
+		"display_name": "Elixir of luck",
+		"result_item_id": "elixir_of_luck",
+		"result_count": 1,
+		"ingredients": [{"item_id": "crystal_shard", "count": 2}, {"item_id": "bandit_coin", "count": 1}],
+		"min_mage_rank": "Expert",
+		"success_chance": 0.55
+	},
+	{
+		"id": "r_bread_toasting",
+		"display_name": "Toasted bread",
+		"result_item_id": "trail_ration",
+		"result_count": 2,
+		"ingredients": [{"item_id": "bread", "count": 2}, {"item_id": "herb_bloodroot", "count": 1}],
+		"min_mage_rank": "Apprentice",
+		"success_chance": 0.95
+	}
+]
