@@ -501,6 +501,11 @@ func apply_rewards() -> Dictionary:
                 "result": "victory", "xp_total": total_xp, "gold": gold,
                 "loot": rewards["loot"], "lost": rewards["lost_loot"],
         })
+        # P8: hook квестов — каждый враг проигранного боя идёт в kill/kill_and_collect
+        # objectives (kill_and_collect детерминированно выдаёт предмет квеста).
+        for e in enemies:
+                if e.enemy_data != null:
+                        QuestManager.on_enemy_killed(e.enemy_data.id)
         return rewards
 
 

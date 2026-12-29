@@ -35,6 +35,9 @@ func build(data: LocationData) -> void:
         _build_animals()
         _build_ground_items()
         _build_chests()
+        # P8: метки квестодателей «!»/«?» над NPC по состоянию квестов
+        # (сцена передаётся явно — current_scene ещё не назначен при build).
+        QuestManager.update_npc_markers(self)
 
 
 func get_spawn_point() -> Vector3:

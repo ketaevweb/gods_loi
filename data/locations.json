@@ -2,7 +2,7 @@
  "castle": {
   "id": "castle",
   "display_name": "Castle Aldenford",
-  "description": "The starting castle: walls, gate towers, keep, red banners, lamps, trees and grass border. Two NPCs, rats and SE animals.",
+  "description": "The starting castle: walls, gate towers, keep, red banners, lamps, trees and grass border. Four NPCs, rats and SE animals.",
   "map_position": [
    0.3,
    0.4
@@ -65,9 +65,9 @@
     "id": "mira",
     "display_name": "Alchemist Mira",
     "position": [
-     -11.5,
+     -16.0,
      0.0,
-     8.0
+     18.0
     ],
     "rotation_y": 45.0,
     "dialogue_id": "greeting_mira",
@@ -77,7 +77,7 @@
   "enemies": [
    {
     "id": "rat",
-    "count": 2,
+    "count": 5,
     "positions": [
      [
       -14.0,
@@ -88,6 +88,21 @@
       16.0,
       0.0,
       -2.0
+     ],
+     [
+      -6.0,
+      0.0,
+      -14.0
+     ],
+     [
+      10.0,
+      0.0,
+      -22.0
+     ],
+     [
+      20.0,
+      0.0,
+      -10.0
      ]
     ]
    }
@@ -654,6 +669,17 @@
       8.0,
       0.0,
       -2.0
+     ]
+    ]
+   },
+   {
+    "id": "mortagorn_cleric",
+    "count": 1,
+    "positions": [
+     [
+      -4.0,
+      0.0,
+      -24.0
      ]
     ]
    }

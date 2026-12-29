@@ -42,6 +42,21 @@ const MODULES: Array[String] = [
         "res://tests/test_p7_battle_spells.gd",
         "res://tests/test_p7_learn_spell.gd",
         "res://tests/test_p7_microfixes.gd",
+        # P8: квесты/диалоги-ветвления/журнал (+ окна, метки, микрофиксы P7).
+        "res://tests/test_p8_quests_data.gd",
+        "res://tests/test_p8_dialogue_data.gd",
+        "res://tests/test_p8_quest_start.gd",
+        "res://tests/test_p8_quest_progress.gd",
+        "res://tests/test_p8_quest_complete.gd",
+        "res://tests/test_p8_dialogue_conditions.gd",
+        "res://tests/test_p8_dialogue_actions.gd",
+        "res://tests/test_p8_journal.gd",
+        "res://tests/test_p8_save_load_quests.gd",
+        "res://tests/test_p8_quest_hooks_battle.gd",
+        "res://tests/test_p8_quest_hooks_dialogue.gd",
+        "res://tests/test_p8_all_quests_completable.gd",
+        "res://tests/test_p8_microfixes.gd",
+        "res://tests/test_p8_windows.gd",
 ]
 
 

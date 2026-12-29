@@ -5,6 +5,36 @@
 
 ---
 
+# Этап P8 — квесты, ветвления диалогов, журнал + микрофиксы приёмки P7
+
+Автотесты: **TestRunner 185/185** (+36 P8), **PlaytestRunner p8 6/6** (p5 8/8, p6 4/4, p7 7/7),
+check_p1 138, p2 177, p3 38, p4 133, p5 92, p6 67, p7 109, **p8 89**, check_rand 0;
+smoke Main.tscn 0. Скриншоты: 40 PNG в `download/screenshots_p8/` (40-46 + 47 новые). Ручная приёмка:
+
+## A8. BLOCK 0 — микрофиксы приёмки P7
+- [ ] A8.1. `47_chest_labels.png`: сундук — «Storage chest» и «E — open» на РАЗНЫХ высотах (два Label3D, без наложения).
+- [ ] A8.2. `14_local_map.png`: подписи Trader Elena / Alchemist Mira / Magister Orlof / Guard Marcus читаются раздельно (Mira в юго-западном дворе, 16 юнитов от Elena).
+- [ ] A8.3. Хлеб у Elena 3g — задокументировано (value 3, override 2 → buy 3, sell 2; арбитраж закрыт). TradeWindow Buy показывает 3g — НЕ баг.
+- [ ] A8.4. `30_spellbook.png`: под серым списком learnable строка «Talk to Magister Orlof in the castle to learn these spells.»
+
+## A8. Квесты
+- [ ] A8.5. New Game → Alchemist Mira: над ней жёлтый «!» (44_quest_marker.png); диалог показывает 3 опции (43_dialogue_branch.png); «Consider it done.» закрывает диалог и СТАРТУЕТ «Rats in the Cellar».
+- [ ] A8.6. Alt+Q (40_quest_window.png): вкладка In Progress — «Rats in the Cellar (Side quest) / Kill rats in the castle courtyard. / - Kill Rat: 3/5».
+- [ ] A8.7. Убить 5 крыс (E у крысы → бой; в замке их 5) → стадия «Return to Alchemist Mira», над Mira голубой «?»; разговор с Mira завершает квест: тост «Quest completed: Rats in the Cellar» (45_quest_complete.png), +25 gold, minor_mana_potion ×2, запись в журнале.
+- [ ] A8.8. Цепочка: после rats Mira сразу предлагает «Ingredients for the Alchemist» (3 bloodroot + 2 glowcap; у Elena покупается bloodroot, у Mira glowcap) → собрать → разговор → 40 XP/30g/heal_potion.
+- [ ] A8.9. Guard Marcus: опция «Any work for me?» → quest_offer → «I will bring the pelt.» → убить волка в лесу (wolf_pelt ~90%) → разговор с Marcus завершает квест → опция «Here is the pelt.» → pelt забран (hand_over).
+- [ ] A8.10. Magister Orlof: «The Pale Crystal» (MAIN QUEST в Alt+Q) → второй разговор закрывает talk-стадию → убить Cleric of Mortagorn в лесу (север, -4,-24) → crystal_shard выдан ГАРАНТИРОВАННО → разговор → «Here is the shard.» → +100 XP/100g/amulet_of_focus.
+- [ ] A8.11. Компас: жёлтая стрелка к цели активного квеста (46_compass_quest.png — к ближайшей крысе); Local Map (Alt+M): жёлтое кольцо «quest» на цели.
+- [ ] A8.12. Alt+J (42_journal.png): записи с временем и цветом по типу (диалоги/квесты/события); фильтры All/Dialogue/Quest/Event работают; смена дня пишется («Day N begins.»).
+
+## A8. Регрессия и сейвы
+- [ ] A8.13. Esc-иерархия с 7 модальными окнами: Alt+Q → Alt+J (открывается ПОВЕРХ? нет — при открытом окне мир игнорирует ввод; закрыть Esc → Alt+J) — каждое закрывается Esc по одному, не все сразу.
+- [ ] A8.14. Save/load (F10/F11 или Esc→Save): состояние квестов (стадия/прогресс) и журнал восстанавливаются; сундук остаётся открытым.
+- [ ] A8.15. Старый сейв P4-P7 (если есть): загружается с ОДНИМ warning «старый сейв без квестов» — квесты не начаты, журнал пуст, игра не падает.
+- [ ] A8.16. Регрессия P7: Trade (Elena buy/sell), Alchemy (Mira craft), Spellbook (Cast heal), Learn (Orlof), бой (fire_bolt) — работают; NPC Mira на новом месте (-16,18) достижима, интеракт E не путает её с Elena/Orlof.
+
+---
+
 # Этап P7 — магия вне боя, алхимия, торговля + микрофиксы P5/P6
 
 Автотесты: **TestRunner 149/149** (+35 P7), **PlaytestRunner p7 7/7** (p5 8/8, p6 4/4),

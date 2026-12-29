@@ -63,6 +63,9 @@ func new_game(seed: int = -1) -> void:
         Events.gold_changed.emit(gold)
         Events.location_changed.emit(current_location)
         Events.active_character_changed.emit(active_index)
+        # P8: квесты и журнал сбрасываются новой игрой (journal в world_flags —
+        # уже пуст; quests_state — отдельное поле QuestManager).
+        QuestManager.reset()
         BlackBox.log("game.new_game", {"seed": _seed_applied, "party_size": party.size()})
 
 
@@ -183,6 +186,8 @@ func advance_time(minutes: int) -> void:
         # BlackBox: логируем только переход суток (иначе спам от каждого шага времени).
         if day > prev_day:
                 BlackBox.log("time.day_change", {"day": day})
+                # P8: смена дня — запись в журнал (JournalWindow, событие).
+                QuestManager.journal_add("Day %d begins." % day, "event")
         Events.time_changed.emit(get_hour(), get_minute(), day)
 
 
@@ -229,6 +234,8 @@ func serialize() -> Dictionary:
                 "difficulty": difficulty,
                 "current_location": current_location,
                 "world_flags": world_flags.duplicate(true),
+                # P8: quests_state отдельным полем (journal едет в world_flags).
+                "quests": QuestManager.serialize(),
                 "party": party_copy,
                 "active_index": active_index,
                 "formation": formation_copy,
@@ -278,6 +285,14 @@ func deserialize(data: Dictionary) -> void:
                                 formation.append(entry)
         active_index = int(data.get("active_index", 0))
         set_active(active_index)
+        # P8: квесты — ПОСЛЕ восстановления party (collect-цели пересчитываются
+        # по живым инвентарям). Старый сейв P1-P7 без ключа "quests": ровно один
+        # warning, пустое состояние (журнал в world_flags — тоже пуст).
+        if data.has("quests"):
+                QuestManager.deserialize(data.get("quests", {}))
+        else:
+                push_warning("Game.deserialize: старый сейв без квестов — quests_state пуст, журнал пуст")
+                QuestManager.deserialize({})
         # P5: мир строится после загрузки — следующий enter_location без автосейва.
         _loading_from_save = true
         # Синхронизируем слушателей (HUD, окна) после загрузки.

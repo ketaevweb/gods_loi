@@ -26,7 +26,10 @@ func _ready() -> void:
         _build_ui()
         _refresh()
         Events.spell_cast.connect(_on_spell_cast)
-        Events.active_character_changed.connect(_refresh)
+        # ФИКС P8 (пойман тестом): active_character_changed — сигнал С аргументом
+        # (index); прямое подключение _refresh падало при смене героя с открытой
+        # книгой. Лямбда гасит аргумент.
+        Events.active_character_changed.connect(func(_index: int) -> void: _refresh())
         Events.game_loaded.connect(_refresh)
 
 
@@ -101,6 +104,13 @@ func _build_ui() -> void:
         _learnable_box = VBoxContainer.new()
         _learnable_box.add_theme_constant_override("separation", 4)
         inner.add_child(_learnable_box)
+
+        # UX-улучшение P8 (BLOCK 0.4): подсказка под серым списком — в списке
+        # видно ТОЛЬКО требования; куда идти, чтобы учиться, не говорилось.
+        var learn_hint := Assets.make_label(
+                        "Talk to Magister Orlof in the castle to learn these spells.", 13)
+        learn_hint.modulate = Color(0.75, 0.7, 0.55)
+        inner.add_child(learn_hint)
 
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END

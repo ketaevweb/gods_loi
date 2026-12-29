@@ -23,6 +23,8 @@ Game="*res://scripts/autoload/Game.gd"
 ModalStack="*res://scripts/autoload/ModalStack.gd"
 LocationManager="*res://scripts/autoload/LocationManager.gd"
 BlackBox="*res://scripts/autoload/BlackBox.gd"
+QuestManager="*res://scripts/autoload/QuestManager.gd"
+DialogueManager="*res://scripts/autoload/DialogueManager.gd"
 SaveSystem="*res://scripts/autoload/SaveSystem.gd"
 Audio="*res://scripts/autoload/Audio.gd"
 

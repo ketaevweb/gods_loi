@@ -38,7 +38,17 @@ func flag_key() -> String:
 
 
 func _build_visuals() -> void:
+        # Пересборка (setup после _ready в LocationScene._build_chests): старые
+        # узлы сносим — иначе остаются дубли меток с текстом "Chest" по умолчанию
+        # (поймано тестом test_p8_microfixes: get_node("NameLabel") брал ПЕРВУЮ,
+        # устаревшую метку).
+        for child_name in ["Body", "NameLabel", "InfoLabel"]:
+                var old := get_node_or_null(NodePath(child_name))
+                if old != null:
+                        remove_child(old)
+                        old.queue_free()
         var body := StaticBody3D.new()
+        body.name = "Body"
         var shape := CollisionShape3D.new()
         var box := BoxShape3D.new()
         box.size = Vector3(0.9, 0.6, 0.6)
@@ -50,16 +60,31 @@ func _build_visuals() -> void:
         visual.position = Vector3(0.0, 0.3, 0.0)
         body.add_child(visual)
         add_child(body)
-        var label := Label3D.new()
-        label.name = "InfoLabel"
-        label.text = "%s — E: %s" % [display_name, "opened" if opened else "open"]
-        label.position = Vector3(0.0, 1.0, 0.0)
-        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        label.pixel_size = 0.01
-        label.font_size = 18
-        label.outline_size = 6
-        label.modulate = Color(0.9, 0.85, 0.6) if not opened else Color(0.6, 0.6, 0.6)
-        add_child(label)
+        # ФИКС P8 (BLOCK 0.1): НАЗВАНИЕ и ПОДСКАЗКА — ДВА Label3D на разных
+        # высотах. Претензия приёмки P7: один совмещённый Label3D выглядел как
+        # наложение «Storage chest» + «E — open». Название на Y+0.6 (крупно,
+        # золотое), подсказка на Y+1.05 (мельче, серо-золотая) — читается по
+        # отдельности под любым углом.
+        var name_label := Label3D.new()
+        name_label.name = "NameLabel"
+        name_label.text = display_name
+        name_label.position = Vector3(0.0, 0.6, 0.0)
+        name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        name_label.pixel_size = 0.01
+        name_label.font_size = 20
+        name_label.outline_size = 6
+        name_label.modulate = Color(0.95, 0.85, 0.55) if not opened else Color(0.6, 0.58, 0.52)
+        add_child(name_label)
+        var hint_label := Label3D.new()
+        hint_label.name = "InfoLabel"
+        hint_label.text = "E — %s" % ("inspect" if opened else "open")
+        hint_label.position = Vector3(0.0, 1.05, 0.0)
+        hint_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        hint_label.pixel_size = 0.01
+        hint_label.font_size = 14
+        hint_label.outline_size = 5
+        hint_label.modulate = Color(0.85, 0.8, 0.6) if not opened else Color(0.55, 0.55, 0.5)
+        add_child(hint_label)
 
 
 ## Открытие: лут в инвентарь активного героя. Возвращает список непоместившегося

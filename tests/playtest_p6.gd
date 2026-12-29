@@ -74,7 +74,8 @@ func _battle_step(world: Node, _scene: Node) -> void:
         Assert.assert_null(world._battle_scene, "BattleScene freed")
         var after := LocationManager.current_scene
         Assert.assert_true(after.visible, "LocationScene снова видима")
-        Assert.assert_true(after.enemies_spawned.size() == 1, "побеждённая крыса удалена с карты")
+        Assert.assert_true(after.enemies_spawned.size() == 4,
+                        "побеждённая крыса удалена с карты (P8: крыс 5, после победы 4)")
         Assert.assert_eq(Game.current_location, "castle", "вернулись в castle")
         Assert.assert_eq(_slot0_text(), slot_before, "autosave НЕ перезаписан боем (только enter_location)")
         Assert.assert_true(world._battle_hud_nodes[0].visible, "HUD снова виден (mouse_mode не наблюдаем в headless)")

@@ -87,6 +87,28 @@
 | `tests/test_p7_*.gd` (8 модулей) | **P7: +35 кейсов** — данные/книга/алхимия/торговля/статусы/бой-заклинания/изучение/микрофиксы | P7 |
 | `tests/playtest_p7.gd` | **P7: playtest `--scenario=p7`** — торговля→обучение→крафт→книга→бой fire_bolt→save/load (7/7) | P7 |
 | `scripts/check_p7.py` (в scripts/ песочницы) | **P7: self-check 109** — данные, файлы, гейты, зеркала цен/шансов/рангов, раннеры | P7 |
+| `scripts/core/QuestData.gd` | **P8: class_name QuestData (Resource)** — stages-цепочка, objectives (kill/collect/talk/reach/kill_and_collect), rewards, start_conditions, from_id/to_dict | P8 |
+| `data/quests.json` | **P8: 4 квеста** (3 side + main «The Pale Crystal») — 9 стадий, награды 195 XP/175 gold, quest_giver, quest_before | P8 |
+| `scripts/autoload/QuestManager.gd` | **P8: autoload** — quests_state, start/progress/advance/complete, collect-пересчёт по живому инвентарю, kill_and_collect детерминирован, journal (world_flags["journal"]), метки offer/turn_in, compass_target_position, serialize/deserialize | P8 |
+| `scripts/autoload/DialogueManager.gd` | **P8: autoload** — выбор entry по entry_conditions (talk ДО выбора), узлы с actions при входе, условия (quest/flag/item/level/rank), 10 действий, фильтр опций | P8 |
+| `data/dialogues.json` | **P8: 16 entries** (5 greeting_* + 11 квестовых/лорных) — ветвления, hand_over (take_item), journal-флаги | P8 |
+| `scripts/ui/QuestWindow.gd` | **P8: квесты (layer 43, Alt+Q)** — вкладки In Progress/Completed, стадии-подсказки, objectives «Kill Rat: 3/5» | P8 |
+| `scripts/ui/JournalWindow.gd` | **P8: журнал (layer 43, Alt+J)** — world_flags["journal"], фильтры All/Dialogue/Quest/Event, цвета типов | P8 |
+| `scripts/ui/DialogueWindow.gd` (P8-часть) | **режим use_manager**: текст узла + кнопки опций (фильтр условий), choose_option, legacy-режим сохранён | P5, +P7/P8 |
+| `scripts/world/NPC.gd` (P8-часть) | **метка квеста «!»/«?»** (Label3D на 2.7, set_quest_marker) | P5, +P8 |
+| `scripts/ui/Compass.gd` (P8-часть) | **жёлтая стрелка к цели квеста** (quest_angle от WorldRoot._process) | P5, +P8 |
+| `scripts/ui/LocalMapWindow.gd` (P8-часть) | **маркер цели квеста** (жёлтое кольцо + «quest») | P5, +P8 |
+| `scripts/ui/StatsWindow.gd` (P8-часть) | **кнопка Journal — JournalWindow** (заглушка снята); **BLOCK 0.4: подсказка в Spellbook** | P2, +P4/P7/P8 |
+| `scripts/world/Chest.gd` (P8-часть) | **BLOCK 0.1: NameLabel Y+0.6 / InfoLabel Y+1.05**, пересборка чистит старые узлы | P7, +P8 |
+| `scripts/world/WorldRoot.gd` (P8-часть) | Alt+Q/Alt+J; диалог через DialogueManager (use_manager); **тост «Quest completed»**; компас-стрелка | P1-P7, +P8 |
+| `scripts/autoload/Game.gd` (P8-часть) | serialize["quests"] + QuestManager.reset на new_game; deserialize ПОСЛЕ party; журнал смены дня; миграция старых сейвов (1 warning) | P1-P7, +P8 |
+| `scripts/battle/BattleManager.gd` (P8-часть) | **apply_rewards → QuestManager.on_enemy_killed** (kill/kill_and_collect) | P6, +P8 |
+| `scripts/autoload/LocationManager.gd` (P8-часть) | enter_location → on_location_entered (reach) | P5, +P8 |
+| `scripts/autoload/Events.gd` (P8-часть) | +signal **quest_completed(quest_id, display_name)**, +signal **journal_updated()** | P1, +P8 |
+| `data/locations.json` (P8-часть) | Mira (-16,0,18) — 16.1 юнита от Elena (BLOCK 0.2); **5 крыс**; лес: **+Cleric of Mortagorn** (-4,0,-24) | P5, +P7/P8 |
+| `tests/test_p8_*.gd` (14 модулей) | **P8: +36 кейсов** — данные/старт/прогресс/завершение/условия/действия/журнал/сейв/хуки/все-квесты/окна/микрофиксы | P8 |
+| `tests/playtest_p8.gd` | **P8: playtest `--scenario=p8`** — ветвления→квесты end-to-end→метки→Alt+Q/J→save/load (6/6) | P8 |
+| `scripts/check_p8.py` (в scripts/ песочницы) | **P8: self-check 89** — данные, ядро, hooks, окна, метки, зеркала наград, раннеры | P8 |
 | `tests/test_p6_*.gd` (5 модулей) | **P6: +35 кейсов** — данные/обёртка+очередь/формулы (зеркальные броски)/ИИ/бой end-to-end + BalanceSimulator | P6 |
 | `tests/playtest_p6.gd` | **P6: playtest `--scenario=p6`** — E→бой→victory→возврат, Esc-меню боя, defeat→autosave (4/4) | P6 |
 | `scripts/check_p6.py` | **P6: self-check 67** — данные, файлы, гейты, зеркала формул, контракт ИИ, раннеры, детерминизм | P6 |

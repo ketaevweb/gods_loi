@@ -75,6 +75,16 @@ func _run_all() -> void:
         await _shot_craft_result()            # 34
         await _shot_learn_spell()             # 35
         await _shot_battle_fire_bolt()        # 36
+        # P8: квесты/журнал/ветвления диалогов/метки (порядок важен: 44/43 до
+        # старта квестов, 40-42 — по мере прогресса).
+        await _shot_chest_labels()            # 47 (BLOCK 0.1: метки сундука разнесены)
+        await _shot_quest_marker()            # 44 (! над Mira, квесты не начаты)
+        await _shot_dialogue_branch()         # 43 (опции offer; стартует rats)
+        await _shot_quest_window()            # 40 (In Progress, kill 3/5)
+        await _shot_compass_quest()           # 46 (стрелка к крысам)
+        await _shot_quest_complete()          # 45 (тост "Quest completed")
+        await _shot_quest_completed()         # 41 (вкладка Completed)
+        await _shot_journal()                 # 42 (журнал с записями)
 
 
 # ---------- Сценарии ----------
@@ -388,6 +398,14 @@ func _shot_battle_formation() -> void:
 func _shot_battle_caster() -> void:
         if LocationManager.current_scene == null:
                 return
+        # ФИКС P8: после defeat-reload (24) партия свежая lvl 1 — death_bolt (44)
+        # выкашивал её до момента снимка (defeat=true, кадр мог поймать end-экран).
+        # Для кадра усиливаем партию (Ervin lvl 14 из мануала) — бой живёт
+        # достаточно, defeat=false гарантирован.
+        for hero_index in range(Game.party.size()):
+                Game.set_active(hero_index)
+                Game.set_stats_for_test(14, 30, 10, 18, 45, 21)
+        Game.set_active(0)
         var fake := EnemyPlaceholder.new()
         LocationManager.current_scene.add_child(fake)
         fake.setup("mortagorn_cleric")
@@ -657,6 +675,128 @@ func _battle() -> BattleScene:
         if _world == null or _world._battle_scene == null:
                 return null
         return _world._battle_scene as BattleScene
+
+
+# ---------- P8: квесты, журнал, ветвления, метки ----------
+
+## 47_chest_labels — сундук castle_storage крупно: «Storage chest» и «E — open»
+## на РАЗНЫХ высотах (BLOCK 0.1 — претензия приёмки P7 о наложении меток).
+func _shot_chest_labels() -> void:
+        LocationManager.enter_location("castle", true)
+        await _frames(5)
+        _world._player.global_position = Vector3(-2.0, 1.0, 8.5)
+        # Сундук (-5, 12) юго-западнее: forward = (-sin yaw, -cos yaw) ∝ (-3, +3.5).
+        _world._yaw = atan2(3.0, -3.5)
+        _world._pitch = 0.06
+        await _frames(6)
+        await shot("47_chest_labels")
+
+
+## 44_quest_marker — «!» над Alchemist Mira (квест доступен, квесты не начаты).
+func _shot_quest_marker() -> void:
+        # P7-кадры 34/35 разговаривают с Mira/Orlof — через DialogueManager (P8)
+        # их start-узлы СТАРТЯТ квесты. Для кадра «!» нужен чистый мир:
+        # сбрасываем квестовое состояние (метки пересчитаются по quest_updated).
+        QuestManager.reset()
+        LocationManager.enter_location("castle", true)
+        await _frames(6)
+        var scene := LocationManager.current_scene
+        var mira: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "mira":
+                        mira = npc
+        if mira == null:
+                return
+        # Съемка с СЕВЕРО-ВОСТОКА (5, -3): с юга кадр перекрывала крона дерева
+        # (-14, 22) — «!» уходит за листву (поймано визуальной проверкой кадра).
+        _world._player.global_position = (mira as Node3D).global_position + Vector3(5.0, 0.0, -3.0)
+        _world._yaw = atan2(5.0, -3.0)  # взгляд на Mira: forward = (-sin yaw, -cos yaw)
+        _world._pitch = 0.08
+        await _frames(6)
+        await shot("44_quest_marker")
+
+
+## 43_dialogue_branch — окно диалога Mira с 3 опциями ветвления (offer rats).
+## Вход в диалог СТАРТУЕТ квест (actions start-узла) — последующие кадры идут
+## уже с активным quest_rats_in_cellar.
+func _shot_dialogue_branch() -> void:
+        var scene := LocationManager.current_scene
+        var mira: NPC = null
+        for npc in scene.npcs:
+                if npc.npc_id == "mira":
+                        mira = npc
+        if mira == null:
+                return
+        _world._player.global_position = (mira as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
+        await _frames(2)
+        _world._try_interact()
+        await _frames(3)
+        var dialogue: Variant = ModalStack.top()
+        if dialogue == null or not (dialogue is DialogueWindow):
+                return
+        await shot("43_dialogue_branch")
+        if ModalStack.top() is DialogueWindow:
+                (ModalStack.top() as DialogueWindow)._close()
+        await _frames(2)
+
+
+## 40_quest_window — QuestWindow In Progress: rats, стадия 1, kill 3/5.
+func _shot_quest_window() -> void:
+        QuestManager.on_enemy_killed("rat")
+        QuestManager.on_enemy_killed("rat")
+        QuestManager.on_enemy_killed("rat")
+        _world._open_quest_window()
+        await _frames(3)
+        await shot("40_quest_window")
+        ModalStack.pop()
+        await _frames(2)
+
+
+## 46_compass_quest — компас с жёлтой стрелкой к ближайшей крысе (kill 3/5).
+func _shot_compass_quest() -> void:
+        var scene := LocationManager.current_scene
+        if scene == null:
+                return
+        _world._player.global_position = Vector3(0.0, 1.0, 10.0)
+        _world._yaw = 0.0
+        _world._pitch = -0.06
+        await _frames(6)
+        await shot("46_compass_quest")
+
+
+## 45_quest_complete — тост «Quest completed: ...» в HUD (завершаем rats+guard).
+func _shot_quest_complete() -> void:
+        for i in range(2):
+                QuestManager.on_enemy_killed("rat")
+        QuestManager.on_npc_talked("mira")   # rats -> completed (тост)
+        QuestManager.start_quest("quest_guard_request")
+        Game.get_active_character().add_to_inventory("wolf_pelt", 1)
+        QuestManager.on_npc_talked("guard")  # guard -> completed (второй тост)
+        await _frames(3)
+        await shot("45_quest_complete")
+
+
+## 41_quest_window_completed — вкладка Completed (rats + guard с датами).
+func _shot_quest_completed() -> void:
+        _world._open_quest_window()
+        await _frames(2)
+        var window: Variant = ModalStack.top()
+        if window != null and window is QuestWindow:
+                (window as QuestWindow)._on_tab_pressed(true)
+                await _frames(2)
+        await shot("41_quest_window_completed")
+        ModalStack.pop()
+        await _frames(2)
+
+
+## 42_journal — JournalWindow с записями (квесты/диалог/события, фильтр All).
+func _shot_journal() -> void:
+        QuestManager.journal_add("Vivien noted the pale crystal hums at night.", "note")
+        _world._open_journal_window()
+        await _frames(3)
+        await shot("42_journal")
+        ModalStack.pop()
+        await _frames(2)
 
 
 func _wait_player_turn(battle: BattleScene) -> void:

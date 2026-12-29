@@ -54,6 +54,8 @@ func enter_location(id: String, is_from_load: bool = false) -> bool:
                 Game.advance_time(10)
         Events.location_changed.emit(id)
         BlackBox.log("location.enter", {"id": id, "from_load": is_from_load})
+        # P8: reach-objectives активных квестов (вход в локацию — событие квеста).
+        QuestManager.on_location_entered(id)
         # Автосейв: НЕ при загрузке (см. шапку файла). Флаг загрузки из Game гасим.
         Game._loading_from_save = false
         if not is_from_load:

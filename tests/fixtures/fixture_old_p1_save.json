@@ -32,6 +32,9 @@
 				"mp": 44
 			}
 		],
+		"quests": {
+			"quests_state": {}
+		},
 		"time_minutes": 360,
 		"world_flags": {
 			"unlocked_locations": [
@@ -40,6 +43,6 @@
 			]
 		}
 	},
-	"timestamp": "2026-12-29T04:59:14",
+	"timestamp": "2026-12-29T06:03:09",
 	"version": 1
 }

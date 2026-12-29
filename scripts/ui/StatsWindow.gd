@@ -54,6 +54,7 @@ var _job_fighter_label: Label
 var _stat_values: Dictionary = {}  # stat -> Label
 var _defence_values: Dictionary = {}  # def_type -> Label
 var _equip_window: Node = null    # EquipmentWindow поверх этого окна (P4)
+var _journal_window: Node = null  # JournalWindow поверх этого окна (P8)
 var _preview_window: Node = null  # PreviewWindow поверх этого окна (P4)
 var _spellbook_window: Node = null  # SpellbookWindow поверх этого окна (P7)
 var _alchemy_window: Node = null    # AlchemyWindow поверх этого окна (P7)
@@ -200,8 +201,9 @@ func _build_ui() -> void:
         for def_type in DEFENCE_ORDER:
                 _defence_values[def_type] = _make_value_row(right, String(DEFENCE_LABELS[def_type]))
 
-        # --- Нижние кнопки: Journal (заглушка P8) / Equipment / Preview / ---
-        # --- Spellbook / Alchemy (P7: книга заклинаний и алхимия)      ---
+        # --- Нижние кнопки: Journal / Equipment / Preview / ---
+        # --- Spellbook / Alchemy (P7: книга заклинаний и алхимия; P8: Journal —
+        # теперь окно JournalWindow, не заглушка) ---
         var buttons := HBoxContainer.new()
         buttons.add_theme_constant_override("separation", 8)
         buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -369,11 +371,21 @@ func _on_active_changed(_index: int) -> void:
         _refresh()
 
 
-# Кнопки (мануал стр. 9-11): Journal — P8; Equipment/Preview — P4, открываются
-# ПОВЕРХ статистики (push в ModalStack): Esc закрывает подокно и возвращает
+# Кнопки (мануал стр. 9-11): Journal — P8 (JournalWindow поверх статистики);
+# Equipment/Preview — P4, Spellbook/Alchemy — P7; все открываются ПОВЕРХ
+# статистики (push в ModalStack): Esc закрывает подокно и возвращает
 # статистику — то же поведение, что Options поверх EscMenu (решение P3/P4).
 func _on_journal_pressed() -> void:
-        print("StatsWindow: Journal — окно журнала появится на этапе P8")
+        if _journal_window != null:
+                return
+        _journal_window = (load("res://scripts/ui/JournalWindow.gd") as GDScript).new()
+        add_child(_journal_window)
+        ModalStack.push(_journal_window)
+        _journal_window.connect("closed", _on_journal_window_closed)
+
+
+func _on_journal_window_closed() -> void:
+        _journal_window = null
 
 
 func _on_equipment_pressed() -> void:

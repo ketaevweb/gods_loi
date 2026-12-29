@@ -1,8 +1,13 @@
-# DialogueWindow — приветствие NPC (P5, мануал p.8: NPC на локации).
-# Текст из res://data/dialogues.json по dialogue_id (DB.get_dialogue);
-# отсутствующий id — fallback «Hello, I am <name>.» (правило 5).
+# DialogueWindow — диалог NPC (P5; P8: ВЕТВЛЕНИЯ через DialogueManager).
+# Два режима:
+#   use_manager == false (legacy, тесты/скриншоты со статичным диалогом):
+#     текст из dialogues.json по dialogue_id (DB.get_dialogue); отсутствующий
+#     id — fallback «Hello, I am <name>.» (правило 5).
+#   use_manager == true (мир через WorldRoot._open_dialogue_window):
+#     DialogueManager выбрал entry по entry_conditions (квесты/флаги/сумка),
+#     окно показывает текст текущего узла + кнопки ОПЦИЙ (фильтр условий);
+#     выбор опции -> DialogueManager.choose_option -> новый узел или закрытие.
 # ModalStack-модал layer=41 (над мировыми окнами 40, под SaveLoad 45).
-# Диалоги-ветвления — P8.
 # P7: если у NPC есть trader_id (traders.json) — кнопки действий:
 #   Trade   -> TradeWindow (trader_elena)
 #   Alchemy -> AlchemyWindow (alchemist_mira: у неё станок)
@@ -14,15 +19,19 @@ extends CanvasLayer
 
 signal closed
 
+const LAYER: int = 41
+
 var npc_display_name: String = ""
 var dialogue_id: String = ""
 var trader_id: String = ""          # P7: id из traders.json (пусто — NPC без торговли)
+var use_manager: bool = false       # P8: режим ветвлений (DialogueManager)
 
 var _text_label: Label
+var _options_box: VBoxContainer = null
 
 
 func _ready() -> void:
-        layer = 41
+        layer = LAYER
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
         _build_ui()
         BlackBox.log("dialogue.open", {"npc": npc_display_name, "id": dialogue_id})
@@ -39,6 +48,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _close() -> void:
         BlackBox.log("dialogue.close", {"npc": npc_display_name})
+        if use_manager:
+                DialogueManager.close_dialogue()
         closed.emit()
         ModalStack.pop()
         if not ModalStack.is_any_open():
@@ -71,10 +82,16 @@ func _build_ui() -> void:
         name_label.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(name_label)
 
-        _text_label = Assets.make_label(_greeting_text(), 17)
+        _text_label = Assets.make_label(_node_text(), 17)
         _text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         _text_label.custom_minimum_size = Vector2(520.0, 0.0)
         column.add_child(_text_label)
+
+        # P8: опции ветвления (кнопки-строки) — между текстом и рядом кнопок.
+        if use_manager:
+                _options_box = VBoxContainer.new()
+                _options_box.add_theme_constant_override("separation", 6)
+                column.add_child(_options_box)
 
         var close_button := Button.new()
         close_button.text = "Close"
@@ -109,6 +126,50 @@ func _build_ui() -> void:
                 row.add_child(trade_btn)
         row.add_child(close_button)
         column.add_child(row)
+
+        if _options_box != null:
+                _refresh_options()
+
+
+# ---------- P8: ветвления (режим use_manager) ----------
+
+## Текст текущего узла (manager) или приветствие (legacy).
+func _node_text() -> String:
+        if use_manager and DialogueManager.is_active():
+                var node := DialogueManager.get_current_node()
+                if not node.is_empty():
+                        return String(node.get("text", ""))
+        var dialogue: Dictionary = DB.get_dialogue(dialogue_id)
+        if not dialogue.is_empty():
+                return String(dialogue.get("text", ""))
+        return "Hello, I am %s." % npc_display_name
+
+
+## Перестроить кнопки опций по get_visible_options() (фильтр условий).
+func _refresh_options() -> void:
+        if _options_box == null:
+                return
+        for child in _options_box.get_children():
+                child.queue_free()
+        var options := DialogueManager.get_visible_options()
+        for i in range(options.size()):
+                var option_text := String(options[i].get("text", "Next"))
+                var btn := Button.new()
+                btn.text = "> %s" % option_text
+                btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+                btn.custom_minimum_size = Vector2(520.0, 34.0)
+                btn.pressed.connect(_on_option_pressed.bind(i))
+                _options_box.add_child(btn)
+
+
+func _on_option_pressed(index: int) -> void:
+        var next_id := DialogueManager.choose_option(index)
+        if next_id == "__close__":
+                _close()
+                return
+        # Новый узел: текст + опции обновляются (окно остаётся открытым).
+        _text_label.text = _node_text()
+        _refresh_options()
 
 
 # ---------- P7: подокна торговли/алхимии/обучения ----------
@@ -146,10 +207,3 @@ func _panel_style() -> StyleBoxFlat:
         style.content_margin_top = 14.0
         style.content_margin_bottom = 14.0
         return style
-
-
-func _greeting_text() -> String:
-        var dialogue: Dictionary = DB.get_dialogue(dialogue_id)
-        if not dialogue.is_empty():
-                return String(dialogue.get("text", ""))
-        return "Hello, I am %s." % npc_display_name

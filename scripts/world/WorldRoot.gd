@@ -42,12 +42,15 @@ var _save_load_window: Node = null
 var _options_window: Node = null
 var _inventory_window: Node = null  # CanvasLayer (InventoryWindow.gd), I/Tab (P4)
 var _dialogue_window: Node = null   # CanvasLayer (DialogueWindow.gd), P5
+var _quest_window: Node = null      # CanvasLayer (QuestWindow.gd), Alt+Q (P8)
+var _journal_window: Node = null    # CanvasLayer (JournalWindow.gd), Alt+J (P8)
 var _battle_scene: Node = null      # BattleScene (P6), живёт до конца боя
 var _battle_active: bool = false    # гейт мира: ввод/время/физика стоят в бою
 var _battle_enemy_node: EnemyPlaceholder = null  # враг, с которым начался бой
 var _battle_hud_nodes: Array[Node] = []          # скрытые на время боя HUD-слои
 var _footstep_accum: float = 0.0
 var _time_accum: float = 0.0
+var _toast_label: Label = null      # P8: «Quest completed: ...» (скрыт по умолчанию)
 
 
 func _ready() -> void:
@@ -65,6 +68,8 @@ func _ready() -> void:
         Events.active_character_changed.connect(_on_active_changed)
         Events.level_up.connect(_on_level_up)
         Events.inventory_changed.connect(_update_speed_from_active)
+        # P8: тост «Quest completed» в мире + стрелка компаса к цели квеста.
+        Events.quest_completed.connect(_on_quest_completed_toast)
         # Вход в стартовую/загруженную локацию: флаг загрузки ставит deserialize.
         # autosave: new_game -> false (сейв будет), load -> true (без сейва).
         LocationManager.enter_location(Game.current_location, Game._loading_from_save)
@@ -105,6 +110,13 @@ func _unhandled_input(event: InputEvent) -> void:
                 return
         if event.is_action_pressed("world_map"):
                 _open_world_map_window()
+                return
+        # Alt+Q — квесты, Alt+J — журнал (P8, мануал p.8).
+        if event.is_action_pressed("quests"):
+                _open_quest_window()
+                return
+        if event.is_action_pressed("journal"):
+                _open_journal_window()
                 return
         # E — интеракция: NPC -> диалог, выход -> переход, предмет -> подбор,
         # животное -> подсказка (P5).
@@ -165,6 +177,14 @@ func _process(delta: float) -> void:
         _update_hud()
         if _compass != null:
                 _compass.player_yaw = _yaw
+                # P8: жёлтая стрелка к цели активного квеста (угол по конвенции
+                # cardinals: atan2(dx, -dz) от игрока к цели; null/NAN — скрыта).
+                var target: Variant = QuestManager.compass_target_position()
+                if target is Vector3 and _player != null:
+                        var to_target: Vector3 = target - _player.global_position
+                        _compass.quest_angle = atan2(to_target.x, -to_target.z)
+                else:
+                        _compass.quest_angle = NAN
         # Тайм-скейл (решение 2): 1 игровая минута = 1 реальная секунда; время
         # стоит при открытом модальном окне (пауза мира = ModalStack).
         if not ModalStack.is_any_open():
@@ -209,6 +229,15 @@ func _build_hud() -> void:
         _hud_label = Assets.make_label("", 16)
         _hud_label.position = Vector2(16.0, 12.0)
         hud.add_child(_hud_label)
+        # P8: тост завершения квеста (широкая строка по центру сверху, y≈88).
+        _toast_label = Assets.make_label("", 20)
+        _toast_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.3))
+        _toast_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+        _toast_label.offset_top = 88.0
+        _toast_label.offset_bottom = 120.0
+        _toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _toast_label.visible = false
+        hud.add_child(_toast_label)
         add_child(hud)
         _battle_hud_nodes.append(hud)
 
@@ -382,13 +411,17 @@ func _on_world_map_closed() -> void:
         pass  # Владелец времени жизни — ModalStack; ссылка не хранится.
 
 
-## Диалог NPC (P5): приветствие из dialogues.json; Esc/Close закрывает.
+## Диалог NPC (P5); P8: ветвления через DialogueManager.
 func _open_dialogue_window(npc: NPC) -> void:
         if _dialogue_window != null:
                 return
+        # P8: выбор entry по условиям квестов/флагов. on_npc_talked выполняется
+        # ВНУТРИ start_dialogue (до выбора entry — тексты «сдай квест» верные).
+        var dialogue_id := DialogueManager.start_dialogue(npc.npc_id)
         _dialogue_window = DialogueWindow.new()
         _dialogue_window.npc_display_name = npc.display_name
-        _dialogue_window.dialogue_id = npc.dialogue_id
+        _dialogue_window.dialogue_id = dialogue_id
+        _dialogue_window.use_manager = not dialogue_id.is_empty()
         # P7: торговец/мастер за NPC — DialogueWindow построит кнопки
         # Trade / Alchemy / Learn (traders.json).
         _dialogue_window.trader_id = npc.trader_id
@@ -399,6 +432,47 @@ func _open_dialogue_window(npc: NPC) -> void:
 
 func _on_dialogue_closed() -> void:
         _dialogue_window = null
+
+
+## Alt+Q — окно квестов (P8, мануал p.8).
+func _open_quest_window() -> void:
+        if _quest_window != null:
+                return
+        _quest_window = QuestWindow.new()
+        add_child(_quest_window)
+        ModalStack.push(_quest_window)
+        _quest_window.connect("closed", _on_quest_window_closed)
+
+
+func _on_quest_window_closed() -> void:
+        _quest_window = null
+
+
+## Alt+J — журнал Вивьен (P8, мануал p.8).
+func _open_journal_window() -> void:
+        if _journal_window != null:
+                return
+        _journal_window = JournalWindow.new()
+        add_child(_journal_window)
+        ModalStack.push(_journal_window)
+        _journal_window.connect("closed", _on_journal_window_closed)
+
+
+func _on_journal_window_closed() -> void:
+        _journal_window = null
+
+
+## P8: тост «Quest completed: <name>» в мире (3.5 с). Скрыт по умолчанию.
+func _on_quest_completed_toast(_quest_id: String, display_name: String) -> void:
+        if _toast_label == null:
+                return
+        _toast_label.text = "Quest completed: %s" % display_name
+        _toast_label.visible = true
+        var timer := get_tree().create_timer(3.5)
+        timer.timeout.connect(func() -> void:
+                if _toast_label != null and is_instance_valid(_toast_label):
+                        _toast_label.visible = false)
+        BlackBox.log("quest.toast", {"name": display_name})
 
 
 # ---------- Интеракция (E): NPC -> выход -> предмет -> животное ----------

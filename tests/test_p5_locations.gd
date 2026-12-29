@@ -86,7 +86,7 @@ func _test_location_enter() -> void:
                 Assert.assert_eq(Game.current_location, "castle", "Game.current_location == castle")
                 Assert.assert_eq(scene.npcs.size(), 4, "4 NPC в сцене (P7: + Orlof, Mira)")
                 Assert.assert_eq(scene.animals.size(), 6, "6 животных (3 курицы+1 собака+2 мыши)")
-                Assert.assert_eq(scene.enemies_spawned.size(), 2, "2 врага-заглушки (крысы)")
+                Assert.assert_eq(scene.enemies_spawned.size(), 5, "5 крыс (P8: квест «Rats in the Cellar» — kill 5)")
                 Assert.assert_eq(scene.exits.size(), 1, "1 выход в лес")
                 var ground_count: int = Engine.get_main_loop().root.get_tree().get_nodes_in_group("ground_items").size()
                 Assert.assert_eq(ground_count, 0, "0 предметов на земле (P7 BLOCK 0.4: набор переехал в сундук)")
@@ -161,7 +161,8 @@ func _test_location_transition_via_exit() -> void:
                 Assert.assert_eq(LocationManager.current_scene.location_data.id, "forest",
                                 "новая сцена построена (forest)")
                 Assert.assert_eq(LocationManager.current_scene.npcs.size(), 1, "1 NPC (отшельник)")
-                Assert.assert_eq(LocationManager.current_scene.enemies_spawned.size(), 4, "4 волка-заглушки")
+                Assert.assert_eq(LocationManager.current_scene.enemies_spawned.size(), 5,
+                                "5 врагов: 4 волка + Mortagorn cleric (P8: quest_pale_crystal)")
         # Обратно: сцена forest -> exit -> castle.
         LocationManager.current_scene.exit_triggered.emit("castle")
         await _frames(2)

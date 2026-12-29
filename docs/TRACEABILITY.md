@@ -33,14 +33,14 @@
 | p.8 | День/ночь влияет на освещение | `DayNight` (солнце/ambient/фонари по time_minutes), `LocationScene._process` | test_p5_daynight (формулы), playtest_p5 (F12×13 → фонари), скриншоты 10/11 | done |
 | p.8 | Компас справа сверху | `Compass.gd` (N/E/S/W по heading игрока) | test_p5_maps (yaw→маркер), скриншот 13 | done |
 | p.8 | Formation (ALT+F) | действие зарегистрировано | — | deferred (P6 — формация боя) |
-| p.8 | Quests (ALT+Q) | действие зарегистрировано | — | deferred (P8 — квесты) |
-| p.8 | Journal (ALT+J) | действие зарегистрировано | — | deferred (P8) |
+| p.8 | Quests (ALT+Q): «in progress + completed; quests in progress tell exactly what to do» | `QuestWindow.gd` (layer 43): вкладки In Progress/Completed, стадия-подсказка «что делать», objectives «Kill Rat: 3/5» | test_p8_windows, test_p8_quest_start, playtest_p8, скриншоты 40/41 | done (P8) |
+| p.8 | Journal (ALT+J): «Vivien records most of her dialogues» | `JournalWindow.gd` (layer 43): записи {timestamp, text, type} из world_flags["journal"], автозапись квестов/диалогов (journal-флаг)/level up/дня, фильтры | test_p8_journal, playtest_p8, скриншот 42 | done (P8) |
 | p.8 | World Map (ALT+W): жёлтая руна — текущая локация; новые — из диалогов | `WorldMapWindow.gd`: обе локации, жёлтая руна, tooltip; клик — info (переход только через exit — решение P5) | test_p5_maps, playtest_p5, скриншот 15 | done (unlock через диалог — P8) |
 | p.8 | Local Map (ALT+M): кнопка Traders/Persons, заметки ЛКМ | `LocalMapWindow.gd`: 2D-схема, тумблер, заметки в `world_flags.local_map_notes` (едут с сейвом) | test_p5_maps (заметки + сейв), playtest_p5, скриншот 14 | done |
 | p.8 | Statistics (ALT+I) | `StatsWindow.gd` (P2) | test_stats_ui, приёмка P2 | done |
 | p.8 | Локация-замок: стены, ворота, башни, донжон, знамёна, фонари, деревья, трава | `locations.json` (castle) + `CastleBuilder.gd` | test_p5_locations (>=25 landmarks), скриншоты 02/10/11 | done |
 | p.8 | Переход между локациями | `LocationScene.exits` (Area3D+Label3D) → `exit_triggered` → `enter_location` | test_p5_locations (transition), playtest_p5 | done |
-| p.8 | NPC на локации | `NPC.gd` + `locations.json` (guard/trader/hermit) + `DialogueWindow.gd` + `dialogues.json` | test_p5_npc_animals, playtest_p5, скриншот 16 | done (ветвления — P8) |
+| p.8 | NPC на локации | `NPC.gd` + `locations.json` + `DialogueWindow.gd` + `dialogues.json`; **P8: ветвления через DialogueManager (условия/действия) + метки «!»/«?»** | test_p5_npc_animals, test_p8_dialogue_*, playtest_p8, скриншоты 16/43/44 | done |
 
 ## Стр. 9 — STATISTICS (калибровка)
 
@@ -80,12 +80,26 @@
 
 | Требование | Реализация | Тест | Статус |
 |---|---|---|---|
-| Враги (крысы/волки — заглушки на локациях) | боксы + Label3D «battle in P6» | test_p5_locations | deferred (P6) |
+| Враги (крысы/волки — заглушки на локациях) | EnemyPlaceholder в бою (P6); квест-мир: 5 крыс + Cleric of Mortagorn в лесу (P8) | test_p5_locations, test_p8_microfixes | done (P6/P8) |
 | Очередь ходов, 7 защит, формация 2 ряда, сложность | — | — | TODO (P6) |
 | Магия/алхимия/торговля, мастера | SpellData/AlchemyManager/TradeManager + окна | test_p7_* (35 кейсов) | done (P7) |
-| Квесты, диалоги-ветвления, Journal/Quests UI | — | — | TODO (P8) |
+| Квесты, диалоги-ветвления, Journal/Quests UI | `QuestData`/`quests.json` (4 квеста, stages), `QuestManager` (hooks бой/диалог/локация/инвентарь), `DialogueManager`/`dialogues.json` (16 entries, условия/действия), `QuestWindow` (Alt+Q, вкладки), `JournalWindow` (Alt+J, фильтры), метки «!»/«?», компас-стрелка, маркер карты | test_p8_* (36 кейсов), playtest_p8 (6/6), 40-47 скриншоты | done (P8) |
 | Интро/полировка/debounce Settings/ввод Split | — | — | TODO (P9) |
 
+
+
+## Стр. 8, 11, 12 — КВЕСТЫ / ДИАЛОГИ / ЖУРНАЛ (P8)
+
+| Manual | Требование | Реализация | Тест | Статус |
+|---|---|---|---|---|
+| p.8 | Quests (ALT+Q) — активные с подсказками + завершённые | `QuestWindow.gd` + `QuestManager.get_active_quests/get_completed_quests` | test_p8_windows, test_p8_quest_complete, playtest_p8 | done |
+| p.8 | Journal (ALT+J) — Вивьен записывает диалоги | `JournalWindow.gd` + `QuestManager.journal_add` (world_flags["journal"], флаг journal у диалогов) | test_p8_journal, playtest_p8 | done (запись по флагу — анти-спам решение P8) |
+| p.8 | World Map: «new locations appear when you learn about them from dialogues» | действие unlock_location в диалогах + on_complete стадий (forest идемпотентен — открыт с P5) | test_p8_dialogue_actions (unlock), test_p8_quests_data | done (механизм; в P8-данных unlock не меняет мир) |
+| p.11 | «Completing side quests; helping ordinary people» | 3 side-квеста (Mira/Mira/Marcus) + main «The Pale Crystal» (Orlof) — брать/прогресс/сдать с наградами | test_p8_all_quests_completable (все 4 end-to-end), playtest_p8 | done |
+| p.11 | THE WAR OF GODS: Mortagorn clerics, death crystals — лорная линия | main-квест «The Pale Crystal»: cleric в лесу, shard детерминирован, hand_over Orlof; лор в диалогах (Mortagorn/Bellarion/Xarax) и hermit («the pale ones walked here») | test_p8_quest_hooks_battle (клирик), 45/41 | done (main-линия — задел P9: продолжение цепочки) |
+| p.12 | XP за выполнение задач (квестов) | rewards_on_complete.xp → ВСЕМ живым (решение P8; суммируется с XP врагов) | test_p8_quest_complete (xp/gold/job_xp), зеркало check_p8 (195 XP) | done (таблиц XP мануала нет — формула наша) |
+| p.8 | Quest markers: цель на компасе/карте, «!» у квестодателя | `Compass.quest_angle` (стрелка), `LocalMapWindow._draw_quest_marker` (кольцо), `NPC.set_quest_marker` («!» offer / «?» turn_in) | test_p8_windows (угол/метки), test_p8_all_quests (offer/turn_in/none), скриншоты 44/46 | done |
+| p.13 | Профессии растут от задач | rewards job_xp {fighter, mage} → add_job_xp | test_p8_quest_complete, test_p8_quests_data | done |
 
 ## Стр. 3, 8, 11, 12–14 — БОЙ (P6)
 

@@ -13,6 +13,10 @@ signal inventory_changed()
 
 # Квесты и диалоги
 signal quest_updated(quest_id: String)
+# P8: квест завершён (тост в мире, обновление окон); display_name для текста.
+signal quest_completed(quest_id: String, display_name: String)
+# P8: запись в журнал (JournalWindow обновляется без переоткрытия).
+signal journal_updated()
 signal dialogue_started(npc_id: String)
 
 # Бой

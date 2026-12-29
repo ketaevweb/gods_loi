@@ -1,22 +1,582 @@
 {
+ "mira_rats_offer": {
+  "npc": "mira",
+  "text": "Those cellar rats have chewed through three of my ingredient sacks. Clear them out and I will owe you a favor.",
+  "journal": true,
+  "entry_conditions": [
+   {
+    "quest_id": "quest_rats_in_cellar",
+    "state": "not_started"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "Mind the fumes, dear. Those cellar rats have chewed through three of my ingredient sacks. Kill five of them in the courtyard and I will owe you a favor.",
+    "journal": true,
+    "actions": [
+     {
+      "type": "start_quest",
+      "quest_id": "quest_rats_in_cellar"
+     }
+    ],
+    "options": [
+     {
+      "text": "Consider it done.",
+      "next": "__close__"
+     },
+     {
+      "text": "Why the cellar?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "The storage lies under the courtyard. Rats spoil herbs faster than damp, and damp spoils faster than fire.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
+ },
+ "mira_rats_progress": {
+  "npc": "mira",
+  "text": "Any rats left in the cellar?",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_rats_in_cellar",
+    "state": "in_progress"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "Any rats left in the cellar? The sacks will not mend themselves.",
+    "options": [
+     {
+      "text": "Working on it.",
+      "next": "__close__"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "mira_ingredients_offer": {
+  "npc": "mira",
+  "text": "The storage is quiet now? Wonderful. Since you are here: I am out of fresh herbs.",
+  "journal": true,
+  "entry_conditions": [
+   {
+    "quest_id": "quest_rats_in_cellar",
+    "state": "completed"
+   },
+   {
+    "quest_id": "quest_ingredients_for_mira",
+    "state": "not_started"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "The storage is quiet now? Wonderful. Since you are here: my bench is starving. Bring me three bloodroot and two glowcaps - Elena sells bloodroot, and glowcaps grow near the forest.",
+    "journal": true,
+    "actions": [
+     {
+      "type": "start_quest",
+      "quest_id": "quest_ingredients_for_mira"
+     }
+    ],
+    "options": [
+     {
+      "text": "I will gather them.",
+      "next": "__close__"
+     },
+     {
+      "text": "What for?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Bloodroot for tinctures, glowcaps for light elixirs. The craft needs both, and my jars are empty.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
+ },
+ "mira_ingredients_progress": {
+  "npc": "mira",
+  "text": "Have you brought my herbs?",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_ingredients_for_mira",
+    "state": "in_progress"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "Have you brought my herbs? Three bloodroot and two glowcaps - no substitutes.",
+    "options": [
+     {
+      "text": "Still gathering.",
+      "next": "__close__"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "mira_ingredients_done": {
+  "npc": "mira",
+  "text": "My bench is humming again. Thank you, dear.",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_ingredients_for_mira",
+    "state": "completed"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "My bench is humming again. Thank you, dear. Come by any time - the craft always needs another pair of hands.",
+    "options": [
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "guard_quest_progress": {
+  "npc": "guard",
+  "text": "Any luck with that pelt?",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_guard_request",
+    "state": "in_progress"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "Any luck with that pelt? The wolves of Greenwood carry fine hides - and sharper teeth.",
+    "options": [
+     {
+      "text": "Working on it.",
+      "next": "__close__"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "guard_quest_done": {
+  "npc": "guard",
+  "text": "A fine cloak my daughter shall have. Thank you, traveller.",
+  "journal": true,
+  "entry_conditions": [
+   {
+    "quest_id": "quest_guard_request",
+    "state": "completed"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "A fine cloak my daughter shall have. Thank you, traveller. The watch owes you one.",
+    "journal": true,
+    "options": [
+     {
+      "text": "Here is the pelt.",
+      "next": "hand_over",
+      "conditions": [
+       {
+        "item_id": "wolf_pelt",
+        "min": 1
+       }
+      ]
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "hand_over": {
+    "text": "Marcus takes the pelt with both hands and inspects the fur. 'Perfect. She will be warm this winter.'",
+    "journal": true,
+    "actions": [
+     {
+      "type": "take_item",
+      "item_id": "wolf_pelt",
+      "count": 1
+     },
+     {
+      "type": "journal",
+      "text": "Guard Marcus received the wolf pelt."
+     }
+    ],
+    "options": [
+     {
+      "text": "Glad to help.",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
  "greeting_guard": {
   "npc": "guard",
-  "text": "Hail, traveller. I am Marcus of the castle watch. The forest road is open, but wolves prowl past the gate at dusk. Come back when steel rings in battle - for now I only watch."
+  "text": "Hail, traveller. I am Marcus of the castle watch.",
+  "entry_conditions": [],
+  "nodes": {
+   "start": {
+    "text": "Hail, traveller. I am Marcus of the castle watch. The forest road is open, but wolves prowl past the gate at dusk.",
+    "options": [
+     {
+      "text": "Who are you?",
+      "next": "lore"
+     },
+     {
+      "text": "Any work for me?",
+      "next": "quest_offer",
+      "conditions": [
+       {
+        "quest_id": "quest_guard_request",
+        "state": "not_started"
+       }
+      ]
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Marcus of the castle watch, twenty years at the gate. I have seen traders, pilgrims and too many wolves.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   },
+   "quest_offer": {
+    "text": "Wolves have been prowling the forest road; I need a pelt for the winter cloak of my daughter. Bring me one wolf pelt and the watch will pay.",
+    "journal": true,
+    "actions": [
+     {
+      "type": "start_quest",
+      "quest_id": "quest_guard_request"
+     }
+    ],
+    "options": [
+     {
+      "text": "I will bring the pelt.",
+      "next": "__close__"
+     },
+     {
+      "text": "Why a pelt?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
  },
- "greeting_trader": {
-  "npc": "trader",
-  "text": "Welcome to my stall, adventurer. I am Elena. Potions, provisions, a blade or two - and I pay fair coin for whatever you haul back from the wilds. Step closer and we shall trade."
+ "orlof_crystal_offer": {
+  "npc": "orlof",
+  "text": "There is matter graver than lessons, student.",
+  "journal": true,
+  "entry_conditions": [
+   {
+    "quest_id": "quest_pale_crystal",
+    "state": "not_started"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "There is matter graver than lessons, student. A cleric of Mortagorn camps at the forest edge, clutching a pale crystal shard. Defeat him, bring me the shard, and the library will reward you.",
+    "journal": true,
+    "actions": [
+     {
+      "type": "start_quest",
+      "quest_id": "quest_pale_crystal"
+     }
+    ],
+    "options": [
+     {
+      "text": "I will defeat the cleric.",
+      "next": "__close__"
+     },
+     {
+      "text": "Who is Mortagorn?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Mortagorn - the death-god whose clerics carry crystals of death. The old pages say neither physical nor magical protection turned their bolts easily. Strike first, and strike hard.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
  },
- "greeting_hermit": {
-  "npc": "hermit",
-  "text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood. The wolves grow bold and the deer grow few. Rest by my fire, but do not wander north after dark."
+ "orlof_crystal_progress": {
+  "npc": "orlof",
+  "text": "The cleric still walks the forest edge.",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_pale_crystal",
+    "state": "in_progress"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "The cleric still walks the forest edge. Mind his death bolt - and mind your wounded. Magic is a ladder, but battles are a knife's edge.",
+    "options": [
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "orlof_crystal_done": {
+  "npc": "orlof",
+  "text": "You have done the castle a great service.",
+  "journal": true,
+  "entry_conditions": [
+   {
+    "quest_id": "quest_pale_crystal",
+    "state": "completed"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "You have done the castle a great service. This shard will keep me busy for months - the pages of the War of Gods grow shorter every year, and every shard is a page.",
+    "journal": true,
+    "options": [
+     {
+      "text": "Here is the shard.",
+      "next": "hand_over",
+      "conditions": [
+       {
+        "item_id": "crystal_shard",
+        "min": 1
+       }
+      ]
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "hand_over": {
+    "text": "Orlof lifts the shard with tongs and sets it into a lead coffer. 'Cold. Old. Exactly as the pages promise.'",
+    "journal": true,
+    "actions": [
+     {
+      "type": "take_item",
+      "item_id": "crystal_shard",
+      "count": 1
+     },
+     {
+      "type": "journal",
+      "text": "Magister Orlof locked the pale crystal shard in the library coffer."
+     }
+    ],
+    "options": [
+     {
+      "text": "Farewell, magister.",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
  },
  "greeting_orlof": {
   "npc": "orlof",
-  "text": "Ah, a student walks in. I am Magister Orlof, keeper of the castle's arcane library. For honest gold I will teach what your rank can hold - no more, no less. Magic is a ladder: one rung at a time."
+  "text": "Ah, a student walks in. I am Magister Orlof, keeper of the castle's arcane library.",
+  "entry_conditions": [],
+  "nodes": {
+   "start": {
+    "text": "Ah, a student walks in. I am Magister Orlof, keeper of the castle's arcane library. For honest gold I will teach what your rank can hold - no more, no less.",
+    "options": [
+     {
+      "text": "Who is Mortagorn?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Mortagorn, the death-god. His clerics bear pale crystals, and the pages of the War of Gods tell of Bellarion and Xarax before him. Read, student - memory is the cheapest armor.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
+ },
+ "elena_rats_progress": {
+  "npc": "trader",
+  "text": "Mira's rats, eh? Steady work if you can stomach the smell.",
+  "entry_conditions": [
+   {
+    "quest_id": "quest_rats_in_cellar",
+    "state": "in_progress"
+   }
+  ],
+  "nodes": {
+   "start": {
+    "text": "Mira's rats, eh? Steady work if you can stomach the smell. Mind the big one by the east wall - it ate half my cheese display.",
+    "options": [
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   }
+  }
+ },
+ "greeting_trader": {
+  "npc": "trader",
+  "text": "Welcome to my stall, adventurer. I am Elena.",
+  "entry_conditions": [],
+  "nodes": {
+   "start": {
+    "text": "Welcome to my stall, adventurer. I am Elena. Potions, provisions, a blade or two - and I pay fair coin for whatever you haul back from the wilds.",
+    "options": [
+     {
+      "text": "Who are you?",
+      "next": "lore"
+     },
+     {
+      "text": "Any work for me?",
+      "next": "work"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Elena, trader third generation. My mother sold to the garrison, my grandmother to the king's steward - and I sell to whoever brings coin or pelts.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   },
+   "work": {
+    "text": "Not from me, dear. But Alchemist Mira has been cursing the rats in her storage all week - talk to her if you want steady coin.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
+ },
+ "greeting_hermit": {
+  "npc": "hermit",
+  "text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood.",
+  "entry_conditions": [],
+  "nodes": {
+   "start": {
+    "text": "Few walk this far, stranger. I am Old Fen, hermit of the Greenwood. The wolves grow bold and the deer grow few. Rest by my fire, but do not wander north after dark.",
+    "options": [
+     {
+      "text": "Why so bold?",
+      "next": "lore"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "lore": {
+    "text": "Bold? The pale ones walked here last moon - folk in dark robes, murmuring to a crystal. Since then the forest holds its breath.",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
  },
  "greeting_mira": {
   "npc": "mira",
-  "text": "Mind the fumes, dear. I am Mira, the castle alchemist. My bench is yours if you bring herbs - bloodroot, moonshade, glowcaps. Hand me the ingredients and I will show you what brews."
+  "text": "Mind the fumes, dear. I am Mira, the castle alchemist.",
+  "entry_conditions": [],
+  "nodes": {
+   "start": {
+    "text": "Mind the fumes, dear. I am Mira, the castle alchemist. My bench is yours if you bring herbs - bloodroot, moonshade, glowcaps.",
+    "options": [
+     {
+      "text": "Any work for me?",
+      "next": "work"
+     },
+     {
+      "text": "Goodbye",
+      "next": "__close__"
+     }
+    ]
+   },
+   "work": {
+    "text": "Nothing right now, dear. Though the rats in the storage grow bolder by the day...",
+    "options": [
+     {
+      "text": "Back",
+      "next": "start"
+     }
+    ]
+   }
+  }
  }
 }

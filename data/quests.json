@@ -1,0 +1,154 @@
+{
+ "quest_rats_in_cellar": {
+  "id": "quest_rats_in_cellar",
+  "display_name": "Rats in the Cellar",
+  "description": "Alchemist Mira asked to clear rats from the storage.",
+  "type": "side",
+  "quest_giver": "mira",
+  "journal_entry_on_start": "Quest started: Rats in the Cellar - Mira asked to clear rats from the castle storage.",
+  "journal_entry_on_complete": "Quest completed: Rats in the Cellar. The storage is quiet now.",
+  "start_conditions": {},
+  "is_repeatable": false,
+  "stages": [
+   {
+    "id": "stage_kill_rats",
+    "description": "Kill rats in the castle courtyard.",
+    "objectives": [
+     {"type": "kill", "target": "rat", "count": 5}
+    ],
+    "on_complete": {"journal": "The storage of Castle Aldenford is quiet now."}
+   },
+   {
+    "id": "stage_return_mira",
+    "description": "Return to Alchemist Mira.",
+    "objectives": [
+     {"type": "talk", "target": "mira", "count": 1}
+    ],
+    "on_complete": {}
+   }
+  ],
+  "rewards_on_complete": {
+   "xp": 30,
+   "gold": 25,
+   "items": [{"item_id": "minor_mana_potion", "count": 2}],
+   "job_xp": {"fighter": 20, "mage": 20}
+  }
+ },
+ "quest_ingredients_for_mira": {
+  "id": "quest_ingredients_for_mira",
+  "display_name": "Ingredients for the Alchemist",
+  "description": "Mira needs fresh herbs for her bench: three bloodroot and two glowcaps.",
+  "type": "side",
+  "quest_giver": "mira",
+  "journal_entry_on_start": "Quest started: Ingredients for the Alchemist - collect 3 bloodroot and 2 glowcaps for Mira.",
+  "journal_entry_on_complete": "Quest completed: Ingredients for the Alchemist. Mira's bench is humming again.",
+  "start_conditions": {"quest_before": "quest_rats_in_cellar"},
+  "is_repeatable": false,
+  "stages": [
+   {
+    "id": "stage_collect_herbs",
+    "description": "Collect 3 bloodroot and 2 glowcaps.",
+    "objectives": [
+     {"type": "collect", "target": "herb_bloodroot", "count": 3},
+     {"type": "collect", "target": "mushroom_glowcap", "count": 2}
+    ],
+    "on_complete": {"journal": "Enough herbs for Mira's next brew."}
+   },
+   {
+    "id": "stage_return_mira",
+    "description": "Bring the herbs to Alchemist Mira.",
+    "objectives": [
+     {"type": "talk", "target": "mira", "count": 1}
+    ],
+    "on_complete": {}
+   }
+  ],
+  "rewards_on_complete": {
+   "xp": 40,
+   "gold": 30,
+   "items": [{"item_id": "heal_potion", "count": 1}],
+   "job_xp": {"fighter": 0, "mage": 30}
+  }
+ },
+ "quest_guard_request": {
+  "id": "quest_guard_request",
+  "display_name": "The Guard's Request",
+  "description": "Guard Marcus needs a wolf pelt from Greenwood for his daughter's winter cloak.",
+  "type": "side",
+  "quest_giver": "guard",
+  "journal_entry_on_start": "Quest started: The Guard's Request - bring a wolf pelt from the forest to Guard Marcus.",
+  "journal_entry_on_complete": "Quest completed: The Guard's Request. Marcus's daughter will have her winter cloak.",
+  "start_conditions": {},
+  "is_repeatable": false,
+  "stages": [
+   {
+    "id": "stage_get_pelt",
+    "description": "Bring a wolf pelt from the forest.",
+    "objectives": [
+     {"type": "collect", "target": "wolf_pelt", "count": 1}
+    ],
+    "on_complete": {"journal": "A wolf pelt - enough for a winter cloak."}
+   },
+   {
+    "id": "stage_return_guard",
+    "description": "Return to Guard Marcus.",
+    "objectives": [
+     {"type": "talk", "target": "guard", "count": 1}
+    ],
+    "on_complete": {}
+   }
+  ],
+  "rewards_on_complete": {
+   "xp": 25,
+   "gold": 20,
+   "items": [],
+   "job_xp": {"fighter": 15, "mage": 0}
+  }
+ },
+ "quest_pale_crystal": {
+  "id": "quest_pale_crystal",
+  "display_name": "The Pale Crystal",
+  "description": "Magister Orlof spoke of a Mortagorn cleric near the forest edge. His crystal shard may hold a clue.",
+  "type": "main",
+  "quest_giver": "orlof",
+  "journal_entry_on_start": "Quest started: The Pale Crystal - Magister Orlof wants the crystal shard of a Mortagorn cleric.",
+  "journal_entry_on_complete": "Quest completed: The Pale Crystal. The shard rests in the castle library now.",
+  "start_conditions": {},
+  "is_repeatable": false,
+  "stages": [
+   {
+    "id": "stage_talk_orlof",
+    "description": "Speak with Magister Orlof about the cleric.",
+    "objectives": [
+     {"type": "talk", "target": "orlof", "count": 1}
+    ],
+    "on_complete": {
+     "journal": "The magister marked the forest road on my map.",
+     "unlock_location": "forest"
+    }
+   },
+   {
+    "id": "stage_kill_cleric",
+    "description": "Defeat a Cleric of Mortagorn in the forest and take his crystal shard.",
+    "objectives": [
+     {"type": "kill_and_collect", "target": "mortagorn_cleric", "item": "crystal_shard", "count": 1}
+    ],
+    "on_complete": {"journal": "The pale crystal shard hums faintly in my pack."}
+   },
+   {
+    "id": "stage_return_orlof",
+    "description": "Return the crystal shard to Magister Orlof.",
+    "objectives": [
+     {"type": "talk", "target": "orlof", "count": 1}
+    ],
+    "on_complete": {}
+   }
+  ],
+  "rewards_on_complete": {
+   "xp": 100,
+   "gold": 100,
+   "items": [{"item_id": "amulet_of_focus", "count": 1}],
+   "job_xp": {"fighter": 50, "mage": 50}
+  }
+ }
+}

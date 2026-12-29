@@ -251,16 +251,26 @@
 				"xp": 0
 			}
 		],
+		"quests": {
+			"quests_state": {}
+		},
 		"rng_state": "-7751912382566491497",
 		"seed_applied": 12345,
 		"time_minutes": 360,
 		"world_flags": {
+			"journal": [
+				{
+					"text": "Level up: ervin reached level 14.",
+					"timestamp": "06:03:09",
+					"type": "event"
+				}
+			],
 			"unlocked_locations": [
 				"castle",
 				"forest"
 			]
 		}
 	},
-	"timestamp": "2026-12-29T04:59:14",
+	"timestamp": "2026-12-29T06:03:09",
 	"version": 1
 }
