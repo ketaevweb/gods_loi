@@ -84,6 +84,15 @@ func stage_at(index: int) -> Dictionary:
 		return {}
 	return stages[index]
 
+## P10: локализованное имя квеста (Loc.d; en -> канон из quests.json).
+func loc_name() -> String:
+	return Loc.d("quests", id, "display_name", display_name)
+
+
+## P10: локализованное описание квеста.
+func loc_description() -> String:
+	return Loc.d("quests", id, "description", description)
+
 
 ## Objectives текущей стадии: [{type, target, count, item?}].
 func objectives_of(stage_index: int) -> Array[Dictionary]:

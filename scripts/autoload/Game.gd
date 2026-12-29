@@ -187,7 +187,7 @@ func advance_time(minutes: int) -> void:
         if day > prev_day:
                 BlackBox.log("time.day_change", {"day": day})
                 # P8: смена дня — запись в журнал (JournalWindow, событие).
-                QuestManager.journal_add("Day %d begins." % day, "event")
+                QuestManager.journal_add(Loc.t("Day %d begins.") % day, "event")
         Events.time_changed.emit(get_hour(), get_minute(), day)
 
 
@@ -216,6 +216,26 @@ func end_battle(result: String) -> void:
 
 
 # ---------- Сериализация ----------
+
+## P9 (BLOCK 3): ряд героя по умолчанию для СЛЕДУЮЩИХ боёв.
+## Оверрайды в formation (поле P2): {"char_id", "row"}; −1 = оверрайда нет.
+func formation_row_for(char_id: String) -> int:
+        for slot in formation:
+                if String(slot.get("char_id", "")) == char_id:
+                        return clampi(int(slot.get("row", 0)), 0, 1)
+        return -1
+
+
+## P9: установка оверрайда ряда (из панели формации в бою/в мире).
+## new_game сбрасывает formation (решение P9: расстановка — на одну игру).
+func set_formation_row(char_id: String, row: int) -> void:
+        var clamped := clampi(row, 0, 1)
+        for slot in formation:
+                if String(slot.get("char_id", "")) == char_id:
+                        slot["row"] = clamped
+                        return
+        formation.append({"char_id": char_id, "row": clamped})
+
 
 func serialize() -> Dictionary:
         var party_copy: Array = []

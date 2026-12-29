@@ -92,7 +92,7 @@ func _build_ui() -> void:
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -117,10 +117,10 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh() -> void:
         var ch := Game.get_active_character()
         if ch == null:
-                _title_label.text = "Learn — no active hero"
+                _title_label.text = Loc.t("Learn — no active hero")
                 return
-        _title_label.text = "Learn spells — %s (Mage %s)" % [ch.data.display_name, ch.mage_rank()]
-        _gold_label.text = "Your gold: %d" % Game.gold
+        _title_label.text = Loc.t("Learn spells — %s (Mage %s)") % [ch.data.loc_name(), Loc.t(ch.mage_rank())]
+        _gold_label.text = Loc.t("Your gold: %d") % Game.gold
         for child in _rows_box.get_children():
                 child.queue_free()
         for spell in DB.get_table("spells").values():
@@ -135,23 +135,23 @@ func _make_row(ch: Character, spell: Dictionary) -> Control:
         var price := int(spell.get("learn_price", 0))
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
-        var name_label := Assets.make_label("%s  (%s, %d MP)" % [
-                        String(spell.get("display_name", "?")),
-                        String(spell.get("school", "?")), int(spell.get("mana_cost", 0))], 15)
+        var name_label := Assets.make_label(Loc.t("%s  (%s, %d MP)") % [
+                        Loc.d("spells", spell_id, "display_name", String(spell.get("display_name", "?"))),
+                        Loc.t(String(spell.get("school", "?"))), int(spell.get("mana_cost", 0))], 15)
         name_label.custom_minimum_size = Vector2(260.0, 0.0)
         row.add_child(name_label)
         var learn_btn := Button.new()
         learn_btn.custom_minimum_size = Vector2(120.0, 30.0)
         var reason := learn_blocker(ch, spell_id, price)
         if reason.is_empty():
-                learn_btn.text = "Learn (%d g)" % price
+                learn_btn.text = Loc.t("Learn (%d g)") % price
                 learn_btn.pressed.connect(_on_learn_pressed.bind(spell_id, price))
         else:
-                learn_btn.text = "Learn"
+                learn_btn.text = Loc.t("Learn (%d g)") % price
                 learn_btn.disabled = true
                 learn_btn.tooltip_text = reason
                 var req_label := Assets.make_label(reason, 13)
-                req_label.modulate = Color(0.85, 0.55, 0.45) if reason.begins_with("needs gold") \
+                req_label.modulate = Color(0.85, 0.55, 0.45) if reason.begins_with(Loc.t("needs gold %d (have %d)").split(" %d")[0]) \
                                 else Color(0.7, 0.7, 0.75)
                 req_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
                 row.add_child(req_label)
@@ -164,16 +164,16 @@ func _make_row(ch: Character, spell: Dictionary) -> Control:
 ## Порядок проверок: ранг/уровень/известность (Character.learn_spell) → золото.
 static func learn_blocker(ch: Character, spell_id: String, price: int) -> String:
         if ch == null:
-                return "no hero"
+                return Loc.t("no hero")
         if ch.spells_known.has(spell_id):
-                return "already known"
+                return Loc.t("already known")
         if Game.gold < price:
-                return "needs gold %d (have %d)" % [price, Game.gold]
+                return Loc.t("needs gold %d (have %d)") % [price, Game.gold]
         var spell := SpellData.from_id(spell_id)
         if spell != null and not SpellData.rank_sufficient(ch.mage_rank(), spell.min_mage_rank):
-                return "needs %s rank" % spell.min_mage_rank
+                return Loc.t("needs %s rank") % spell.min_mage_rank
         if spell != null and ch.hero_level < spell.min_hero_level:
-                return "needs hero level %d" % spell.min_hero_level
+                return Loc.t("needs hero level %d") % spell.min_hero_level
         return ""
 
 

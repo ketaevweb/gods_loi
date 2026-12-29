@@ -97,7 +97,7 @@ func _build_ui() -> void:
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -122,22 +122,23 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh() -> void:
         var ch := Game.get_active_character()
         if ch == null:
-                _title_label.text = "Alchemy — no active hero"
+                _title_label.text = Loc.t("Alchemy — no active hero")
                 return
-        _title_label.text = "Alchemy — %s: lvl %d (Mage %s)" % [
-                        ch.data.display_name, ch.hero_level, ch.mage_rank()]
+        _title_label.text = Loc.t("Alchemy — %s: lvl %d (Mage %s)") % [
+                        ch.data.loc_name(), ch.hero_level, Loc.t(ch.mage_rank())]
         if _last_result.has("recipe"):
                 var success := bool(_last_result.get("success", false))
                 if not bool(_last_result.get("ok", false)):
-                        _result_label.text = "Craft failed: %s" % String(_last_result.get("reason", "?"))
+                        _result_label.text = Loc.t("Craft failed: %s") % Loc.t(String(_last_result.get("reason", "?")))
                         _result_label.modulate = MISSING_COLOR
                 elif success:
                         var produced: Array = _last_result.get("produced", [])
                         var names: Array[String] = []
                         for entry in produced:
-                                names.append("%s x%d" % [String(entry.get("item_id", "?")),
+                                names.append("%s x%d" % [Loc.d("items", String(entry.get("item_id", "?")),
+                                                        "display_name", String(entry.get("item_id", "?"))),
                                                 int(entry.get("count", 0))])
-                        _result_label.text = "Success! Created: %s" % ", ".join(names)
+                        _result_label.text = Loc.t("Success! Created: %s") % ", ".join(names)
                         _result_label.modulate = HAVE_COLOR
                 else:
                         var lost: Array = _last_result.get("consumed", [])
@@ -145,7 +146,7 @@ func _refresh() -> void:
                         for entry in lost:
                                 lost_names.append("%s x%d" % [String(entry.get("item_id", "?")),
                                                 int(entry.get("count", 0))])
-                        _result_label.text = "Failed! Ingredients lost: %s" % ", ".join(lost_names)
+                        _result_label.text = Loc.t("Failed! Ingredients lost: %s") % ", ".join(lost_names)
                         _result_label.modulate = MISSING_COLOR
         for child in _recipes_box.get_children():
                 child.queue_free()
@@ -159,7 +160,7 @@ func _make_recipe_row(ch: Character, recipe: Dictionary) -> Control:
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
         var result_item := DB.get_item_data(String(recipe.get("result_item_id", "")))
-        var result_name := result_item.display_name if result_item != null \
+        var result_name := result_item.loc_name() if result_item != null \
                         else String(recipe.get("result_item_id", "?"))
         var name_label := Assets.make_label("%s x%d" % [result_name,
                         int(recipe.get("result_count", 1))], 15)
@@ -174,7 +175,7 @@ func _make_recipe_row(ch: Character, recipe: Dictionary) -> Control:
                 var need := int(ingredient.get("count", 1))
                 var have := ch.inventory.count_item(item_id)
                 var item := DB.get_item_data(item_id)
-                var label_text := "%s  %d/%d" % [item.display_name if item != null else item_id,
+                var label_text := "%s  %d/%d" % [item.loc_name() if item != null else item_id,
                                 mini(have, need), need]
                 var ing_label := Assets.make_label(label_text, 13)
                 ing_label.modulate = HAVE_COLOR if have >= need else MISSING_COLOR
@@ -188,12 +189,12 @@ func _make_recipe_row(ch: Character, recipe: Dictionary) -> Control:
         row.add_child(chance_label)
 
         var craft_btn := Button.new()
-        craft_btn.text = "Craft"
+        craft_btn.text = Loc.t("Craft")
         craft_btn.custom_minimum_size = Vector2(96.0, 30.0)
         var can := AlchemyManager.can_craft(ch, recipe_id)
         craft_btn.disabled = not can
         if not can:
-                craft_btn.tooltip_text = "missing ingredients / full inventory / rank too low"
+                craft_btn.tooltip_text = Loc.t("missing ingredients / full inventory / rank too low")
         craft_btn.pressed.connect(_on_craft_pressed.bind(recipe_id))
         row.add_child(craft_btn)
         return row

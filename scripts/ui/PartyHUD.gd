@@ -92,7 +92,7 @@ func _make_slot(index: int) -> PanelContainer:
         info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         content.add_child(info)
 
-        var name_label := Assets.make_label(ch.data.display_name, 14)
+        var name_label := Assets.make_label(ch.data.loc_name(), 14)
         name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
         info.add_child(name_label)
 
@@ -186,7 +186,7 @@ func _refresh_styles() -> void:
 # ---------- События и клики ----------
 
 func _on_gold_changed(value: int) -> void:
-        _gold_label.text = "%d Gold" % value
+        _gold_label.text = Loc.t("%d Gold") % value
         _refresh_status_line()
 
 
@@ -198,9 +198,9 @@ func _refresh_status_line() -> void:
         var location_name := Game.current_location
         var scene := LocationManager.current_scene
         if scene != null and scene.location_data != null:
-                location_name = scene.location_data.display_name
+                location_name = scene.location_data.loc_name()
         var day_night := "ночь" if Game.is_night() else "день"
-        _gold_label.text = "%s | %02d:%02d, день %d (%s) | %d Gold" % [
+        _gold_label.text = Loc.t("%s | %02d:%02d, день %d (%s) | %d Gold") % [
                         location_name, Game.get_hour(), Game.get_minute(), Game.day,
                         day_night, Game.gold]
 

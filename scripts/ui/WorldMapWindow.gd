@@ -65,7 +65,7 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 8)
         panel.add_child(column)
 
-        var title := Assets.make_label("World Map", 24)
+        var title := Assets.make_label(Loc.t("World Map"), 24)
         title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(title)
 
@@ -103,7 +103,7 @@ func _panel_style() -> StyleBoxFlat:
 
 
 func _default_hint() -> String:
-        return "Hover — info. Travel only through exits in the world (the yellow rune marks your location). Esc — close."
+        return Loc.t("Hover — info. Travel only through exits in the world (the yellow rune marks your location). Esc — close.")
 
 
 # ---------- Схема мира ----------
@@ -133,7 +133,8 @@ func _redraw_map() -> void:
                 var label_color := Color(0.95, 0.85, 0.5) if is_current else Color(0.8, 0.8, 0.8)
                 if not unlocked:
                         label_color = Color(0.45, 0.45, 0.45)
-                _map_control.draw_string(_font, pos + Vector2(-85.0, -14.0), String(raw.get("display_name", id)),
+                _map_control.draw_string(_font, pos + Vector2(-85.0, -14.0), Loc.d("locations", String(id),
+                                "display_name", String(raw.get("display_name", id))),
                                 HORIZONTAL_ALIGNMENT_CENTER, 170, 14, label_color)
 
 
@@ -166,8 +167,8 @@ func _process(_delta: float) -> void:
         else:
                 var raw: Dictionary = DB.get_location(_hover_id)
                 _info_label.text = "%s — %s" % [
-                        String(raw.get("display_name", _hover_id)),
-                        String(raw.get("description", "")),
+                        Loc.d("locations", _hover_id, "display_name", String(raw.get("display_name", _hover_id))),
+                        Loc.d("locations", _hover_id, "description", String(raw.get("description", ""))),
                 ]
         _map_control.queue_redraw()
 
@@ -181,8 +182,8 @@ func _on_map_gui_input(event: InputEvent) -> void:
                 return
         # РЕШЕНИЕ P5: переход НЕТ (только через exit в мире) — показываем информацию.
         var raw: Dictionary = DB.get_location(clicked)
-        _info_label.text = "%s — %s (travel through exits in the world)" % [
-                String(raw.get("display_name", clicked)),
-                String(raw.get("description", "")),
+        _info_label.text = Loc.t("%s — %s (travel through exits in the world)") % [
+                Loc.d("locations", clicked, "display_name", String(raw.get("display_name", clicked))),
+                Loc.d("locations", clicked, "description", String(raw.get("description", ""))),
         ]
         BlackBox.log("worldmap.click", {"id": clicked, "unlocked": LocationManager.is_unlocked(clicked)})

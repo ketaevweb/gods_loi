@@ -58,11 +58,12 @@ func _redraw() -> void:
         var center := Vector2(PANEL_SIZE.x * 0.5, PANEL_SIZE.y * 0.5)
         var half_width := PANEL_SIZE.x * 0.5 - 14.0
         # Румбы: N = север (-Z), E = восток (+X), S = юг (+Z), W = запад (-X).
+        # P10: подписи локализуются (решение P10: С/В/Ю/З при locale=ru).
         var cardinals := [
-                {"angle": 0.0, "text": "N", "color": Color(0.95, 0.85, 0.5)},
-                {"angle": PI * 0.5, "text": "E", "color": Color(0.85, 0.85, 0.85)},
-                {"angle": PI, "text": "S", "color": Color(0.85, 0.85, 0.85)},
-                {"angle": -PI * 0.5, "text": "W", "color": Color(0.85, 0.85, 0.85)},
+                {"angle": 0.0, "text": Loc.t("N"), "color": Color(0.95, 0.85, 0.5)},
+                {"angle": PI * 0.5, "text": Loc.t("E"), "color": Color(0.85, 0.85, 0.85)},
+                {"angle": PI, "text": Loc.t("S"), "color": Color(0.85, 0.85, 0.85)},
+                {"angle": -PI * 0.5, "text": Loc.t("W"), "color": Color(0.85, 0.85, 0.85)},
         ]
         for cardinal in cardinals:
                 var offset := marker_offset(float(cardinal["angle"]))

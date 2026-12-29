@@ -29,6 +29,8 @@ var _world: Node = null
 
 func _ready() -> void:
         await get_tree().process_frame
+        # P10: скриншоты снимаются в русской локали (язык по умолчанию).
+        Settings.values["locale"] = "ru"
         DirAccess.make_dir_recursive_absolute(SHOT_DIR)
         Game.new_game(12345)
         # Мир как после New Game: настоящий WorldRoot, замок через LocationManager.

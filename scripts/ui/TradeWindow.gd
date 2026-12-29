@@ -88,9 +88,9 @@ func _build_ui() -> void:
         var tabs_row := HBoxContainer.new()
         tabs_row.add_theme_constant_override("separation", 10)
         column.add_child(tabs_row)
-        _buy_tab_btn = _make_tab_button(tabs_row, "Buy")
+        _buy_tab_btn = _make_tab_button(tabs_row, Loc.t("Buy"))
         _buy_tab_btn.pressed.connect(func() -> void: _set_mode("buy"))
-        _sell_tab_btn = _make_tab_button(tabs_row, "Sell")
+        _sell_tab_btn = _make_tab_button(tabs_row, Loc.t("Sell"))
         _sell_tab_btn.pressed.connect(func() -> void: _set_mode("sell"))
 
         _result_label = Assets.make_label("", 13)
@@ -110,7 +110,7 @@ func _build_ui() -> void:
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -148,9 +148,10 @@ func _panel_style() -> StyleBoxFlat:
 
 func _refresh() -> void:
         var trader := TradeManager.trader_record(trader_id)
-        var trader_name := String(trader.get("display_name", trader_id if not trader_id.is_empty() else "?"))
-        _title_label.text = "Trade — %s" % trader_name
-        _gold_label.text = "Your gold: %d   |   Trader gold: %d" % [
+        var trader_name := Loc.d("traders", trader_id, "display_name",
+                        trader_id if not trader_id.is_empty() else "?")
+        _title_label.text = Loc.t("Trade — %s") % trader_name
+        _gold_label.text = Loc.t("Your gold: %d   |   Trader gold: %d") % [
                         Game.gold, TradeManager.get_trader_gold(trader_id)]
         _buy_tab_btn.button_pressed = _mode == "buy"
         _sell_tab_btn.button_pressed = _mode == "sell"
@@ -179,22 +180,22 @@ func _make_buy_row(item_id: String) -> Control:
         var price := TradeManager.buy_price(trader_id, item_id)
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
-        var name_label := Assets.make_label(item.display_name, 15)
+        var name_label := Assets.make_label(item.loc_name(), 15)
         name_label.custom_minimum_size = Vector2(280.0, 0.0)
         row.add_child(name_label)
-        var price_label := Assets.make_label("%d g" % price, 14)
+        var price_label := Assets.make_label(Loc.t("%d g") % price, 14)
         price_label.custom_minimum_size = Vector2(80.0, 0.0)
         price_label.modulate = Color(0.95, 0.85, 0.4)
         row.add_child(price_label)
         var buy_btn := Button.new()
-        buy_btn.text = "Buy"
+        buy_btn.text = Loc.t("Buy")
         buy_btn.custom_minimum_size = Vector2(96.0, 30.0)
         var ch := Game.get_active_character()
         var affordable := Game.gold >= price and ch != null \
                         and ch.inventory.can_add(item_id, 1, ch)
         buy_btn.disabled = not affordable
         if not affordable:
-            buy_btn.tooltip_text = "not enough gold" if Game.gold < price else "inventory full"
+            buy_btn.tooltip_text = Loc.t("not enough gold") if Game.gold < price else Loc.t("inventory full")
         buy_btn.pressed.connect(_on_buy_pressed.bind(item_id))
         row.add_child(buy_btn)
         return row
@@ -208,19 +209,19 @@ func _make_sell_row(ch: Character, item_id: String, count: int) -> Control:
         var price := TradeManager.sell_price(trader_id, item_id)
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
-        var name_label := Assets.make_label("%s x%d" % [item.display_name, count], 15)
+        var name_label := Assets.make_label(Loc.t("%s x%d") % [item.loc_name(), count], 15)
         name_label.custom_minimum_size = Vector2(280.0, 0.0)
         row.add_child(name_label)
-        var price_label := Assets.make_label("%d g" % price, 14)
+        var price_label := Assets.make_label(Loc.t("%d g") % price, 14)
         price_label.custom_minimum_size = Vector2(80.0, 0.0)
         price_label.modulate = Color(0.95, 0.85, 0.4)
         row.add_child(price_label)
         var sell_btn := Button.new()
-        sell_btn.text = "Sell"
+        sell_btn.text = Loc.t("Sell")
         sell_btn.custom_minimum_size = Vector2(96.0, 30.0)
         sell_btn.disabled = not TradeManager.can_sell(ch, trader_id, item_id)
         if sell_btn.disabled:
-            sell_btn.tooltip_text = "trader does not buy this type or has not enough gold"
+            sell_btn.tooltip_text = Loc.t("trader does not buy this type or has not enough gold")
         sell_btn.pressed.connect(_on_sell_pressed.bind(item_id))
         row.add_child(sell_btn)
         return row
@@ -247,11 +248,14 @@ func _on_sell_pressed(item_id: String) -> void:
 
 
 func _show_result(verb: String, result: Dictionary) -> void:
+        var verb_text := Loc.t(verb)
         if bool(result.get("ok", false)):
-                _result_label.text = "%s: %s x%d for %d g" % [verb,
-                                String(result.get("item_id", "?")), int(result.get("count", 0)),
-                                int(result.get("total_price", 0))]
+                _result_label.text = Loc.t("%s: %s x%d for %d g") % [verb_text,
+                                Loc.d("items", String(result.get("item_id", "?")), "display_name",
+                                                String(result.get("item_id", "?"))),
+                                int(result.get("count", 0)), int(result.get("total_price", 0))]
                 _result_label.modulate = Color(0.6, 0.9, 0.6)
         else:
-                _result_label.text = "%s refused: %s" % [verb, String(result.get("reason", "?"))]
+                _result_label.text = Loc.t("%s refused: %s") % [verb_text,
+                                Loc.t(String(result.get("reason", "?")))]
                 _result_label.modulate = Color(0.9, 0.5, 0.4)

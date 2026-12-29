@@ -1,7 +1,7 @@
 # Окно статистики персонажа (CanvasLayer, Alt+I — мануал стр. 9 Statistics ALT+I).
 # Вёрстка по скриншоту: заголовок, xp-бар, Health/Mana, Melee/Magic/Critical,
 # Food/Water, Walk Speed, Statuses, Jobs, справа статы и Defences (нули — «—»),
-# внизу кнопки Journal / Equipment / Preview (print-заглушки до P3+).
+# внизу кнопки Journal / Equipment / Preview / Spellbook / Alchemy.
 # Слой выше HUD (layer 3): см. PROJECT_MAP. Данные — Game.get_active_character().
 # P3: окно модальное — создаётся по требованию (TestBoot), регистрируется в
 # ModalStack; Esc/Alt+I закрывают только верхнее окно; время жизни — ModalStack.
@@ -135,7 +135,7 @@ func _build_ui() -> void:
         var xp_row := HBoxContainer.new()
         xp_row.add_theme_constant_override("separation", 8)
         column.add_child(xp_row)
-        var xp_caption := Assets.make_label("XP", 15)
+        var xp_caption := Assets.make_label(Loc.t("XP"), 15)
         xp_caption.custom_minimum_size = Vector2(100.0, 0.0)
         xp_row.add_child(xp_caption)
         _xp_bar = _make_bar(Color(0.45, 0.65, 0.3))
@@ -165,54 +165,52 @@ func _build_ui() -> void:
         split.add_child(right)
 
         # --- Левая колонка: жизнь/мана/мощь/еда/вода/скорость/статусы/профессии ---
-        var health_row := _make_row(left, "Health", _make_bar(Color(0.75, 0.2, 0.2)))
+        var health_row := _make_row(left, Loc.t("Health"), _make_bar(Color(0.75, 0.2, 0.2)))
         _hp_bar = health_row["bar"]
         _hp_value = health_row["value"]
-        var mana_row := _make_row(left, "Mana", _make_bar(Color(0.25, 0.45, 0.8)))
+        var mana_row := _make_row(left, Loc.t("Mana"), _make_bar(Color(0.25, 0.45, 0.8)))
         _mp_bar = mana_row["bar"]
         _mp_value = mana_row["value"]
 
-        _melee_value = _make_value_row(left, "Melee Power")
-        _magic_value = _make_value_row(left, "Magic Power")
-        _crit_value = _make_value_row(left, "Critical")
+        _melee_value = _make_value_row(left, Loc.t("Melee Power"))
+        _magic_value = _make_value_row(left, Loc.t("Magic Power"))
+        _crit_value = _make_value_row(left, Loc.t("Critical"))
 
-        var food_row := _make_row(left, "Food", _make_bar(Color(0.3, 0.7, 0.3)))
+        var food_row := _make_row(left, Loc.t("Food"), _make_bar(Color(0.3, 0.7, 0.3)))
         _food_bar = food_row["bar"]
         _food_value = food_row["value"]
-        var water_row := _make_row(left, "Water", _make_bar(Color(0.25, 0.5, 0.8)))
+        var water_row := _make_row(left, Loc.t("Water"), _make_bar(Color(0.25, 0.5, 0.8)))
         _water_bar = water_row["bar"]
         _water_value = water_row["value"]
 
-        _walk_value = _make_value_row(left, "Walk Speed")
+        _walk_value = _make_value_row(left, Loc.t("Walk Speed"))
 
-        _status_value = _make_value_row(left, "Status")
+        _status_value = _make_value_row(left, Loc.t("Status"))
 
-        _add_header(left, "Jobs")
+        _add_header(left, Loc.t("Jobs"))
         _job_mage_label = Assets.make_label("", 14)
         left.add_child(_job_mage_label)
         _job_fighter_label = Assets.make_label("", 14)
         left.add_child(_job_fighter_label)
 
         # --- Правая колонка: статы и защиты ---
-        _add_header(right, "Attributes")
+        _add_header(right, Loc.t("Attributes"))
         for stat_caption in STAT_FIELDS:
-                _stat_values[String(stat_caption)] = _make_value_row(right, String(stat_caption))
-        _add_header(right, "Defences")
+                _stat_values[String(stat_caption)] = _make_value_row(right, Loc.t(String(stat_caption)))
+        _add_header(right, Loc.t("Defences"))
         for def_type in DEFENCE_ORDER:
-                _defence_values[def_type] = _make_value_row(right, String(DEFENCE_LABELS[def_type]))
+                _defence_values[def_type] = _make_value_row(right, Loc.t(String(DEFENCE_LABELS[def_type])))
 
-        # --- Нижние кнопки: Journal / Equipment / Preview / ---
-        # --- Spellbook / Alchemy (P7: книга заклинаний и алхимия; P8: Journal —
-        # теперь окно JournalWindow, не заглушка) ---
+        # --- Нижние кнопки: Journal / Equipment / Preview / Spellbook / Alchemy ---
         var buttons := HBoxContainer.new()
         buttons.add_theme_constant_override("separation", 8)
         buttons.alignment = BoxContainer.ALIGNMENT_CENTER
         column.add_child(buttons)
-        buttons.add_child(_make_stub_button("Journal", _on_journal_pressed))
-        buttons.add_child(_make_stub_button("Equipment", _on_equipment_pressed))
-        buttons.add_child(_make_stub_button("Preview", _on_preview_pressed))
-        buttons.add_child(_make_stub_button("Spellbook", _on_spellbook_pressed))
-        buttons.add_child(_make_stub_button("Alchemy", _on_alchemy_pressed))
+        buttons.add_child(_make_stub_button(Loc.t("Journal"), _on_journal_pressed))
+        buttons.add_child(_make_stub_button(Loc.t("Equipment"), _on_equipment_pressed))
+        buttons.add_child(_make_stub_button(Loc.t("Preview"), _on_preview_pressed))
+        buttons.add_child(_make_stub_button(Loc.t("Spellbook"), _on_spellbook_pressed))
+        buttons.add_child(_make_stub_button(Loc.t("Alchemy"), _on_alchemy_pressed))
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -232,10 +230,6 @@ func _panel_style() -> StyleBoxFlat:
 ## ФИКС P7 (BLOCK 0.1): фиксированная ширина баров 200px — ПРИЧИНА претензии
 ## приёмки P5/P6 «полный HP выглядит ~70%»: XP-бар лежал ВНЕ split и растягивался
 ## на всю панель (~380px), а HP/Mana-бары жили в левой колонке split (~200px).
-## ratio был верен (заливка = 100% СВОЕГО бара), но геометрия сравнивалась с XP.
-## Теперь все 5 баров окна (XP/Health/Mana/Food/Water) — ровно 200px, начало на
-## одной x-координате (подпись 100px + 8px разделитель): ratio визуальный ==
-## ratio численному. Проверяется пиксельным замером (03_stats.png) и тестом.
 func _make_bar(fill_color: Color) -> ProgressBar:
         var bar := ProgressBar.new()
         bar.min_value = 0.0
@@ -311,7 +305,7 @@ func _refresh() -> void:
         if ch == null:
                 _title.text = "Нет активного персонажа"
                 return
-        _title.text = "%s: lvl %d" % [ch.data.display_name, ch.hero_level]
+        _title.text = Loc.t("%s: lvl %d") % [ch.data.loc_name(), ch.hero_level]
 
         # XP-бар (xp / xp_to_next).
         var to_next := ch.xp_to_next()
@@ -320,10 +314,7 @@ func _refresh() -> void:
         _xp_value.text = "%.1f%%" % (xp_ratio * 100.0)
 
         # Health / Mana (стр. 9: 180/180, 21/72). РЕШЕНИЕ P5 (BLOCK 0): бар —
-        # отношение (0..1, max_value == 1.0 всегда), НЕ max_value = max_hp:
-        # (а) Food/Water и так проценты — единая семантика; (б) большие max_hp
-        # не теряют точность; (в) полный HP = ровно 1.0 без пересчёта max_value
-        # на каждом equip. Пропорциональность проверяет тест_stats_ui.
+        # отношение (0..1, max_value == 1.0 всегда), НЕ max_value = max_hp.
         _hp_bar.value = 1.0 if ch.max_hp <= 0 else clampf(float(ch.hp) / float(ch.max_hp), 0.0, 1.0)
         _hp_value.text = "%d/%d" % [ch.hp, ch.max_hp]
         _mp_bar.value = 1.0 if ch.max_mp <= 0 else clampf(float(ch.mp) / float(ch.max_mp), 0.0, 1.0)
@@ -332,7 +323,7 @@ func _refresh() -> void:
 
         _melee_value.text = "%d" % ch.get_melee_power()
         _magic_value.text = "%d" % ch.get_magic_power()
-        _crit_value.text = "%d%% for x%.2f" % [roundi(ch.get_crit_chance() * 100.0), ch.get_crit_multiplier()]
+        _crit_value.text = Loc.t("%d%% for x%.2f") % [roundi(ch.get_crit_chance() * 100.0), ch.get_crit_multiplier()]
 
         _food_bar.value = clampf(ch.food / Character.FOOD_MAX, 0.0, 1.0)
         _food_value.text = "%d%%" % roundi(ch.food)
@@ -351,8 +342,8 @@ func _refresh() -> void:
                         names.append(String(entry.get("name", "?")))
                 _status_value.text = ", ".join(names)
 
-        _job_mage_label.text = "Mage job at level %s" % String(ch.job_mage.get("rank", "?"))
-        _job_fighter_label.text = "Fighter job at level %s" % String(ch.job_fighter.get("rank", "?"))
+        _job_mage_label.text = Loc.t("Mage job at level %s") % Loc.t(String(ch.job_mage.get("rank", "?")))
+        _job_fighter_label.text = Loc.t("Fighter job at level %s") % Loc.t(String(ch.job_fighter.get("rank", "?")))
 
         for stat_caption in _stat_values:
                 (_stat_values[stat_caption] as Label).text = "%d" % ch.get(String(STAT_FIELDS[stat_caption]))

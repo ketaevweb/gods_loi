@@ -8,6 +8,7 @@ extends Node
 var _main_menu: Node = null
 var _world: Node = null
 var _menu_window: Node = null  # OptionsWindow/SaveLoadWindow поверх меню (main_menu)
+var _intro: Node = null        # P9: IntroOverlay перед миром новой игры
 
 
 func _ready() -> void:
@@ -22,6 +23,16 @@ func _ready() -> void:
 func on_new_game() -> void:
 	Game.new_game()
 	_dismiss_menu()
+	# P9 (BLOCK 5): интро-лор (3 экрана) ДО мира; мир — по intro_finished.
+	_intro = (load("res://scripts/ui/IntroOverlay.gd") as GDScript).new()
+	add_child(_intro)
+	_intro.connect("intro_finished", _on_intro_finished)
+
+
+func _on_intro_finished() -> void:
+	if _intro != null and is_instance_valid(_intro):
+		_intro.queue_free()
+	_intro = null
 	_spawn_world()
 
 

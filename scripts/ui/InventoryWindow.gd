@@ -122,7 +122,7 @@ func _build_ui() -> void:
         _name_label = Assets.make_label("", 20)
         _name_label.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         title_box.add_child(_name_label)
-        _load_label = Assets.make_label("Load: 0.0 kg / 0.0 kg", 16)
+        _load_label = Assets.make_label(Loc.t("Load: 0.0 kg / 0.0 kg"), 16)
         title_box.add_child(_load_label)
         var close_button := Button.new()
         close_button.text = "X"
@@ -145,7 +145,7 @@ func _build_ui() -> void:
         _preview_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
         _preview_container.gui_input.connect(_on_preview_input)
         left.add_child(_preview_container)
-        var preview_hint := Assets.make_label("LMB drag — rotate model", 13)
+        var preview_hint := Assets.make_label(Loc.t("LMB drag — rotate model"), 13)
         preview_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
         left.add_child(preview_hint)
         _build_preview_scene()
@@ -154,7 +154,7 @@ func _build_ui() -> void:
         right.add_theme_constant_override("separation", 4)
         right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         body.add_child(right)
-        var grid_hint := Assets.make_label("LMB — select, RMB — actions", 13)
+        var grid_hint := Assets.make_label(Loc.t("LMB — select, RMB — actions"), 13)
         grid_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
         right.add_child(grid_hint)
         var scroll := ScrollContainer.new()
@@ -173,10 +173,10 @@ func _build_ui() -> void:
         var footer := HBoxContainer.new()
         footer.add_theme_constant_override("separation", 10)
         column.add_child(footer)
-        footer.add_child(_make_footer_button("Journal", _on_journal_pressed))
-        footer.add_child(_make_footer_button("Equipment", _on_equipment_pressed))
-        footer.add_child(_make_footer_button("Preview", _on_preview_pressed))
-        var footer_hint := Assets.make_label("RMB — menu, Esc — close", 13)
+        footer.add_child(_make_footer_button(Loc.t("Journal"), _on_journal_pressed))
+        footer.add_child(_make_footer_button(Loc.t("Equipment"), _on_equipment_pressed))
+        footer.add_child(_make_footer_button(Loc.t("Preview"), _on_preview_pressed))
+        var footer_hint := Assets.make_label(Loc.t("RMB — menu, Esc — close"), 13)
         footer_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
         footer_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -246,7 +246,7 @@ func _build_props_panel() -> void:
         _props_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
         box.add_child(_props_label)
         var close := Button.new()
-        close.text = "Close"
+        close.text = Loc.t("Close")
         close.custom_minimum_size = Vector2(120.0, 32.0)
         close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         close.pressed.connect(func() -> void: _props_panel.visible = false)
@@ -287,10 +287,10 @@ func _refresh() -> void:
         var ch := Game.get_active_character()
         if ch == null:
                 _name_label.text = "Нет активного персонажа"
-                _load_label.text = "Load: 0.0 kg / 0.0 kg"
+                _load_label.text = Loc.t("Load: 0.0 kg / 0.0 kg")
                 _rebuild_grid(ch)
                 return
-        _name_label.text = "%s: lvl %d" % [ch.data.display_name, ch.hero_level]
+        _name_label.text = Loc.t("%s: lvl %d") % [ch.data.loc_name(), ch.hero_level]
         # Портрет: перезаполняем нод каждый раз (текстура по пути, иначе цвет) — как PartyHUD.
         var texture := Assets.load_tex(ch.data.portrait_path)
         var new_portrait: Control = ColorRect.new()
@@ -312,7 +312,7 @@ func _refresh() -> void:
         _portrait_box = new_portrait
         var load_value := ch.get_total_load()
         var limit := ch.get_weight_limit()
-        _load_label.text = "Load: %.1f kg / %.1f kg" % [load_value, limit]
+        _load_label.text = Loc.t("Load: %.1f kg / %.1f kg") % [load_value, limit]
         # Перегруз — красный цвет подписи (визуальный сигнал перед P5-штрафами).
         _load_label.add_theme_color_override(
                 "font_color", Color(0.9, 0.35, 0.3) if load_value > limit else Color(0.9, 0.9, 0.9))
@@ -348,11 +348,11 @@ func _make_cell(ch: Character, stack: Dictionary, stack_index: int) -> Button:
         button.clip_text = true
         var count_text := "x%d" % count if count > 1 else ""
         if item == null:
-                button.tooltip_text = "??? (unknown item)"
+                button.tooltip_text = Loc.t("??? (unknown item)")
                 _style_cell(button, Color(0.35, 0.3, 0.3))
                 button.text = count_text
         else:
-                button.tooltip_text = item.display_name
+                button.tooltip_text = item.loc_name()
                 var texture := Assets.load_tex(item.icon_path)
                 if texture != null:
                         button.icon = texture
@@ -470,15 +470,16 @@ func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int, anchor_
 func _menu_caption(action: String, item: ItemData) -> String:
         match action:
                 "equip":
-                        return "Equip (%s)" % ("artifact" if item.item_type == "artifact" else item.equip_slot)
+                        var slot_caption := String(Equipment.SLOT_LABELS.get(item.equip_slot, item.equip_slot))
+                        return Loc.t("Equip (%s)") % (Loc.t("Artifact I") if item.item_type == "artifact" else Loc.t(slot_caption))
                 "use":
-                        return "Use"
+                        return Loc.t("Use")
                 "split":
-                        return "Split half"
+                        return Loc.t("Split half")
                 "drop":
-                        return "Drop"
+                        return Loc.t("Drop")
                 "properties":
-                        return "Properties"
+                        return Loc.t("Properties")
         return action
 
 
@@ -538,7 +539,7 @@ func _show_properties(item_id: String) -> void:
         var item := DB.get_item_data(item_id)
         if item == null:
                 return
-        _props_title.text = item.display_name
+        _props_title.text = item.loc_name()
         _props_label.text = item.properties_text()
         _props_panel.visible = true
 

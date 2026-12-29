@@ -85,10 +85,10 @@ func _test_boss_low_hp_spell() -> void:
         # Мини-«босс»: возьмём клирика и переквалифицируем роль в boss (mirror of data).
         var boss := BattleCombatant.from_enemy(EnemyData.from_dict(DB.get_enemy("mortagorn_cleric")), 0, 1)
         boss.enemy_data.role = "boss"
-        boss.current_hp = 10  # < 30% от 70
+        boss.current_hp = 10  # < 30% от 780 (P9 v6)
         var action := EnemyAI.choose_action(boss, _state(boss, party))
         Assert.assert_eq(String(action["type"]), "skill", "низкий HP -> каст")
-        boss.current_hp = 60  # > 30%
+        boss.current_hp = 700  # > 30% от 780 (P9 v6)
         var action_hi := EnemyAI.choose_action(boss, _state(boss, party))
         Assert.assert_eq(String(action_hi["type"]), "attack", "здоровый boss -> melee")
         Assert.end_case()

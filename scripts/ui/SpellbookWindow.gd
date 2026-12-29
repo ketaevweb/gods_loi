@@ -95,12 +95,12 @@ func _build_ui() -> void:
         inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         scroll.add_child(inner)
 
-        inner.add_child(_section_header("Known spells"))
+        inner.add_child(_section_header(Loc.t("Known spells")))
         _spells_box = VBoxContainer.new()
         _spells_box.add_theme_constant_override("separation", 4)
         inner.add_child(_spells_box)
 
-        inner.add_child(_section_header("Learnable at Magister Orlof"))
+        inner.add_child(_section_header(Loc.t("Learnable at Magister Orlof")))
         _learnable_box = VBoxContainer.new()
         _learnable_box.add_theme_constant_override("separation", 4)
         inner.add_child(_learnable_box)
@@ -108,14 +108,14 @@ func _build_ui() -> void:
         # UX-улучшение P8 (BLOCK 0.4): подсказка под серым списком — в списке
         # видно ТОЛЬКО требования; куда идти, чтобы учиться, не говорилось.
         var learn_hint := Assets.make_label(
-                        "Talk to Magister Orlof in the castle to learn these spells.", 13)
+                        Loc.t("Talk to Magister Orlof in the castle to learn these spells."), 13)
         learn_hint.modulate = Color(0.75, 0.7, 0.55)
         inner.add_child(learn_hint)
 
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -146,16 +146,16 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh() -> void:
         var ch := Game.get_active_character()
         if ch == null:
-                _title_label.text = "Spellbook — no active hero"
+                _title_label.text = Loc.t("Spellbook — no active hero")
                 return
-        _title_label.text = "Spellbook — %s: lvl %d (Mage %s)" % [
-                        ch.data.display_name, ch.hero_level, ch.mage_rank()]
+        _title_label.text = Loc.t("Spellbook — %s: lvl %d (Mage %s)") % [
+                        ch.data.loc_name(), ch.hero_level, Loc.t(ch.mage_rank())]
         _clear(_spells_box)
         _clear(_learnable_box)
         for spell_id in ch.spells_known:
                 _spells_box.add_child(_make_known_row(ch, spell_id))
         if ch.spells_known.is_empty():
-                var empty := Assets.make_label("(no spells known — visit Magister Orlof)", 14)
+                var empty := Assets.make_label(Loc.t("(no spells known — visit Magister Orlof)"), 14)
                 empty.modulate = Color(0.7, 0.7, 0.7)
                 _spells_box.add_child(empty)
         var known_ids := ch.spells_known
@@ -181,7 +181,7 @@ func _make_known_row(ch: Character, spell_id: String) -> Control:
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
         var name_label := Assets.make_label(
-                        "%s  (%s, %d MP)" % [spell.display_name, spell.school, spell.mana_cost], 15)
+                        Loc.t("%s  (%s, %d MP)") % [spell.loc_name(), Loc.t(spell.school), spell.mana_cost], 15)
         name_label.custom_minimum_size = Vector2(280.0, 0.0)
         row.add_child(name_label)
         var effect_label := Assets.make_label(spell.effect_text(), 14)
@@ -191,13 +191,13 @@ func _make_known_row(ch: Character, spell_id: String) -> Control:
         var blocker := ch.cast_blocker(spell_id, false)
         if blocker.is_empty():
                 var cast_btn := Button.new()
-                cast_btn.text = "Cast"
+                cast_btn.text = Loc.t("Cast")
                 cast_btn.custom_minimum_size = Vector2(96.0, 30.0)
                 cast_btn.pressed.connect(_on_cast_pressed.bind(spell_id))
                 row.add_child(cast_btn)
         else:
                 var info_btn := Button.new()
-                info_btn.text = "Info"
+                info_btn.text = Loc.t("Info")
                 info_btn.tooltip_text = blocker
                 info_btn.custom_minimum_size = Vector2(96.0, 30.0)
                 info_btn.pressed.connect(_on_info_pressed.bind(spell_id, blocker))
@@ -210,13 +210,13 @@ func _make_learnable_row(spell: Dictionary) -> Control:
         var row := HBoxContainer.new()
         row.add_theme_constant_override("separation", 10)
         var name_label := Assets.make_label(
-                        "%s  (%s, %d MP)" % [String(spell.get("display_name", "?")),
-                                        String(spell.get("school", "?")), int(spell.get("mana_cost", 0))], 14)
+                        Loc.t("%s  (%s, %d MP)") % [Loc.d("spells", String(spell.get("id", "?")), "display_name", String(spell.get("display_name", "?"))),
+                                        Loc.t(String(spell.get("school", "?"))), int(spell.get("mana_cost", 0))], 14)
         name_label.modulate = Color(0.6, 0.6, 0.62)
         name_label.custom_minimum_size = Vector2(280.0, 0.0)
         row.add_child(name_label)
-        var req_label := Assets.make_label("needs %s — %d gold" % [
-                        String(spell.get("min_mage_rank", "?")), int(spell.get("learn_price", 0))], 13)
+        var req_label := Assets.make_label(Loc.t("needs %s — %d gold") % [
+                        Loc.t(String(spell.get("min_mage_rank", "?"))), int(spell.get("learn_price", 0))], 13)
         req_label.modulate = Color(0.55, 0.55, 0.58)
         req_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         row.add_child(req_label)
@@ -234,17 +234,20 @@ func _on_cast_pressed(spell_id: String) -> void:
                 return
         var result := ch.cast_spell(spell_id)
         if bool(result.get("ok", false)):
-                var line := "%s: cast %s" % [ch.data.display_name, String(result.get("spell", ""))]
+                var cast_spell_id := String(result.get("spell", ""))
+                var line := Loc.t("%s: cast %s") % [ch.data.loc_name(),
+                                Loc.d("spells", cast_spell_id, "display_name", cast_spell_id)]
                 if result.has("heal"):
-                        line += " — healed +%d HP" % int(result["heal"])
+                        line += Loc.t(" — healed +%d HP") % int(result["heal"])
                 elif result.has("status"):
-                        line += " — %s active until battle end" % String(result["status"])
+                        line += Loc.t(" — %s active until battle end") % Loc.t(String(result["status"]))
                 elif result.has("revived"):
-                        line += " — %s revived" % String(result["revived"])
+                        line += Loc.t(" — %s revived") % Loc.d("characters", String(result["revived"]),
+                                        "display_name", String(result["revived"]))
                 _result_label.text = line
                 _result_label.modulate = Color(0.6, 0.9, 0.6)
         else:
-                _result_label.text = "Cannot cast: %s" % String(result.get("reason", "?"))
+                _result_label.text = Loc.t("Cannot cast: %s") % Loc.t(String(result.get("reason", "?")))
                 _result_label.modulate = Color(0.9, 0.5, 0.4)
         _refresh()
 

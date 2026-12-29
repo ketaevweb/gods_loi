@@ -70,6 +70,15 @@ static func color_for_type(item_type: String) -> Color:
 		return TYPE_COLORS[item_type]
 	return Color(0.5, 0.5, 0.5)
 
+## P10: локализованное имя (Loc.d; en -> канон из items.json).
+func loc_name() -> String:
+	return Loc.d("items", id, "display_name", display_name)
+
+
+## P10: локализованное описание.
+func loc_description() -> String:
+	return Loc.d("items", id, "description", description)
+
 
 static func from_dict(d: Dictionary) -> ItemData:
 	var item := ItemData.new()
@@ -174,17 +183,18 @@ func damage_text() -> String:
 ## Текст «читаемого» описания всех полей — окно Properties (RMB, мануал p.10).
 func properties_text() -> String:
 	var lines: Array[String] = []
-	lines.append("%s" % display_name)
-	if not description.is_empty():
-		lines.append(description)
-	lines.append("Type: %s%s" % [item_type, "" if weapon_subtype.is_empty() else " (%s)" % weapon_subtype])
-	lines.append("Weight: %.1f kg    Value: %d" % [weight, value])
-	lines.append("Stack: %s (max %d)    Soul-bound: %s" % ["yes" if stackable else "no", max_stack, "yes" if soulbound else "no"])
+	lines.append("%s" % loc_name())
+	var loc_description := Loc.d("items", id, "description", description)
+	if not loc_description.is_empty():
+		lines.append(loc_description)
+	lines.append("%s: %s%s" % [Loc.t("Type"), item_type, "" if weapon_subtype.is_empty() else " (%s)" % weapon_subtype])
+	lines.append("%s: %.1f %s    %s: %d" % [Loc.t("Weight"), weight, Loc.t("kg"), Loc.t("Value"), value])
+	lines.append("%s: %s (%s %d)    %s: %s" % [Loc.t("Stack"), Loc.t("yes") if stackable else Loc.t("no"), Loc.t("max"), max_stack, Loc.t("Soul-bound"), Loc.t("yes") if soulbound else Loc.t("no")])
 	if item_type == "weapon":
-		lines.append("Damage: %s    Two-handed: %s" % [damage_text(), "yes" if two_handed else "no"])
-		lines.append("Melee bonus: %d    Magic bonus: %d" % [weapon_bonus_melee, weapon_bonus_magic])
+		lines.append("%s: %s    %s: %s" % [Loc.t("Damage"), damage_text(), Loc.t("Two-handed"), Loc.t("yes") if two_handed else Loc.t("no")])
+		lines.append("%s: %d    %s: %d" % [Loc.t("Melee bonus"), weapon_bonus_melee, Loc.t("Magic bonus"), weapon_bonus_magic])
 	if is_equippable():
-		lines.append("Equips to: %s" % ("artifact1/artifact2" if item_type == "artifact" else equip_slot))
+		lines.append("%s: %s" % [Loc.t("Equips to"), "artifact1/artifact2" if item_type == "artifact" else Loc.t(String(Equipment.SLOT_LABELS.get(equip_slot, equip_slot)))])
 	if is_usable():
 		var effects: Array[String] = []
 		if heal_hp > 0:
@@ -192,22 +202,32 @@ func properties_text() -> String:
 		if heal_mp > 0:
 			effects.append("MP +%d" % heal_mp)
 		if food_value > 0.0:
-			effects.append("Food +%.0f%%" % food_value)
+			effects.append("%s +%.0f%%" % [Loc.t("Food"), food_value])
 		if water_value > 0.0:
-			effects.append("Water +%.0f%%" % water_value)
+			effects.append("%s +%.0f%%" % [Loc.t("Water"), water_value])
 		if not cure_statuses.is_empty():
-			effects.append("Cures: %s" % ", ".join(cure_statuses))
-		lines.append("Use: %s" % ", ".join(effects))
+			effects.append("%s: %s" % [Loc.t("Cures"), ", ".join(cure_statuses)])
+		lines.append("%s: %s" % [Loc.t("Use"), ", ".join(effects)])
 	var bonus_parts: Array[String] = []
 	for stat in stat_bonuses:
-		bonus_parts.append("%s +%d" % [String(stat), int(stat_bonuses[stat])])
+		bonus_parts.append("%s +%d" % [Loc.t(String(STAT_LABELS.get(String(stat), String(stat)))), int(stat_bonuses[stat])])
 	for def_type in defence_bonuses:
-		bonus_parts.append("%s def +%d" % [String(def_type), int(defence_bonuses[def_type])])
+		bonus_parts.append("%s %s +%d" % [Loc.t(String(DEFENCE_LABELS_RU.get(String(def_type), String(def_type)))), Loc.t("def"), int(defence_bonuses[def_type])])
 	if not bonus_parts.is_empty():
-		lines.append("Bonuses (equipped): %s" % ", ".join(bonus_parts))
+		lines.append("%s: %s" % [Loc.t("Bonuses (equipped)"), ", ".join(bonus_parts)])
 	if not recipe_ingredient_of.is_empty():
-		lines.append("Ingredient of: %s" % ", ".join(recipe_ingredient_of))
+		lines.append("%s: %s" % [Loc.t("Ingredient of"), ", ".join(recipe_ingredient_of)])
 	if not tags.is_empty():
-		lines.append("Tags: %s" % ", ".join(tags))
+		lines.append("%s: %s" % [Loc.t("Tags"), ", ".join(tags)])
 	lines.append("id: %s" % id)
 	return "\n".join(lines)
+
+
+# P10: словари подписей окна Properties (значения — английские литералы для Loc.t).
+const STAT_LABELS: Dictionary = {
+	"str": "Str", "dex": "Dex", "int": "Int", "vit": "Vit", "luck": "Luck",
+}
+const DEFENCE_LABELS_RU: Dictionary = {
+	"pierce": "Pierce", "crush": "Crush", "fire": "Fire", "poison": "Poison",
+	"ice": "Ice", "death": "Death", "holy": "Holy",
+}

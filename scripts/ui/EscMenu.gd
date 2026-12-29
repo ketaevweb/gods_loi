@@ -63,17 +63,17 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 10)
         margin.add_child(column)
 
-        var title := Assets.make_label("Paused", 34)
+        var title := Assets.make_label(Loc.t("Paused"), 34)
         title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(title)
 
-        column.add_child(_make_button("Continue", _on_continue))
-        column.add_child(_make_button("Load", _on_load))
-        column.add_child(_make_button("Save", _on_save))
-        column.add_child(_make_button("Options", _on_options))
-        column.add_child(_make_button("Exit", _on_exit))
+        column.add_child(_make_button(Loc.t("Continue"), _on_continue))
+        column.add_child(_make_button(Loc.t("Load"), _on_load))
+        column.add_child(_make_button(Loc.t("Save"), _on_save))
+        column.add_child(_make_button(Loc.t("Options"), _on_options))
+        column.add_child(_make_button(Loc.t("Exit"), _on_exit))
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -118,7 +118,7 @@ func _on_exit() -> void:
 
 # ---------- Закрытие ----------
 
-## Закрытие меню (Continue/Esc). Снимает себя со стека (pop free-ит верхний —
+## Закрытие меню (Continue/Esc). Снимает себя со стека (pop() free-ит верхний —
 ## это мы); курсор в захват, только если других модальных окон не осталось.
 func close_menu() -> void:
         BlackBox.log("escm.close", {})

@@ -121,7 +121,8 @@ func _build_npcs() -> void:
                 var npc := NPC.new()
                 npc.setup(
                                 String(npc_def.get("id", "")),
-                                String(npc_def.get("display_name", String(npc_def.get("id", "?")))),
+                                Loc.d("npcs", String(npc_def.get("id", "?")), "display_name",
+                                                String(npc_def.get("display_name", String(npc_def.get("id", "?"))))),
                                 String(npc_def.get("dialogue_id", "")))
                 npc.position = LocationData._vec3(npc_def.get("position", [0, 0, 0]))
                 npc.rotation = Vector3(0.0, deg_to_rad(float(npc_def.get("rotation_y", 0.0))), 0.0)

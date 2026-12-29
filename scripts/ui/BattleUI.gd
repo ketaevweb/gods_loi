@@ -29,6 +29,9 @@ var _skill_btn: Button
 var _item_btn: Button
 var _defend_btn: Button
 var _flee_btn: Button
+var _formation_btn: Button            # P9: формация в бою (ALT+F)
+var _formation_panel: PanelContainer  # P9: панель рядов
+var _formation_box: VBoxContainer
 var _popup_panel: PanelContainer
 var _popup_title: Label
 var _popup_box: VBoxContainer
@@ -50,6 +53,7 @@ func _ready() -> void:
         _build_log()
         _build_action_menu()
         _build_popup()
+        _build_formation_panel()
         _build_end_screen()
         hide_action_menu()
 
@@ -66,7 +70,7 @@ func _build_top_bar() -> void:
         var box := VBoxContainer.new()
         panel.add_child(box)
         _turn_label = Label.new()
-        _turn_label.text = "Round 1"
+        _turn_label.text = Loc.t("Round 1")
         _turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         box.add_child(_turn_label)
         _queue_label = Label.new()
@@ -100,7 +104,7 @@ func _build_action_menu() -> void:
         var box := VBoxContainer.new()
         _menu_panel.add_child(box)
         _menu_title = Label.new()
-        _menu_title.text = "Battle actions"
+        _menu_title.text = Loc.t("Battle actions")
         _menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         _menu_title.add_theme_font_size_override("font_size", 12)
         box.add_child(_menu_title)
@@ -108,16 +112,18 @@ func _build_action_menu() -> void:
         row.alignment = BoxContainer.ALIGNMENT_CENTER
         row.add_theme_constant_override("separation", 10)
         box.add_child(row)
-        _attack_btn = _make_action_button(row, "Attack")
-        _skill_btn = _make_action_button(row, "Skill")
-        _item_btn = _make_action_button(row, "Item")
-        _defend_btn = _make_action_button(row, "Defend")
-        _flee_btn = _make_action_button(row, "Flee")
+        _attack_btn = _make_action_button(row, Loc.t("Attack"))
+        _skill_btn = _make_action_button(row, Loc.t("Skill"))
+        _item_btn = _make_action_button(row, Loc.t("Item"))
+        _defend_btn = _make_action_button(row, Loc.t("Defend"))
+        _flee_btn = _make_action_button(row, Loc.t("Flee"))
+        _formation_btn = _make_action_button(row, Loc.t("Formation"))
         _attack_btn.pressed.connect(_on_attack_pressed)
         _skill_btn.pressed.connect(_on_skill_pressed)
         _item_btn.pressed.connect(_on_item_pressed)
         _defend_btn.pressed.connect(_on_defend_pressed)
         _flee_btn.pressed.connect(_on_flee_pressed)
+        _formation_btn.pressed.connect(_on_formation_pressed)
         _root.add_child(_menu_panel)
 
 
@@ -143,7 +149,7 @@ func _build_popup() -> void:
         _popup_box = VBoxContainer.new()
         box.add_child(_popup_box)
         var cancel := Button.new()
-        cancel.text = "Cancel (Esc)"
+        cancel.text = Loc.t("Cancel (Esc)")
         cancel.pressed.connect(_close_popup)
         box.add_child(cancel)
         _popup_panel.visible = false
@@ -152,6 +158,86 @@ func _build_popup() -> void:
 
 func _close_popup() -> void:
         _popup_panel.visible = false
+
+
+# ---------- Формация (P9, блок 3) ----------
+
+func _build_formation_panel() -> void:
+        _formation_panel = PanelContainer.new()
+        _formation_panel.position = Vector2(440.0, 200.0)
+        _formation_panel.custom_minimum_size = Vector2(400.0, 0.0)
+        var box := VBoxContainer.new()
+        _formation_panel.add_child(box)
+        var title := Label.new()
+        title.text = Loc.t("Formation (ALT+F)")
+        title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        box.add_child(title)
+        var hint := Label.new()
+        hint.text = Loc.t("Front row: melee take hits. Back row: -50% melee damage (bows/staffs full).")
+        hint.add_theme_font_size_override("font_size", 12)
+        hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        box.add_child(hint)
+        _formation_box = VBoxContainer.new()
+        box.add_child(_formation_box)
+        var close_btn := Button.new()
+        close_btn.text = Loc.t("Close (ALT+F/Esc)")
+        close_btn.pressed.connect(_close_formation_panel)
+        box.add_child(close_btn)
+        _formation_panel.visible = false
+        _root.add_child(_formation_panel)
+
+
+## Открыть/обновить панель формации: живые герои, текущий ряд, кнопка хода.
+func _on_formation_pressed() -> void:
+        if _end_root.visible:
+                return
+        _popup_panel.visible = false
+        for child in _formation_box.get_children():
+                child.queue_free()
+        var party := _living_party()
+        for c in party:
+                var row_line := HBoxContainer.new()
+                var label := Label.new()
+                label.text = "%s — %s" % [c.display_name, Loc.t("front") if c.row == 0 else Loc.t("back")]
+                label.custom_minimum_size = Vector2(220.0, 0.0)
+                row_line.add_child(label)
+                var move_btn := Button.new()
+                move_btn.text = Loc.t("Move to Back") if c.row == 0 else Loc.t("Move to Front")
+                move_btn.pressed.connect(_on_formation_move.bind(c))
+                row_line.add_child(move_btn)
+                _formation_box.add_child(row_line)
+        _formation_panel.visible = true
+
+
+func _on_formation_move(combatant: BattleCombatant) -> void:
+        var new_row := 1 if combatant.row == 0 else 0
+        combatant.row = new_row
+        if combatant.character != null:
+                # Персистентность: будущие бои стартуют с этого ряда.
+                Game.set_formation_row(combatant.character.data.id, new_row)
+                BlackBox.log("formation.battle", {
+                        "char_id": combatant.character.data.id, "new_row": new_row,
+                })
+        _on_formation_pressed()  # перерисовать строки рядов
+
+
+func _close_formation_panel() -> void:
+        _formation_panel.visible = false
+
+
+func formation_panel_visible() -> bool:
+        return _formation_panel != null and _formation_panel.visible
+
+
+func _living_party() -> Array[BattleCombatant]:
+        var scene := _find_battle_scene()
+        if scene == null or scene.manager == null:
+                return []
+        var out: Array[BattleCombatant] = []
+        for c in scene.manager.player_party:
+                if c.is_alive():
+                        out.append(c)
+        return out
 
 
 # ---------- Экран конца боя ----------
@@ -182,12 +268,12 @@ func _build_end_screen() -> void:
         row.add_theme_constant_override("separation", 14)
         box.add_child(row)
         var continue_btn := Button.new()
-        continue_btn.text = "Continue"
+        continue_btn.text = Loc.t("Continue")
         continue_btn.custom_minimum_size = Vector2(140.0, 42.0)
         continue_btn.pressed.connect(func() -> void: end_screen_closed.emit("load_autosave"))
         row.add_child(continue_btn)
         var new_game_btn := Button.new()
-        new_game_btn.text = "New Game"
+        new_game_btn.text = Loc.t("New Game")
         new_game_btn.custom_minimum_size = Vector2(140.0, 42.0)
         new_game_btn.pressed.connect(func() -> void: end_screen_closed.emit("new_game"))
         row.add_child(new_game_btn)
@@ -230,7 +316,7 @@ func toggle_action_menu() -> void:
 
 
 func update_turn_display(round_number: int, queue: TurnQueue, current: BattleCombatant) -> void:
-        _turn_label.text = "Round %d — Turn: %s" % [round_number,
+        _turn_label.text = Loc.t("Round %d — Turn: %s") % [round_number,
                         "—" if current == null else current.display_name]
         var names: Array[String] = []
         if queue != null:
@@ -252,22 +338,22 @@ func show_end_screen(result: String, rewards: Dictionary) -> void:
         _end_root.visible = true
         var defeat := result == "defeat"
         var flee := result == "flee"
-        _end_title.text = "Defeat..." if defeat else ("Escaped!" if flee else "Victory!")
+        _end_title.text = Loc.t("Defeat...") if defeat else (Loc.t("Escaped!") if flee else Loc.t("Victory!"))
         _end_title.add_theme_color_override("font_color",
                         Color(0.9, 0.4, 0.35) if defeat else Color(0.95, 0.85, 0.4))
         var body_lines: Array[String] = []
         if defeat:
-                body_lines.append("Your party has fallen.")
-                body_lines.append("Continue — load the last autosave; New Game — start over.")
+                body_lines.append(Loc.t("Your party has fallen."))
+                body_lines.append(Loc.t("Continue — load the last autosave; New Game — start over."))
         elif flee:
-                body_lines.append("You escaped from the battle.")
-                body_lines.append("The enemy remains at its place.")
+                body_lines.append(Loc.t("You escaped from the battle."))
+                body_lines.append(Loc.t("The enemy remains at its place."))
         else:
                 var xp_lines: Array[String] = []
                 var xp_map: Dictionary = rewards.get("xp", {})
                 for char_id in xp_map:
                         xp_lines.append("%s +%d XP" % [char_id, int(xp_map[char_id])])
-                body_lines.append("Hero XP: " + (", ".join(xp_lines) if not xp_lines.is_empty() else "0"))
+                body_lines.append(Loc.t("Hero XP: ") + (", ".join(xp_lines) if not xp_lines.is_empty() else "0"))
                 var job_map: Dictionary = rewards.get("job_xp", {})
                 var job_lines: Array[String] = []
                 for char_id in job_map:
@@ -275,23 +361,23 @@ func show_end_screen(result: String, rewards: Dictionary) -> void:
                         job_lines.append("%s (F%d/M%d)" % [char_id,
                                         int(entry.get("fighter", 0)), int(entry.get("mage", 0))])
                 if not job_lines.is_empty():
-                        body_lines.append("Job XP (Fighter/Mage): " + ", ".join(job_lines))
-                body_lines.append("Gold: +%d" % int(rewards.get("gold", 0)))
+                        body_lines.append(Loc.t("Job XP (Fighter/Mage): ") + ", ".join(job_lines))
+                body_lines.append(Loc.t("Gold: +%d") % int(rewards.get("gold", 0)))
                 var loot: Array = rewards.get("loot", [])
                 if loot.is_empty():
-                        body_lines.append("Loot: —")
+                        body_lines.append(Loc.t("Loot: —"))
                 else:
                         var loot_lines: Array[String] = []
                         for entry in loot:
                                 loot_lines.append("%s x%d" % [String(entry.get("item_id", "?")),
                                                 int(entry.get("count", 0))])
-                        body_lines.append("Loot: " + ", ".join(loot_lines))
+                        body_lines.append(Loc.t("Loot: ") + ", ".join(loot_lines))
                 var lost: Array = rewards.get("lost_loot", [])
                 for entry in lost:
                         body_lines.append("Inventory full — lost %s x%d" % [
                                         String(entry.get("item_id", "?")), int(entry.get("count", 0))])
                 for level_up in rewards.get("level_ups", []):
-                        body_lines.append("LEVEL UP: %s -> %d" % [
+                        body_lines.append(Loc.t("LEVEL UP: %s -> %d") % [
                                         String(level_up.get("char_id", "?")),
                                         int(level_up.get("new_level", 0))])
         _end_body.text = "\n".join(body_lines)
@@ -307,7 +393,7 @@ func _on_skill_pressed() -> void:
         var spells := _actor_spells(_current_actor)
         if spells.is_empty():
                 return
-        _open_popup("Choose spell")
+        _open_popup(Loc.t("Choose spell"))
         for spell_id in spells:
                 var spell: Dictionary = DB.get_spell(spell_id)
                 if spell.is_empty():
@@ -330,7 +416,7 @@ func _on_item_pressed() -> void:
         var items := _usable_items(_current_actor)
         if items.is_empty():
                 return
-        _open_popup("Choose item (applied to self)")
+        _open_popup(Loc.t("Choose item (applied to self)"))
         for item_id in items:
                 var item := DB.get_item_data(item_id)
                 if item == null:
@@ -386,11 +472,11 @@ func _open_target_popup(spell_id: String = "") -> void:
         enemies_living = _living_enemies()
         if enemies_living.is_empty():
                 return
-        _open_popup("Choose target")
+        _open_popup(Loc.t("Choose target"))
         for e in enemies_living:
                 var btn := Button.new()
                 btn.text = "%s (%d/%d)%s" % [e.display_name, e.current_hp, e.max_hp_of(),
-                                "  row: back" if e.row == 1 else ""]
+                                Loc.t("  row: back") if e.row == 1 else ""]
                 btn.pressed.connect(_on_target_chosen.bind(e.enemy_index, spell_id))
                 _popup_box.add_child(btn)
 
@@ -416,7 +502,19 @@ func _unhandled_input(event: InputEvent) -> void:
         if not _root.visible:
                 return
         if event.is_action_pressed("pause"):
-                toggle_action_menu()
+                # П9: Esc тоглит меню боя; открытая формация закрывается первой.
+                if formation_panel_visible():
+                        _close_formation_panel()
+                else:
+                        toggle_action_menu()
+                get_viewport().set_input_as_handled()
+        elif event.is_action_pressed("formation"):
+                # P9: ALT+F — формация В БОЮ (ход не тратится).
+                if not _end_root.visible:
+                        if formation_panel_visible():
+                                _close_formation_panel()
+                        else:
+                                _on_formation_pressed()
                 get_viewport().set_input_as_handled()
 
 
@@ -474,35 +572,44 @@ func _format_result(result: Dictionary) -> String:
         match String(result.get("type", "")):
                 "attack":
                         if bool(result.get("miss", false)):
-                                return "%s attacks %s — MISS" % [actor, target]
-                        var crit := " CRIT!" if bool(result.get("crit", false)) else ""
-                        return "%s hits %s for %d%s" % [actor, target, int(result.get("damage", 0)), crit]
+                                return Loc.t("%s attacks %s — MISS") % [actor, target]
+                        var crit := Loc.t(" CRIT!") if bool(result.get("crit", false)) else ""
+                        return Loc.t("%s hits %s for %d%s") % [actor, target, int(result.get("damage", 0)), crit]
                 "skill":
                         var spell := String(result.get("spell", "?"))
                         if result.has("revived"):
-                                return "%s casts %s: %s returns to the fight" % [actor, spell,
-                                                String(result.get("revived", "?"))]
+                                return Loc.t("%s casts %s: %s returns to the fight") % [actor,
+                                                Loc.d("spells", spell, "display_name", spell),
+                                                Loc.d("characters", String(result.get("revived", "?")), "display_name",
+                                                                String(result.get("revived", "?")))]
                         if result.has("status"):
-                                return "%s casts %s: %s affected" % [actor, spell,
-                                                String(result.get("target", "self"))]
+                                return Loc.t("%s casts %s: %s affected") % [actor,
+                                                Loc.d("spells", spell, "display_name", spell),
+                                                Loc.t(String(result.get("target", "self")))]
                         if result.has("heal"):
-                                return "%s casts %s: heals self +%d" % [actor, spell, int(result.get("heal", 0))]
+                                return Loc.t("%s casts %s: heals self +%d") % [actor,
+                                                Loc.d("spells", spell, "display_name", spell), int(result.get("heal", 0))]
                         if bool(result.get("miss", false)):
-                                return "%s casts %s — MISS" % [actor, spell]
+                                return Loc.t("%s casts %s — MISS") % [actor,
+                                                Loc.d("spells", spell, "display_name", spell)]
                         if result.has("targets"):
-                                return "%s casts %s: %s (total %d)" % [actor, spell,
+                                return Loc.t("%s casts %s: %s (total %d)") % [actor,
+                                                Loc.d("spells", spell, "display_name", spell),
                                                 ", ".join(result.get("targets", [])), int(result.get("damage", 0))]
-                        return "%s casts %s: %s takes %d%s" % [actor, spell, target,
+                        return Loc.t("%s casts %s: %s takes %d%s") % [actor,
+                                        Loc.d("spells", spell, "display_name", spell), target,
                                         int(result.get("damage", 0)),
-                                        " CRIT!" if bool(result.get("crit", false)) else ""]
+                                        Loc.t(" CRIT!") if bool(result.get("crit", false)) else ""]
                 "item":
-                        return "%s uses %s (+%d HP)" % [actor, String(result.get("item", "?")),
+                        return Loc.t("%s uses %s (+%d HP)") % [actor,
+                                        Loc.d("items", String(result.get("item", "?")), "display_name",
+                                                        String(result.get("item", "?"))),
                                         int(result.get("heal", 0))]
                 "defend":
-                        return "%s defends (+50%% defences)" % actor
+                        return Loc.t("%s defends (+50%% defences)") % actor
                 "flee":
                         if bool(result.get("flee_success", false)):
-                                return "%s escapes the battle!" % actor
-                        return "%s fails to flee!" % actor
+                                return Loc.t("%s escapes the battle!") % actor
+                        return Loc.t("%s fails to flee!") % actor
                 _:
-                        return "%s acts" % actor
+                        return Loc.t("%s acts") % actor

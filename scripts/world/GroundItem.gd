@@ -44,7 +44,7 @@ func _build_visuals() -> void:
 	var display_name := item_id
 	if item != null:
 		color = ItemData.color_for_type(item.item_type)
-		display_name = item.display_name
+		display_name = item.loc_name()
 	# Бокс-плейсхолдер (реальные модели предметов — P5+).
 	var mesh := Assets.placeholder_mesh(Vector3.ONE * BOX_SIZE, color)
 	mesh.position = Vector3(0.0, LIFT_HEIGHT, 0.0)

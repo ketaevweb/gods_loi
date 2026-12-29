@@ -86,6 +86,16 @@ static func _vec3(value: Variant) -> Vector3:
         return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
 
 
+## P10: локализованное имя локации (Loc.d; en -> канон из locations.json).
+func loc_name() -> String:
+        return Loc.d("locations", id, "display_name", display_name)
+
+
+## P10: локализованное описание.
+func loc_description() -> String:
+        return Loc.d("locations", id, "description", description)
+
+
 static func _vec2(value: Variant) -> Vector2:
         var arr: Array = value if value is Array else []
         if arr.size() < 2:

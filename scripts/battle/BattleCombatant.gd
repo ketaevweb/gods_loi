@@ -38,7 +38,9 @@ var damage_taken: int = 0
 static func from_character(ch: Character, battle_row: int) -> BattleCombatant:
         var c := BattleCombatant.new()
         c.source_id = ch.data.id
-        c.display_name = ch.data.display_name
+        # P10: имя боевого юнита локализуется ПРИ СОЗДАНИИ — внутри боя все
+        # ссылки (лог, поиск модели по имени) консистентны, сейв бой не трогает.
+        c.display_name = ch.data.loc_name()
         c.is_player_side = true
         c.character = ch
         c.row = battle_row
@@ -63,7 +65,8 @@ static func from_enemy(data: EnemyData, index: int, difficulty: int) -> BattleCo
         c.enemy_data = data
         c.enemy_index = index
         c.source_id = "%s#%d" % [data.id, index]
-        c.display_name = data.display_name
+        # P10: см. from_character — локализация на создании.
+        c.display_name = data.loc_name()
         c.is_player_side = false
         c.row = 0
         c.current_hp = BattleFormulas.scale_by_difficulty(data.max_hp, difficulty)

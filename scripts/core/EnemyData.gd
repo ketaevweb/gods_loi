@@ -138,3 +138,13 @@ func to_dict() -> Dictionary:
 ## Итоговая инициатива для очереди ходов: dex + база (различает виды, промпт 1.1).
 func total_initiative() -> int:
         return dex + initiative
+
+
+## P10: локализованное имя (Loc.d; en -> канон из enemies.json).
+func loc_name() -> String:
+        return Loc.d("enemies", id, "display_name", display_name)
+
+
+## P10: локализованное описание.
+func loc_description() -> String:
+        return Loc.d("enemies", id, "description", description)

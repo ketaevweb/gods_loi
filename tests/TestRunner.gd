@@ -57,6 +57,13 @@ const MODULES: Array[String] = [
         "res://tests/test_p8_all_quests_completable.gd",
         "res://tests/test_p8_microfixes.gd",
         "res://tests/test_p8_windows.gd",
+        # P9: лагерь/формация в бою/полировка (журнал-время, F1, меню, интро).
+        "res://tests/test_p9_camp.gd",
+        "res://tests/test_p9_formation.gd",
+        "res://tests/test_p9_polish.gd",
+        # P10: локализация (EN/RU) — английские ассерты старых модулей зелёны
+        # за счёт locale=en ниже; русский покрывается test_p10_loc.gd.
+        "res://tests/test_p10_loc.gd",
 ]
 
 
@@ -71,6 +78,11 @@ func _ready() -> void:
         # пишет res://tests/fixtures/*.json и выходит. Сцена, а не --script:
         # в режиме --script autoload НЕ грузятся — FixtureTool не скомпилируется
         # (Identifier not found: Game, проверено P4.5/P5).
+        # P10: тесты (и перегенерация фикстур) гоняются при locale=en — 200+
+        # существующих ассертов с английскими строками остаются зелёными БЕЗ
+        # правок. Прямая запись в values (без emit/save — Settings-тесты и
+        # debounce не задеты). ДО ветки regen-fixtures: фикстуры — английский канон.
+        Settings.values["locale"] = "en"
         if OS.get_cmdline_user_args().has("--regen-fixtures"):
                 var generated: Array = FixtureTool.generate_all(true)
                 print("[TestRunner] --regen-fixtures: перегенерировано %d фикстур" % generated.size())

@@ -46,7 +46,7 @@ func _test_enemies_table() -> void:
         var skeleton := EnemyData.from_dict(DB.get_enemy("skeleton"))
         Assert.assert_eq(int(skeleton.defences.get("death", 0)), 50, "скелет: death 50")
         var rat := EnemyData.from_dict(DB.get_enemy("rat"))
-        Assert.assert_eq(rat.max_hp, 20, "rat hp 20")
+        # P9 (BLOCK 1): баланс v6 — rat 130 (см. BALANCE.md «P9 Balance»).\n        Assert.assert_eq(rat.max_hp, 130, "rat hp 130")
         Assert.assert_eq(rat.xp_reward, 5, "rat xp 5")
         Assert.end_case()
 
@@ -86,9 +86,9 @@ func _test_enemy_data_roundtrip() -> void:
 
 func _test_difficulty_scaling() -> void:
         Assert.begin_case("enemy_data: difficulty scaling — Easy 0.7 / Hard 1.3, floor")
-        Assert.assert_eq(BattleFormulas.scale_by_difficulty(20, 0), 14, "rat hp Easy: 20*0.7=14")
-        Assert.assert_eq(BattleFormulas.scale_by_difficulty(20, 1), 20, "rat hp Normal: 20")
-        Assert.assert_eq(BattleFormulas.scale_by_difficulty(20, 2), 26, "rat hp Hard: 20*1.3=26")
+        Assert.assert_eq(BattleFormulas.scale_by_difficulty(130, 0), 91, "rat hp Easy: 130*0.7=91")
+        Assert.assert_eq(BattleFormulas.scale_by_difficulty(130, 1), 130, "rat hp Normal: 130")
+        Assert.assert_eq(BattleFormulas.scale_by_difficulty(130, 2), 169, "rat hp Hard: 130*1.3=169")
         Assert.assert_eq(BattleFormulas.scale_by_difficulty(3, 0), 2, "melee 8*0.7=5.6 -> 5? нет: 3*0.7=2.1 -> 2")
         Assert.assert_eq(BattleFormulas.scale_by_difficulty(45, 2), 58, "cleric magic Hard: 58 (floor 58.5)")
         # Награда тоже масштабируется (промпт 2.4: xp/gold ×0.7/×1.3).

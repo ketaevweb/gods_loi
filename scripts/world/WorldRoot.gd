@@ -44,6 +44,9 @@ var _inventory_window: Node = null  # CanvasLayer (InventoryWindow.gd), I/Tab (P
 var _dialogue_window: Node = null   # CanvasLayer (DialogueWindow.gd), P5
 var _quest_window: Node = null      # CanvasLayer (QuestWindow.gd), Alt+Q (P8)
 var _journal_window: Node = null    # CanvasLayer (JournalWindow.gd), Alt+J (P8)
+var _camp_window: Node = null       # CanvasLayer (CampWindow.gd), Alt+C (P9)
+var _help_window: Node = null       # CanvasLayer (HelpWindow.gd), F1 (P9)
+var _formation_window: Node = null  # CanvasLayer (FormationWindow.gd), Alt+F в мире (P9)
 var _battle_scene: Node = null      # BattleScene (P6), живёт до конца боя
 var _battle_active: bool = false    # гейт мира: ввод/время/физика стоят в бою
 var _battle_enemy_node: EnemyPlaceholder = null  # враг, с которым начался бой
@@ -117,6 +120,17 @@ func _unhandled_input(event: InputEvent) -> void:
                 return
         if event.is_action_pressed("journal"):
                 _open_journal_window()
+                return
+        # Alt+C — лагерь (P9, мануал p.35), F1 — справка (P9),
+        # Alt+F — формация в мире (P9; переставляет Game.formation).
+        if event.is_action_pressed("camp"):
+                _open_camp_window()
+                return
+        if event.is_action_pressed("help"):
+                _open_help_window()
+                return
+        if event.is_action_pressed("formation"):
+                _open_formation_window()
                 return
         # E — интеракция: NPC -> диалог, выход -> переход, предмет -> подбор,
         # животное -> подсказка (P5).
@@ -462,11 +476,55 @@ func _on_journal_window_closed() -> void:
         _journal_window = null
 
 
+## Alt+C — лагерь (P9, мануал p.35): сон до 06:00, полное hp/mp,
+## расход 1 еда + 1 вода на живого героя. Логика в CampWindow (headless-тестируется).
+func _open_camp_window() -> void:
+        if _camp_window != null:
+                return
+        _camp_window = (load("res://scripts/ui/CampWindow.gd") as GDScript).new()
+        add_child(_camp_window)
+        ModalStack.push(_camp_window)
+        _camp_window.connect("closed", _on_camp_window_closed)
+
+
+func _on_camp_window_closed() -> void:
+        _camp_window = null
+
+
+## F1 — справка (P9, BLOCK 4). В бою не открывается (battle UI layer 50 выше).
+func _open_help_window() -> void:
+        if _help_window != null:
+                return
+        _help_window = (load("res://scripts/ui/HelpWindow.gd") as GDScript).new()
+        add_child(_help_window)
+        ModalStack.push(_help_window)
+        _help_window.connect("closed", _on_help_window_closed)
+
+
+func _on_help_window_closed() -> void:
+        _help_window = null
+
+
+## Alt+F — формация В МИРЕ (P9): перестановка рядов по умолчанию
+## (Game.formation оверрайды; будущие бои стартуют с этих рядов).
+func _open_formation_window() -> void:
+        if _formation_window != null:
+                return
+        _formation_window = (load("res://scripts/ui/FormationWindow.gd") as GDScript).new()
+        add_child(_formation_window)
+        ModalStack.push(_formation_window)
+        _formation_window.connect("closed", _on_formation_window_closed)
+
+
+func _on_formation_window_closed() -> void:
+        _formation_window = null
+
+
 ## P8: тост «Quest completed: <name>» в мире (3.5 с). Скрыт по умолчанию.
 func _on_quest_completed_toast(_quest_id: String, display_name: String) -> void:
         if _toast_label == null:
                 return
-        _toast_label.text = "Quest completed: %s" % display_name
+        _toast_label.text = Loc.t("Quest completed: %s") % display_name
         _toast_label.visible = true
         var timer := get_tree().create_timer(3.5)
         timer.timeout.connect(func() -> void:

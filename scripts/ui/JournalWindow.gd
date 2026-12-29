@@ -81,20 +81,24 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 8)
         margin.add_child(column)
 
-        var title := Assets.make_label("Journal", 24)
+        var title := Assets.make_label(Loc.t("Journal"), 24)
         title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(title)
 
-        var subtitle := Assets.make_label("Vivien records most of her dialogues.", 13)
+        var subtitle := Assets.make_label(Loc.t("Vivien records most of her dialogues."), 13)
         subtitle.modulate = Color(0.65, 0.68, 0.75)
         column.add_child(subtitle)
 
         # Фильтр по типу — кнопки-тумблеры (решение P7.8 против TabContainer).
+        # P10: подписи локализуются, bind-значение остаётся каноническим ключом.
+        const FILTER_LABELS: Dictionary = {
+                "all": "All", "dialogue": "Dialogue", "quest": "Quest", "event": "Event",
+        }
         var filters := HBoxContainer.new()
         filters.add_theme_constant_override("separation", 8)
         for filter_name in ["all", "dialogue", "quest", "event"]:
                 var btn := Button.new()
-                btn.text = filter_name.capitalize()
+                btn.text = Loc.t(String(FILTER_LABELS[filter_name]))
                 btn.custom_minimum_size = Vector2(110.0, 30.0)
                 btn.pressed.connect(_on_filter_pressed.bind(filter_name))
                 filters.add_child(btn)
@@ -116,7 +120,7 @@ func _build_ui() -> void:
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -148,10 +152,11 @@ func _on_quest_updated(_quest_id: String) -> void:
 # ---------- Данные ----------
 
 func _refresh() -> void:
-        for btn in _filter_buttons:
-                btn.modulate = Color(1, 1, 1) if String(btn.text).to_lower() == _filter \
-                                or (_filter == "all" and String(btn.text) == "All") \
-                                else Color(0.6, 0.6, 0.6)
+        # P10: modulate по ПОЗИЦИИ кнопки (текст локализован — сравнение по нему хрупко).
+        const FILTER_ORDER: Array[String] = ["all", "dialogue", "quest", "event"]
+        for i in range(_filter_buttons.size()):
+                var btn_filter := FILTER_ORDER[i] if i < FILTER_ORDER.size() else "all"
+                _filter_buttons[i].modulate = Color(1, 1, 1) if btn_filter == _filter else Color(0.6, 0.6, 0.6)
         for child in _list_box.get_children():
                 child.queue_free()
         var entries: Array = QuestManager.journal_entries()
@@ -166,16 +171,16 @@ func _refresh() -> void:
                 shown += 1
         if shown == 0:
                 var empty := Assets.make_label(
-                                "The journal is empty. Talk to the castle folk - Vivien writes down what matters.", 15)
+                                Loc.t("The journal is empty. Talk to the castle folk - Vivien writes down what matters."), 15)
                 empty.modulate = Color(0.7, 0.7, 0.72)
                 _list_box.add_child(empty)
-        _result_label.text = "%d of %d entries." % [shown, entries.size()]
+        _result_label.text = Loc.t("%d of %d entries.") % [shown, entries.size()]
 
 
 func _make_entry_row(entry: Dictionary, entry_type: String) -> Control:
         var row := VBoxContainer.new()
         row.add_theme_constant_override("separation", 1)
-        var timestamp := String(entry.get("timestamp", "??:??:??"))
+        var timestamp := String(entry.get("timestamp", Loc.t("Day ?, ??:??")))
         var time_label := Assets.make_label("[%s]  %s" % [timestamp, _type_tag(entry_type)], 12)
         time_label.add_theme_color_override("font_color",
                         TYPE_COLORS.get(entry_type, Color(0.7, 0.7, 0.7)))
@@ -192,11 +197,11 @@ func _make_entry_row(entry: Dictionary, entry_type: String) -> Control:
 func _type_tag(entry_type: String) -> String:
         match entry_type:
                 "dialogue":
-                        return "dialogue"
+                        return Loc.t("dialogue")
                 "quest":
-                        return "quest"
+                        return Loc.t("quest")
                 "event":
-                        return "event"
+                        return Loc.t("event")
                 "note":
-                        return "note"
+                        return Loc.t("note")
         return entry_type

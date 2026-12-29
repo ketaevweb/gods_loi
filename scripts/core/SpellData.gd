@@ -117,26 +117,42 @@ static func rank_sufficient(hero_rank: String, required_rank: String) -> bool:
         return hero_idx >= req_idx
 
 
-## Человекочитаемое описание эффекта для окон (Spellbook/Learn).
+## Человекочитаемое описание эффекта для окон (Spellbook/Learn). P10: Loc.t.
 func effect_text() -> String:
         match effect_type:
                 "damage":
-                        return "damage %d (%s)" % [power, school]
+                        return Loc.t("damage %d (%s)") % [power, Loc.t(school)]
                 "heal":
-                        return "heal %d" % power
+                        return Loc.t("heal %d") % power
                 "buff":
                         if extra.has("stat_bonus"):
-                                return "buff %s for %d rounds" % [
-                                                String(extra.get("stat_bonus")), int(extra.get("duration", 0))]
-                        return "buff +50% defences for %d rounds" % int(extra.get("duration", 0))
+                                return Loc.t("buff %s for %d rounds") % [
+                                                Loc.t(String(STAT_LABELS_RU.get(String(extra.get("stat_bonus")), String(extra.get("stat_bonus"))))), int(extra.get("duration", 0))]
+                        return Loc.t("buff +50% defences for %d rounds") % int(extra.get("duration", 0))
                 "debuff":
-                        return "debuff -%d%% defences for %d rounds" % [
+                        return Loc.t("debuff -%d%% defences for %d rounds") % [
                                         roundi(float(extra.get("defence_penalty", 0.0)) * 100.0),
                                         int(extra.get("duration", 0))]
                 "utility":
                         if target_type == "fallen_ally":
-                                return "revive fallen ally (%d%% HP)" % roundi(
+                                return Loc.t("revive fallen ally (%d%% HP)") % roundi(
                                                 float(extra.get("revive_ratio", 0.5)) * 100.0)
-                        return "utility"
+                        return Loc.t("utility")
                 _:
                         return effect_type
+
+
+# P10: подписи статов баффов (значения — английские литералы для Loc.t).
+const STAT_LABELS_RU: Dictionary = {
+        "str": "Str", "dex": "Dex", "int": "Int", "vit": "Vit", "luck": "Luck",
+}
+
+
+## P10: локализованное имя (Loc.d; en -> канон из spells.json).
+func loc_name() -> String:
+        return Loc.d("spells", id, "display_name", display_name)
+
+
+## P10: локализованное описание.
+func loc_description() -> String:
+        return Loc.d("spells", id, "description", description)

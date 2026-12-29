@@ -76,7 +76,7 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 8)
         margin.add_child(column)
 
-        _title_label = Assets.make_label("Quests", 24)
+        _title_label = Assets.make_label(Loc.t("Quests"), 24)
         _title_label.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(_title_label)
 
@@ -84,12 +84,12 @@ func _build_ui() -> void:
         var tabs := HBoxContainer.new()
         tabs.add_theme_constant_override("separation", 10)
         _in_progress_btn = Button.new()
-        _in_progress_btn.text = "In Progress"
+        _in_progress_btn.text = Loc.t("In Progress")
         _in_progress_btn.custom_minimum_size = Vector2(170.0, 34.0)
         _in_progress_btn.pressed.connect(_on_tab_pressed.bind(false))
         tabs.add_child(_in_progress_btn)
         _completed_btn = Button.new()
-        _completed_btn.text = "Completed"
+        _completed_btn.text = Loc.t("Completed")
         _completed_btn.custom_minimum_size = Vector2(170.0, 34.0)
         _completed_btn.pressed.connect(_on_tab_pressed.bind(true))
         tabs.add_child(_completed_btn)
@@ -110,7 +110,7 @@ func _build_ui() -> void:
         var close_row := HBoxContainer.new()
         close_row.alignment = BoxContainer.ALIGNMENT_END
         var close_btn := Button.new()
-        close_btn.text = "Close (Esc)"
+        close_btn.text = Loc.t("Close (Esc)")
         close_btn.custom_minimum_size = Vector2(150.0, 36.0)
         close_btn.pressed.connect(close)
         close_row.add_child(close_btn)
@@ -149,18 +149,18 @@ func _refresh() -> void:
         if _show_completed:
                 var completed := QuestManager.get_completed_quests()
                 if completed.is_empty():
-                        _list_box.add_child(_empty_label("No completed quests yet."))
+                        _list_box.add_child(_empty_label(Loc.t("No completed quests yet.")))
                 for quest in completed:
                         _list_box.add_child(_make_completed_row(quest))
-                _result_label.text = "%d completed." % completed.size()
+                _result_label.text = Loc.t("%d completed.") % completed.size()
         else:
                 var active := QuestManager.get_active_quests()
                 if active.is_empty():
-                        _list_box.add_child(_empty_label(
-                                        "No quests in progress. Talk to the castle folk - work finds the willing."))
+                        _list_box.add_child(_empty_label(Loc.t(
+                                        "No quests in progress. Talk to the castle folk - work finds the willing.")))
                 for quest in active:
                         _list_box.add_child(_make_active_row(quest))
-                _result_label.text = "%d in progress." % active.size()
+                _result_label.text = Loc.t("%d in progress.") % active.size()
 
 
 func _empty_label(text: String) -> Label:
@@ -174,11 +174,15 @@ func _make_active_row(quest: Dictionary) -> Control:
         var box := VBoxContainer.new()
         box.add_theme_constant_override("separation", 2)
         var type_tag := "MAIN QUEST" if String(quest.get("type", "side")) == "main" else "Side quest"
-        var name_label := Assets.make_label("%s  (%s)" % [String(quest.get("display_name", "?")), type_tag], 16)
+        var name_label := Assets.make_label(Loc.t("%s  (%s)") % [
+                        Loc.d("quests", String(quest.get("id", "?")), "display_name",
+                                        String(quest.get("display_name", "?"))), Loc.t(type_tag)], 16)
         name_label.add_theme_color_override("font_color",
                         Color(0.95, 0.85, 0.5) if type_tag == "MAIN QUEST" else Color(0.85, 0.9, 0.95))
         box.add_child(name_label)
-        var stage_label := Assets.make_label(String(quest.get("stage_text", "")), 14)
+        var stage_label := Assets.make_label(Loc.d("quests", String(quest.get("id", "?")),
+                        "stage_%d_description" % int(quest.get("stage_index", 0)),
+                        String(quest.get("stage_text", ""))), 14)
         stage_label.modulate = Color(0.8, 0.82, 0.85)
         box.add_child(stage_label)
         for obj in quest.get("objectives", []):
@@ -191,28 +195,30 @@ func _make_active_row(quest: Dictionary) -> Control:
         return box
 
 
-## Человекочитаемая строка objective: «Kill rat: 3/5».
+## Человекочитаемая строка objective: «Kill rat: 3/5». P10: Loc.t + Loc.target_name.
 func _objective_text(obj: Dictionary) -> String:
         var obj_type := String(obj.get("type", ""))
-        var target := String(obj.get("target", "?"))
+        var target := Loc.target_name(String(obj.get("target", "?")))
         var current := int(obj.get("current", 0))
         var count := int(obj.get("count", 1))
         match obj_type:
                 "kill":
-                        return "Kill %s: %d/%d" % [_pretty(target), current, count]
+                        return Loc.t("Kill %s: %d/%d") % [target, current, count]
                 "collect":
-                        return "Collect %s: %d/%d" % [_pretty(target), current, count]
+                        return Loc.t("Collect %s: %d/%d") % [target, current, count]
                 "talk":
-                        return "Talk to %s: %d/%d" % [_pretty(target), mini(current, count), count]
+                        return Loc.t("Talk to %s: %d/%d") % [target, mini(current, count), count]
                 "reach":
-                        return "Reach %s: %d/%d" % [_pretty(target), current, count]
+                        return Loc.t("Reach %s: %d/%d") % [target, current, count]
                 "kill_and_collect":
-                        return "Defeat %s and take %s: %d/%d" % [
-                                        _pretty(target), _pretty(String(obj.get("item", "item"))), current, count]
-        return "%s %d/%d" % [_pretty(target), current, count]
+                        return Loc.t("Defeat %s and take %s: %d/%d") % [
+                                        target, Loc.target_name(String(obj.get("item", "item"))), current, count]
+        return Loc.t("%s %d/%d") % [target, current, count]
 
 
 ## rat -> Rat; herb_bloodroot -> Bloodroot (для строк окна).
+## P10: имя цели решает Loc.target_name (enemies/items/locations/npcs);
+## _pretty остаётся fallback для неизвестных id.
 func _pretty(id: String) -> String:
         if id.is_empty():
                 return "?"
@@ -224,10 +230,11 @@ func _pretty(id: String) -> String:
 func _make_completed_row(quest: Dictionary) -> Control:
         var box := VBoxContainer.new()
         box.add_theme_constant_override("separation", 2)
-        var name_label := Assets.make_label(String(quest.get("display_name", "?")), 16)
+        var name_label := Assets.make_label(Loc.d("quests", String(quest.get("id", "?")),
+                        "display_name", String(quest.get("display_name", "?"))), 16)
         name_label.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
         box.add_child(name_label)
-        var date_label := Assets.make_label("Completed: %s" % String(quest.get("completed_at", "?")), 13)
+        var date_label := Assets.make_label(Loc.t("Completed: %s") % String(quest.get("completed_at", "?")), 13)
         date_label.modulate = Color(0.6, 0.7, 0.6)
         box.add_child(date_label)
         return box

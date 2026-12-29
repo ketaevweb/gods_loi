@@ -76,7 +76,7 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 8)
         panel.add_child(column)
 
-        var title := Assets.make_label("Local Map — %s" % _location_display_name(), 24)
+        var title := Assets.make_label(Loc.t("Local Map — %s") % _location_display_name(), 24)
         title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
         column.add_child(title)
 
@@ -97,12 +97,12 @@ func _build_ui() -> void:
         column.add_child(row)
 
         var toggle := Button.new()
-        toggle.text = "Traders/Persons"
+        toggle.text = Loc.t("Traders/Persons")
         toggle.custom_minimum_size = Vector2(180.0, 34.0)
         toggle.pressed.connect(_on_toggle_persons)
         row.add_child(toggle)
 
-        _hover_note_text = "LMB — add note, Esc — close"
+        _hover_note_text = Loc.t("LMB — add note, Esc — close")
         var hint := Assets.make_label(_hover_note_text, 14)
         hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         hint.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
@@ -127,7 +127,7 @@ func _panel_style() -> StyleBoxFlat:
 func _location_display_name() -> String:
         var scene := LocationManager.current_scene
         if scene != null and scene.location_data != null:
-                return scene.location_data.display_name
+                return scene.location_data.loc_name()
         return Game.current_location
 
 
@@ -157,12 +157,13 @@ func _redraw_map() -> void:
                 _draw_landmark(landmark)
         for exit_def in data.exits:
                 var pos := LocationData._vec3(exit_def.get("position", [0, 0, 0]))
-                _draw_exit_marker(Vector2(pos.x, pos.z), String(exit_def.get("label", "")))
+                _draw_exit_marker(Vector2(pos.x, pos.z), Loc.t(String(exit_def.get("label", ""))))
         if _show_persons:
                 for npc_def in data.npcs:
                         var pos := LocationData._vec3(npc_def.get("position", [0, 0, 0]))
                         _draw_person_marker(Vector2(pos.x, pos.z),
-                                        String(npc_def.get("display_name", String(npc_def.get("id", "?")))))
+                                        Loc.d("npcs", String(npc_def.get("id", "?")), "display_name",
+                                                        String(npc_def.get("display_name", String(npc_def.get("id", "?"))))))
         # Животные — зелёные точки (живые позиции из сцены).
         for animal in scene.animals:
                 if is_instance_valid(animal):
@@ -323,7 +324,7 @@ func _open_note_popup(at_map_pos: Vector2) -> void:
         _note_popup.add_theme_stylebox_override("panel", style)
         var box := VBoxContainer.new()
         _note_popup.add_child(box)
-        var caption := Assets.make_label("Note text:", 13)
+        var caption := Assets.make_label(Loc.t("Note text:"), 13)
         box.add_child(caption)
         _note_edit = LineEdit.new()
         _note_edit.custom_minimum_size = Vector2(180.0, 28.0)

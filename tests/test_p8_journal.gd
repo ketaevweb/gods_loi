@@ -49,7 +49,9 @@ func _test_auto_entries() -> void:
         var texts := []
         for entry in entries:
                 texts.append(String(entry.get("text", "")))
-        Assert.assert_true(texts.has("Level up: ervin reached level 2."),
+        # P10: в журнале level-up пишется ОТОБРАЖАЕМОЕ имя героя (локализованное):
+        # "Level up: Ervin reached level 2." вместо id. Канон en — "Ervin".
+        Assert.assert_true(texts.has("Level up: Ervin reached level 2."),
                         "level up записан")
         Assert.assert_true(texts.has("Day 2 begins."), "смена дня записана")
         Assert.assert_true(texts.any(func(t) -> bool: return t.contains("The storage is quiet now.")),

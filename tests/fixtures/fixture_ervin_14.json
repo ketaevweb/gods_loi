@@ -260,8 +260,8 @@
 		"world_flags": {
 			"journal": [
 				{
-					"text": "Level up: ervin reached level 14.",
-					"timestamp": "06:03:09",
+					"text": "Level up: Ervin reached level 14.",
+					"timestamp": "Day 1, 06:00",
 					"type": "event"
 				}
 			],
@@ -271,6 +271,6 @@
 			]
 		}
 	},
-	"timestamp": "2026-12-29T06:03:09",
+	"timestamp": "2026-12-29T10:54:50",
 	"version": 1
 }

@@ -10,7 +10,7 @@ extends Node3D
 const INTERACT_RADIUS: float = 2.2
 
 var chest_id: String = ""
-var display_name: String = "Chest"
+var display_name: String = ""   # локализуется в setup (P10)
 var items: Array[Dictionary] = []        # [{item_id, count}] — лут первого открытия
 var interact_radius: float = INTERACT_RADIUS
 var opened: bool = false
@@ -26,7 +26,8 @@ func _ready() -> void:
 
 func setup(id: String, name_text: String, loot: Array[Dictionary]) -> void:
         chest_id = id
-        display_name = name_text
+        # P10: имя сундука локализуется на точке создания (канон в def).
+        display_name = Loc.t(name_text)
         items = loot
         if is_inside_tree():
                 _build_visuals()
@@ -67,7 +68,7 @@ func _build_visuals() -> void:
         # отдельности под любым углом.
         var name_label := Label3D.new()
         name_label.name = "NameLabel"
-        name_label.text = display_name
+        name_label.text = display_name if not display_name.is_empty() else Loc.t("Chest")
         name_label.position = Vector3(0.0, 0.6, 0.0)
         name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         name_label.pixel_size = 0.01
@@ -77,7 +78,7 @@ func _build_visuals() -> void:
         add_child(name_label)
         var hint_label := Label3D.new()
         hint_label.name = "InfoLabel"
-        hint_label.text = "E — %s" % ("inspect" if opened else "open")
+        hint_label.text = Loc.t("E — %s") % (Loc.t("inspect") if opened else Loc.t("open"))
         hint_label.position = Vector3(0.0, 1.05, 0.0)
         hint_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         hint_label.pixel_size = 0.01

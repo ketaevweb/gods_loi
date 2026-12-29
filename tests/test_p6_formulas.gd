@@ -146,6 +146,9 @@ func _test_spell_damage() -> void:
         Assert.begin_case("formulas: магия — абсолютный power × множитель кастера, без крита")
         var cleric_data := EnemyData.from_dict(DB.get_enemy("mortagorn_cleric"))
         var caster := BattleCombatant.from_enemy(cleric_data, 0, 1)
+        # P9 (баланс v6): у клирика magic 195 — фиксируем 45, чтобы проверять
+        # ФОРМУЛУ на эталонных числах независимо от данных баланса.
+        caster.current_magic_power = 45
         var spell: Dictionary = DB.get_spell("death_bolt")
         # Цель без death-защиты: (45*0.01+1)*30 - 0 = 43.5 -> 44.
         var ervin := _make_ervin14()

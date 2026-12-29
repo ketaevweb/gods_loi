@@ -7,7 +7,9 @@ func run_all() -> void:
 	Assert.begin_case("settings: set_value -> файл -> load_settings -> значение прочитано")
 	# Снимок исходных значений для восстановления (не трогаем настройки пользователя).
 	var saved: Dictionary = Settings.values.duplicate(true)
+	# P9 (debounce 250 мс): файл пишется НЕ сразу, а по flush/таймеру.
 	Settings.set_value("vol_music", 0.5)
+	Settings.flush()
 	Assert.assert_approx(float(Settings.get_value("vol_music")), 0.5, 0.001, "get_value вернул 0.5")
 	# Файл записан сиюсекундно (известный техдолг: на каждое движение слайдера).
 	var text := FileAccess.get_file_as_string(Settings.SETTINGS_PATH)

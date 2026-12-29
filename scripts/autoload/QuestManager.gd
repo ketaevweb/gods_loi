@@ -14,7 +14,7 @@
 #    прогресс — «сдать квест без предметов» невозможно.
 # 3. kill/talk — события: on_enemy_killed (из BattleManager.apply_rewards),
 #    on_npc_talked (из DialogueManager.start_dialogue, ПОСЛЕ выбора entry —
-#    текст диалога соответствует НОВОМУ состоянию квеста).
+#    тексты «сдай квест» показываются уже после завершения).
 # 4. kill_and_collect: при убийстве целевого врага предмет выдаётся
 #    ДЕТЕРМИНИРОВАННО (не через loot_table с chance 0.5) — квест не
 #    софтлокается на рандоме.
@@ -42,6 +42,8 @@ func _ready() -> void:
 # ---------- Журнал (Game.world_flags["journal"]) ----------
 
 ## Запись в журнал: {timestamp, text, type}. type: dialogue|quest|event|note.
+## P9: timestamp — ИГРОВОЕ время «Day N, HH:MM» (было реальное системное —
+## в контексте мира выглядит связнее, полировка из приёмки P8).
 func journal_add(text: String, entry_type: String = "event") -> void:
         if text.is_empty():
                 return
@@ -52,12 +54,18 @@ func journal_add(text: String, entry_type: String = "event") -> void:
                 journal = []
                 Game.world_flags[JOURNAL_FLAG_KEY] = journal
         journal.append({
-                "timestamp": Time.get_time_string_from_system(),
+                "timestamp": game_timestamp(),
                 "text": text,
                 "type": entry_type,
         })
         Events.journal_updated.emit()
         BlackBox.log("journal.add", {"type": entry_type})
+
+
+## Единый формат игрового времени журнала: «Day 1, 06:19» (P10: Loc.t —
+## «День 1, 06:19» при locale=ru).
+func game_timestamp() -> String:
+        return Loc.t("Day %d, %02d:%02d") % [Game.day, Game.get_hour(), Game.get_minute()]
 
 
 func journal_entries() -> Array:
@@ -103,9 +111,9 @@ func start_quest(quest_id: String) -> bool:
                 "objectives_current": objectives_current,
                 "completed_at": "",
         }
-        var start_text := data.journal_entry_on_start
+        var start_text := Loc.d("quests", quest_id, "journal_entry_on_start", data.journal_entry_on_start)
         if start_text.is_empty():
-                start_text = "Quest started: %s" % data.display_name
+                start_text = Loc.t("Quest started: %s") % data.loc_name()
         journal_add(start_text, "quest")
         Events.quest_updated.emit(quest_id)
         BlackBox.log("quest.start", {"id": quest_id})
@@ -285,7 +293,7 @@ func _advance_stage(quest_id: String, data: QuestData, state: Dictionary, stage_
         var on_complete: Dictionary = stage.get("on_complete", {})
         var journal_text := String(on_complete.get("journal", ""))
         if not journal_text.is_empty():
-                journal_add(journal_text, "quest")
+                journal_add(Loc.d("quests", quest_id, "on_complete_%d_journal" % stage_index, journal_text), "quest")
         var unlock := String(on_complete.get("unlock_location", ""))
         if not unlock.is_empty():
                 LocationManager.unlock_location(unlock)
@@ -309,14 +317,14 @@ func complete_quest(quest_id: String) -> void:
         if data == null:
                 return
         state["state"] = "completed"
-        state["completed_at"] = "Day %d, %s" % [Game.day, Time.get_time_string_from_system()]
+        state["completed_at"] = game_timestamp()
         _apply_rewards(data)
-        var complete_text := data.journal_entry_on_complete
+        var complete_text := Loc.d("quests", quest_id, "journal_entry_on_complete", data.journal_entry_on_complete)
         if complete_text.is_empty():
-                complete_text = "Quest completed: %s" % data.display_name
+                complete_text = Loc.t("Quest completed: %s") % data.loc_name()
         journal_add(complete_text, "quest")
         Events.quest_updated.emit(quest_id)
-        Events.quest_completed.emit(quest_id, data.display_name)
+        Events.quest_completed.emit(quest_id, data.loc_name())
         BlackBox.log("quest.complete", {
                 "id": quest_id,
                 "xp": int(data.rewards_on_complete.get("xp", 0)),
@@ -381,8 +389,9 @@ func get_active_quests() -> Array[Dictionary]:
                         })
                 out.append({
                         "id": String(quest_id),
-                        "display_name": data.display_name,
+                        "display_name": data.loc_name(),
                         "type": data.type,
+                        "stage_index": stage_index,
                         "stage_text": data.stage_text(stage_index),
                         "objectives": objective_lines,
                 })
@@ -401,7 +410,7 @@ func get_completed_quests() -> Array[Dictionary]:
                         continue
                 out.append({
                         "id": String(quest_id),
-                        "display_name": data.display_name,
+                        "display_name": data.loc_name(),
                         "completed_at": String(state.get("completed_at", "")),
                 })
         return out
@@ -495,7 +504,8 @@ func _on_quest_updated(_quest_id: String) -> void:
 
 
 func _on_level_up(character_id: String, new_level: int) -> void:
-        journal_add("Level up: %s reached level %d." % [character_id, new_level], "event")
+        var hero_name := Loc.d("characters", character_id, "display_name", character_id.capitalize())
+        journal_add(Loc.t("Level up: %s reached level %d.") % [hero_name, new_level], "event")
 
 
 # ---------- Сериализация ----------

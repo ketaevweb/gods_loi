@@ -49,6 +49,12 @@ func _ready() -> void:
 
 # ---------- Построение сцены ----------
 
+## P9 (BLOCK 3): ряд героя = оверрайд Game.formation -> CharacterData.default_row.
+func _row_for(ch: Character) -> int:
+        var override := Game.formation_row_for(ch.data.id)
+        return override if override >= 0 else ch.data.default_row
+
+
 func _build_environment() -> void:
         # Простая «арена»: серо-голубое небо + солнце (решение промпта — свой
         # environment, не среда локации).
@@ -105,7 +111,7 @@ func _start_battle() -> void:
         var rows: Array[int] = []
         for ch in Game.party:
                 party.append(ch)
-                rows.append(ch.data.default_row)
+                rows.append(_row_for(ch))
         manager = BattleManager.new()
         manager.name = "BattleManager"
         add_child(manager)
@@ -146,16 +152,16 @@ func _spawn_models() -> void:
         var front_used := 0
         var back_used := 0
         for ch in Game.party:
-                var pos: Vector3 = front_slots[front_used] if ch.data.default_row == 0 \
+                var pos: Vector3 = front_slots[front_used] if _row_for(ch) == 0 \
                                 else back_slots[back_used]
-                if ch.data.default_row == 0:
+                if _row_for(ch) == 0:
                         front_used += 1
                 else:
                         back_used += 1
                 var holder := _make_model(Vector3(0.55, 1.5, 0.45), ch.data.portrait_color)
                 holder.position = pos
                 add_child(holder)
-                _set_model_label(holder, ch.data.display_name, ch.hp, ch.max_hp)
+                _set_model_label(holder, ch.data.loc_name(), ch.hp, ch.max_hp)
                 _models[ch.data.id] = holder
                 _player_models.append(holder)
         var idx := 0

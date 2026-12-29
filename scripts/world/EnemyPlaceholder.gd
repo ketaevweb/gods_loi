@@ -21,7 +21,8 @@ func setup(id: String, name_override: String = "") -> void:
                 push_warning("EnemyPlaceholder: враг '%s' не найден в enemies.json — плейсхолдер по умолчанию" % id)
                 display_name = id.capitalize()
         else:
-                display_name = String(raw.get("display_name", id)) if name_override.is_empty() else name_override
+                display_name = Loc.d("enemies", id, "display_name", String(raw.get("display_name", id))) \
+                                if name_override.is_empty() else name_override
                 var data := EnemyData.from_dict(raw)
                 size = data.model_size
                 color = data.model_color
@@ -29,7 +30,7 @@ func setup(id: String, name_override: String = "") -> void:
         mesh.position = Vector3(0.0, size.y * 0.5, 0.0)
         add_child(mesh)
         var label := Label3D.new()
-        label.text = "%s — E: battle" % display_name
+        label.text = Loc.t("%s — E: battle") % display_name
         label.position = Vector3(0.0, size.y + 0.5, 0.0)
         label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         label.pixel_size = 0.01

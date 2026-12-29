@@ -13,11 +13,14 @@ const SCENARIOS: Dictionary = {
         "p6": "res://tests/playtest_p6.gd",
         "p7": "res://tests/playtest_p7.gd",
         "p8": "res://tests/playtest_p8.gd",
+        "p9": "res://tests/playtest_p9.gd",
 }
 
 
 func _ready() -> void:
         await get_tree().process_frame
+        # P10: playtest-сценарии p5-p9 ассертят английские строки — locale=en.
+        Settings.values["locale"] = "en"
         print("[PlaytestRunner] Godot %s, headless=%s" % [
                 Engine.get_version_info()["string"], str(DisplayServer.get_name() == "headless"),
         ])

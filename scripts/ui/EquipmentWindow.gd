@@ -88,7 +88,7 @@ func _build_ui() -> void:
                 column.add_child(_make_slot_row(String(slot)))
 
         var back := Button.new()
-        back.text = "Back"
+        back.text = Loc.t("Back")
         back.custom_minimum_size = Vector2(160.0, 38.0)
         back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         back.pressed.connect(close)
@@ -114,7 +114,7 @@ func _make_slot_row(slot: String) -> Control:
         content.add_theme_constant_override("separation", 10)
         row.add_child(content)
 
-        var caption := Assets.make_label(String(Equipment.SLOT_LABELS.get(slot, slot)), 15)
+        var caption := Assets.make_label(Loc.t(String(Equipment.SLOT_LABELS.get(slot, slot))), 15)
         caption.custom_minimum_size = Vector2(110.0, 0.0)
         content.add_child(caption)
 
@@ -124,14 +124,14 @@ func _make_slot_row(slot: String) -> Control:
         content.add_child(name_label)
 
         var props_button := Button.new()
-        props_button.text = "Properties"
+        props_button.text = Loc.t("Properties")
         props_button.custom_minimum_size = Vector2(96.0, 28.0)
         props_button.focus_mode = Control.FOCUS_NONE
         props_button.pressed.connect(_on_props_pressed.bind(slot))
         content.add_child(props_button)
 
         var unequip_button := Button.new()
-        unequip_button.text = "Unequip"
+        unequip_button.text = Loc.t("Unequip")
         unequip_button.custom_minimum_size = Vector2(96.0, 28.0)
         unequip_button.focus_mode = Control.FOCUS_NONE
         unequip_button.pressed.connect(_on_unequip_pressed.bind(slot))
@@ -162,7 +162,7 @@ func _build_props_panel() -> void:
         _props_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
         box.add_child(_props_label)
         var close := Button.new()
-        close.text = "Close"
+        close.text = Loc.t("Close")
         close.custom_minimum_size = Vector2(120.0, 32.0)
         close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         close.pressed.connect(func() -> void: _props_panel.visible = false)
@@ -186,7 +186,7 @@ func _refresh() -> void:
         if ch == null:
                 _title_label.text = "Equipment — нет активного персонажа"
                 return
-        _title_label.text = "Equipment — %s" % ch.data.display_name
+        _title_label.text = Loc.t("Equipment — %s") % ch.data.loc_name()
         for slot in _rows:
                 var item_id := ch.equipment.get_equipped(String(slot))
                 var name_label: Label = _rows[slot]["name_label"]
@@ -198,13 +198,13 @@ func _refresh() -> void:
                         unequip_button.tooltip_text = ""
                         continue
                 var item := DB.get_item_data(item_id)
-                var display := item_id if item == null else item.display_name
+                var display := item_id if item == null else item.loc_name()
                 var soulbound := ch.equipment.is_slot_soulbound(String(slot), ch.data)
-                name_label.text = display + (" (soul-bound)" if soulbound else "")
+                name_label.text = display + (Loc.t(" (soul-bound)") if soulbound else "")
                 name_label.modulate = Color(1.0, 0.85, 0.6) if soulbound else Color(1.0, 1.0, 1.0)
                 # Soul-bound снять нельзя (мануал p.11) — кнопка блокируется.
                 unequip_button.disabled = soulbound
-                unequip_button.tooltip_text = "Soul-bound: cannot be removed" if soulbound else ""
+                unequip_button.tooltip_text = Loc.t("Soul-bound: cannot be removed") if soulbound else ""
 
 
 # ---------- Действия ----------
@@ -228,6 +228,6 @@ func _on_props_pressed(slot: String) -> void:
         var item := DB.get_item_data(item_id)
         if item == null:
                 return
-        _props_title.text = item.display_name
+        _props_title.text = item.loc_name()
         _props_label.text = item.properties_text()
         _props_panel.visible = true

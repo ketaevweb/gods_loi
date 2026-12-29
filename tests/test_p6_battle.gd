@@ -268,11 +268,11 @@ func _test_poison_tick_kills_round_end() -> void:
         # Горение на живом враге: тик в начале НОВОГО раунда уменьшает HP.
         Game.new_game(409)
         var bear_combat := BattleCombatant.from_enemy(EnemyData.from_dict(DB.get_enemy("bear")), 0, 1)
-        Assert.assert_eq(bear_combat.current_hp, 120, "bear hp 120 (Normal)")
+        Assert.assert_eq(bear_combat.current_hp, 1100, "bear hp 1100 (Normal, P9 v6)")
         bear_combat.add_status("burning", 2)
         var tick := bear_combat.tick_round_statuses()
         Assert.assert_true(int(tick["burning"]) > 0, "горение сняло HP")
-        Assert.assert_true(bear_combat.current_hp < 120, "HP уменьшился")
+        Assert.assert_true(bear_combat.current_hp < 1100, "HP уменьшился")
         Assert.end_case()
 
 
@@ -289,7 +289,7 @@ func _test_balance_simulator() -> void:
                 var rows: Array[int] = [0]
                 var stats := BalanceSimulator.run_battle_simulation(solo, rows, ["rat"], diff, 10, 5000 + diff)
                 Assert.assert_approx(float(stats["win_rate"]), 1.0, 1e-6,
-                                "Ervin14 vs rat, diff %d: win 100%% (урон ~279 >> hp 20)" % diff)
+                                "Ervin14 vs rat, diff %d: win 100%% (урон ~279 >> hp 130)" % diff)
                 Assert.assert_true(float(stats["avg_turns"]) >= 1.0, "rounds >= 1")
                 Assert.assert_true(float(stats["avg_dps_out"]) > 0.0, "DPS out > 0")
         # Сценарий 2: Ervin1 vs rat (промпт ожидал 60-80%: при данных калибровки
@@ -321,8 +321,9 @@ func _test_balance_simulator() -> void:
                         "Ervin14 vs rat x3 Hard: %.0f%%" % (float(stats3["win_rate"]) * 100.0))
         # Сценарий 5: соло Ervin1 vs bear Hard — медвежья берлога для опыта lvl 1.
         var stats4 := BalanceSimulator.run_battle_simulation(solo1, rows1, ["bear"], 2, 10, 9000)
-        Assert.assert_true(float(stats4["win_rate"]) >= 0.4 and float(stats4["win_rate"]) <= 1.0,
-                "Ervin1 vs bear Hard: %.0f%% в [40%%, 100%%]" % (float(stats4["win_rate"]) * 100.0))
+        # P9 (BLOCK 1, v6): медведь 1100hp/340melee — соло Ervin1 обречён.
+        Assert.assert_true(float(stats4["win_rate"]) <= 0.15,
+                "Ervin1 vs bear Hard: %.0f%% <= 15%% (P9-семантика медведя)" % (float(stats4["win_rate"]) * 100.0))
         # Game не мутирован (снапшот восстановлен): золото вернулось.
         Assert.assert_eq(Game.gold, gold_before, "золото восстановлено после симуляций")
         # Печать таблицы (промпт: агент смотрит глазами).

@@ -148,3 +148,8 @@ func to_dict() -> Dictionary:
                 "portrait_color": portrait_color.to_html(true),
                 "model_path": model_path,
         }
+
+
+## P10: локализованное имя героя (Loc.d; en -> канон из characters.json).
+func loc_name() -> String:
+        return Loc.d("characters", id, "display_name", display_name)

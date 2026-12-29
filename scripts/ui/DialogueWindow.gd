@@ -94,7 +94,7 @@ func _build_ui() -> void:
                 column.add_child(_options_box)
 
         var close_button := Button.new()
-        close_button.text = "Close"
+        close_button.text = Loc.t("Close")
         close_button.custom_minimum_size = Vector2(160.0, 38.0)
         close_button.pressed.connect(_close)
         var row := HBoxContainer.new()
@@ -106,18 +106,18 @@ func _build_ui() -> void:
         if not trader.is_empty():
                 if trader_id == "magister_orlof":
                         var learn_btn := Button.new()
-                        learn_btn.text = "Learn"
+                        learn_btn.text = Loc.t("Learn")
                         learn_btn.custom_minimum_size = Vector2(130.0, 38.0)
                         learn_btn.pressed.connect(_on_learn_pressed)
                         row.add_child(learn_btn)
                 elif trader_id == "alchemist_mira":
                         var alchemy_btn := Button.new()
-                        alchemy_btn.text = "Alchemy"
+                        alchemy_btn.text = Loc.t("Alchemy")
                         alchemy_btn.custom_minimum_size = Vector2(130.0, 38.0)
                         alchemy_btn.pressed.connect(_on_alchemy_pressed)
                         row.add_child(alchemy_btn)
                 var trade_btn := Button.new()
-                trade_btn.text = "Trade"
+                trade_btn.text = Loc.t("Trade")
                 trade_btn.custom_minimum_size = Vector2(130.0, 38.0)
                 # Orlof не торгует предметами (items_buy пуст) — Trade только у остальных.
                 trade_btn.visible = not (trader.get("items_buy", []) as Array).is_empty() \
@@ -138,11 +138,11 @@ func _node_text() -> String:
         if use_manager and DialogueManager.is_active():
                 var node := DialogueManager.get_current_node()
                 if not node.is_empty():
-                        return String(node.get("text", ""))
+                        return Loc.dd(dialogue_id, DialogueManager.current_node_id, String(node.get("text", "")))
         var dialogue: Dictionary = DB.get_dialogue(dialogue_id)
         if not dialogue.is_empty():
-                return String(dialogue.get("text", ""))
-        return "Hello, I am %s." % npc_display_name
+                return Loc.dd(dialogue_id, "start", String(dialogue.get("text", "")))
+        return Loc.t("Hello, I am %s.") % npc_display_name
 
 
 ## Перестроить кнопки опций по get_visible_options() (фильтр условий).
@@ -153,7 +153,8 @@ func _refresh_options() -> void:
                 child.queue_free()
         var options := DialogueManager.get_visible_options()
         for i in range(options.size()):
-                var option_text := String(options[i].get("text", "Next"))
+                var option_text := Loc.do_(dialogue_id, DialogueManager.current_node_id, i,
+                                String(options[i].get("text", "Next")))
                 var btn := Button.new()
                 btn.text = "> %s" % option_text
                 btn.alignment = HORIZONTAL_ALIGNMENT_LEFT

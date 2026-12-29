@@ -54,7 +54,7 @@ func start_dialogue(npc_id: String) -> String:
 	# 3) Журнал: только диалоги с флагом journal (решение 4).
 	var entry := _entry(entry_id)
 	if bool(entry.get("journal", false)) or bool(node.get("journal", false)):
-		QuestManager.journal_add("Spoke with %s." % _npc_display_name(npc_id), "dialogue")
+		QuestManager.journal_add(Loc.t("Spoke with %s.") % Loc.npc_instrumental(npc_id, _npc_display_name(npc_id)), "dialogue")
 	# 4) Действия start-узла (решение 3: действия выполняются при входе).
 	apply_actions(node.get("actions", []))
 	Events.dialogue_started.emit(npc_id)
@@ -118,7 +118,7 @@ func choose_option(index: int) -> String:
 	current_node_id = next_id
 	var node := get_current_node()
 	if bool(node.get("journal", false)):
-		QuestManager.journal_add("Spoke with %s." % _npc_display_name(active_npc_id), "dialogue")
+		QuestManager.journal_add(Loc.t("Spoke with %s.") % Loc.npc_instrumental(active_npc_id, _npc_display_name(active_npc_id)), "dialogue")
 	apply_actions(node.get("actions", []))
 	BlackBox.log("dialogue.node", {"npc": active_npc_id, "node": next_id})
 	return next_id

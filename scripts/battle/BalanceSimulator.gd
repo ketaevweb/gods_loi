@@ -17,10 +17,20 @@ const RUN_SEED_STEP: int = 7919
 ## Запуск n_runs боёв. Возвращает:
 ## {"n", "win_rate", "avg_turns", "avg_dps_out", "avg_dps_in",
 ##  "results": [{run, result, rounds, dps_out, dps_in}]}
+## P9 (фиксы изоляции, найдены зонами P9):
+##   1) параметр party раньше ИГНОРИРОВАЛСЯ — start_battle(Game.party, ...):
+##      «соло»-сценарии молча гоняли партию из 4 героев. Теперь состав
+##      ремапится по data.id каждый прогон;
+##   2) протухшие ссылки: deserialize пересобирает Game.party НОВЫМИ
+##      Character — стартовать боем со старыми объектами нельзя (hp/уровни
+##      «залипали»). Объекты берутся ЗАНОВО после каждого deserialize.
 static func run_battle_simulation(party: Array[Character], party_rows: Array[int],
                 enemy_ids: Array[String], difficulty: int, n_runs: int,
                 base_seed: int = 12345) -> Dictionary:
         var snapshot := Game.serialize()
+        var ids: Array[String] = []
+        for ch in party:
+                ids.append(ch.data.id)
         var results: Array = []
         var wins := 0
         var turns_sum := 0
@@ -29,8 +39,9 @@ static func run_battle_simulation(party: Array[Character], party_rows: Array[int
         for run in range(n_runs):
                 Game.deserialize(snapshot)
                 Game.rng.seed = base_seed + run * RUN_SEED_STEP
+                var run_party: Array[Character] = _party_members_by_id(ids)
                 var manager := BattleManager.new()
-                manager.start_battle(Game.party, party_rows, enemy_ids, difficulty)
+                manager.start_battle(run_party, party_rows, enemy_ids, difficulty)
                 var rounds := _run_loop(manager)
                 var win := manager.result == "victory"
                 if win:
@@ -56,6 +67,23 @@ static func run_battle_simulation(party: Array[Character], party_rows: Array[int
                 "avg_dps_in": dps_in_sum / float(n),
                 "results": results,
         }
+
+
+## P9: свежие объекты партии по id (после deserialize Game.party — НОВЫЕ
+## Character; старт боя по старым ссылкам = протухшие hp/уровни).
+static func _party_members_by_id(ids: Array[String]) -> Array[Character]:
+        var out: Array[Character] = []
+        for id in ids:
+                var found: Character = null
+                for ch in Game.party:
+                        if ch != null and ch.data.id == id:
+                                found = ch
+                                break
+                if found != null:
+                        out.append(found)
+                else:
+                        push_warning("BalanceSimulator: '%s' нет в Game.party — пропущен" % id)
+        return out
 
 
 ## Крутит бой до конца. Политика игрока: mage с доступным Damaging-закл. —

@@ -80,7 +80,7 @@ func _build_ui() -> void:
 	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
 
-	var title := Assets.make_label("Preview", 24)
+	var title := Assets.make_label(Loc.t("Preview"), 24)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
@@ -92,13 +92,13 @@ func _build_ui() -> void:
 	_viewport_container.gui_input.connect(_on_preview_input)
 	column.add_child(_viewport_container)
 
-	var hint := Assets.make_label("LMB drag — rotate, mouse wheel — zoom", 13)
+	var hint := Assets.make_label(Loc.t("LMB drag — rotate, mouse wheel — zoom"), 13)
 	hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(hint)
 
 	var back := Button.new()
-	back.text = "Back"
+	back.text = Loc.t("Back")
 	back.custom_minimum_size = Vector2(160.0, 38.0)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(close)
