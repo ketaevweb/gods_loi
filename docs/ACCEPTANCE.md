@@ -9,7 +9,7 @@
 
 Автотесты: **TestRunner 185/185** (+36 P8), **PlaytestRunner p8 6/6** (p5 8/8, p6 4/4, p7 7/7),
 check_p1 138, p2 177, p3 38, p4 133, p5 92, p6 67, p7 109, **p8 89**, check_rand 0;
-smoke Main.tscn 0. Скриншоты: 40 PNG в `download/screenshots_p8/` (40-46 + 47 новые). Ручная приёмка:
+smoke Main.tscn 0. Скриншоты: 39 PNG в `download/screenshots_p8/` (40-46 + 47 новые). Ручная приёмка:
 
 ## A8. BLOCK 0 — микрофиксы приёмки P7
 - [ ] A8.1. `47_chest_labels.png`: сундук — «Storage chest» и «E — open» на РАЗНЫХ высотах (два Label3D, без наложения).
