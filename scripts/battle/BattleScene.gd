@@ -111,7 +111,8 @@ func _start_battle() -> void:
         var rows: Array[int] = []
         for ch in Game.party:
                 party.append(ch)
-                rows.append(_row_for(ch))
+                var override_row := Game.formation_row_for(ch.data.id)
+                rows.append(ch.data.default_row if override_row == -1 else override_row)
         manager = BattleManager.new()
         manager.name = "BattleManager"
         add_child(manager)

@@ -39,7 +39,7 @@ static func run_battle_simulation(party: Array[Character], party_rows: Array[int
         for run in range(n_runs):
                 Game.deserialize(snapshot)
                 Game.rng.seed = base_seed + run * RUN_SEED_STEP
-                var run_party: Array[Character] = _party_members_by_id(ids)
+                var run_party: Array[Character] = _party_member_by_id(ids)
                 var manager := BattleManager.new()
                 manager.start_battle(run_party, party_rows, enemy_ids, difficulty)
                 var rounds := _run_loop(manager)
@@ -71,7 +71,7 @@ static func run_battle_simulation(party: Array[Character], party_rows: Array[int
 
 ## P9: свежие объекты партии по id (после deserialize Game.party — НОВЫЕ
 ## Character; старт боя по старым ссылкам = протухшие hp/уровни).
-static func _party_members_by_id(ids: Array[String]) -> Array[Character]:
+static func _party_member_by_id(ids: Array[String]) -> Array[Character]:
         var out: Array[Character] = []
         for id in ids:
                 var found: Character = null

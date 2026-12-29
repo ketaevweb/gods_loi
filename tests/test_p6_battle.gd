@@ -316,14 +316,21 @@ func _test_balance_simulator() -> void:
         Game.set_active(1)
         Game.set_stats_for_test(14, 30, 10, 18, 45, 21)
         var solo2: Array[Character] = [Game.get_active_character()]
-        var stats3 := BalanceSimulator.run_battle_simulation(solo2, [0], ["rat", "rat", "rat"], 2, 10, 8000)
-        Assert.assert_true(float(stats3["win_rate"]) >= 0.5,
-                        "Ervin14 vs rat x3 Hard: %.0f%%" % (float(stats3["win_rate"]) * 100.0))
-        # Сценарий 5: соло Ervin1 vs bear Hard — медвежья берлога для опыта lvl 1.
-        var stats4 := BalanceSimulator.run_battle_simulation(solo1, rows1, ["bear"], 2, 10, 9000)
+        # P9: rat x3 NORMAL — крысы 280 melee против def 298 Эрвина = min 1 урона,
+        # Ervin14 выносит по крысе за удар -> win >= 85%.
+        var stats3 := BalanceSimulator.run_battle_simulation(solo2, [0], ["rat", "rat", "rat"], 1, 10, 8000)
+        Assert.assert_true(float(stats3["win_rate"]) >= 0.85,
+                        "rat x3 Normal: %.0f%% >= 85" % (float(stats3["win_rate"]) * 100.0))
+        # Сценарий 5 (P9): соло Ervin1 vs bear NORMAL — медведь 1100hp/340melee:
+        # для lvl 1 это смерть (Ervin1 <= 15%). ВАЖНО: свежий new_game — solo1
+        # протух после Ervin14-сценария (Game.party пересобран новыми объектами).
+        Game.new_game(414)
+        var solo5: Array[Character] = [Game.party[1]]
+        var rows5: Array[int] = [0]
+        var stats4 := BalanceSimulator.run_battle_simulation(solo5, rows5, ["bear"], 1, 10, 9000)
         # P9 (BLOCK 1, v6): медведь 1100hp/340melee — соло Ervin1 обречён.
         Assert.assert_true(float(stats4["win_rate"]) <= 0.15,
-                "Ervin1 vs bear Hard: %.0f%% <= 15%% (P9-семантика медведя)" % (float(stats4["win_rate"]) * 100.0))
+                "Ervin1 vs bear Normal: %.0f%% <= 15" % (float(stats4["win_rate"]) * 100.0))
         # Game не мутирован (снапшот восстановлен): золото вернулось.
         Assert.assert_eq(Game.gold, gold_before, "золото восстановлено после симуляций")
         # Печать таблицы (промпт: агент смотрит глазами).
@@ -336,5 +343,5 @@ func _test_balance_simulator() -> void:
         print("[BALANCE] ", BalanceSimulator.format_table("Ervin14 vs rat diff2 (x3)", stats3))
         print("[BALANCE] ", BalanceSimulator.format_table("Ervin14+Lyra14 vs cleric", stats2))
         print("[BALANCE] ", BalanceSimulator.format_table("Ervin1 vs rat", stats1))
-        print("[BALANCE] ", BalanceSimulator.format_table("Ervin1 vs bear Hard", stats4))
+        print("[BALANCE] ", BalanceSimulator.format_table("Ervin1 vs bear Normal", stats4))
         Assert.end_case()

@@ -94,26 +94,26 @@ func _build_visuals() -> void:
 	match animal_type:
 		"chicken":
 			body.mesh = _box(Vector3(0.35, 0.35, 0.45), Color(0.85, 0.72, 0.5))
-			label_text = "Chicken"
+			label_text = Loc.t("Chicken")
 			_add_comb()
 		"dog":
 			body.mesh = _box(Vector3(0.5, 0.55, 0.9), Color(0.55, 0.48, 0.4))
-			label_text = "Dog"
+			label_text = Loc.t("Dog")
 		"rat":
 			body.mesh = _box(Vector3(0.28, 0.22, 0.5), Color(0.35, 0.33, 0.3))
-			label_text = "Rat"
+			label_text = Loc.t("Rat")
 		"mouse":
 			body.mesh = _box(Vector3(0.16, 0.13, 0.28), Color(0.45, 0.42, 0.38))
-			label_text = "Mouse"
+			label_text = Loc.t("Mouse")
 		"snake":
 			body.mesh = _box(Vector3(0.16, 0.14, 0.8), Color(0.3, 0.5, 0.32))
-			label_text = "Snake"
+			label_text = Loc.t("Snake")
 		"butterfly":
 			body.mesh = _sphere(0.14, Color(0.85, 0.55, 0.2))
 			label_text = ""
 		_:
 			body.mesh = _box(Vector3(0.3, 0.3, 0.3), Color(0.6, 0.6, 0.6))
-			label_text = animal_type
+			label_text = Loc.t(animal_type)
 	body.position = Vector3(0.0, 0.2, 0.0)
 	add_child(body)
 	if not label_text.is_empty():

@@ -7,6 +7,7 @@ extends Node2D
 
 const RADIUS: float = 120.0
 const RAY_LENGTH: float = 52.0
+const ROTATION_SPEED: float = 0.25
 const RAY_COUNT: int = 12
 const GOLD: Color = Color(0.9, 0.82, 0.55, 0.9)
 const GOLD_DIM: Color = Color(0.62, 0.55, 0.35, 0.8)
@@ -22,7 +23,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
         var center := Vector2.ZERO
         # Медленное вращение внешней октаграммы.
-        var spin := _time * 0.35
+        var spin := _time * ROTATION_SPEED
         # Лучи вокруг (8 основных + 4 диагональных малых).
         for i in range(RAY_COUNT):
                 var angle := TAU * float(i) / float(RAY_COUNT) + spin
@@ -50,5 +51,4 @@ func _draw_square(center: Vector2, r: float, angle: float) -> void:
         for i in range(5):
                 var a := angle + PI * 0.25 + TAU * float(i % 4) / 4.0
                 points.append(center + Vector2(cos(a), sin(a)) * r)
-        for i in range(4):
-                draw_line(points[i], points[i + 1], GOLD, 1.8, true)
+        draw_polyline(points, GOLD, 1.8, true)

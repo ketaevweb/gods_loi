@@ -87,6 +87,11 @@ func _run_all() -> void:
         await _shot_quest_complete()          # 45 (тост "Quest completed")
         await _shot_quest_completed()         # 41 (вкладка Completed)
         await _shot_journal()                 # 42 (журнал с записями)
+        # P9: интро-лор, лагерь, формация в бою, справка.
+        await _shot_intro()                   # 48
+        await _shot_camp()                    # 50
+        await _shot_formation_battle()        # 51
+        await _shot_help()                    # 52
 
 
 # ---------- Сценарии ----------
@@ -897,3 +902,63 @@ func _find_subviewport(window: Variant) -> SubViewport:
 func _frames(count: int) -> void:
         for i in range(count):
                 await get_tree().process_frame
+
+
+# ---------- P9: интро / лагерь / формация в бою / справка ----------
+
+func _shot_intro() -> void:
+        var intro: Node = (load("res://scripts/ui/IntroOverlay.gd") as GDScript).new()
+        add_child(intro)
+        intro._show_screen(0)
+        await _frames(6)
+        await shot("48_intro")
+        intro.queue_free()
+        await _frames(2)
+
+
+func _shot_camp() -> void:
+        _world._open_camp_window()
+        await _frames(4)
+        await shot("50_camp")
+        if _world._camp_window != null:
+                _world._camp_window.close()
+                await _frames(2)
+
+
+func _shot_formation_battle() -> void:
+        if LocationManager.current_scene == null:
+                return
+        var fake := EnemyPlaceholder.new()
+        LocationManager.current_scene.add_child(fake)
+        fake.setup("wolf")
+        _world.start_battle_for_enemy(fake)
+        await _frames(8)
+        var battle := _battle()
+        if battle == null:
+                return
+        battle._ui._on_formation_pressed()
+        await _frames(3)
+        await shot("51_formation_battle")
+        battle._ui._close_formation_panel()
+        # Завершаем бой победой, чтобы мир вернулся в обычное состояние.
+        var guard := 0
+        while not battle.manager.finished and guard < 300:
+                guard += 1
+                var actor = battle.manager.current_actor
+                if actor == null:
+                        break
+                if actor.is_player_side:
+                        battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                else:
+                        battle.manager.execute_enemy_action()
+                await _frames(6)
+        await _frames(6)
+
+
+func _shot_help() -> void:
+        _world._open_help_window()
+        await _frames(4)
+        await shot("52_help")
+        if _world._help_window != null:
+                _world._help_window.close()
+                await _frames(2)

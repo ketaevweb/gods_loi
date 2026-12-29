@@ -23,7 +23,11 @@ func _ready() -> void:
 func on_new_game() -> void:
 	Game.new_game()
 	_dismiss_menu()
-	# P9 (BLOCK 5): интро-лор (3 экрана) ДО мира; мир — по intro_finished.
+	_show_intro()
+
+
+## P9 (BLOCK 5): интро-лор (3 экрана) ДО мира; мир — по intro_finished.
+func _show_intro() -> void:
 	_intro = (load("res://scripts/ui/IntroOverlay.gd") as GDScript).new()
 	add_child(_intro)
 	_intro.connect("intro_finished", _on_intro_finished)
