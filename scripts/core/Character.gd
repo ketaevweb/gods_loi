@@ -442,6 +442,12 @@ func cast_blocker(spell_id: String, in_battle: bool = false) -> String:
         return ""
 
 
+## Булева обёртка над cast_blocker (контракт промпта 1.3):
+## can_cast(spell_id, in_battle) -> bool — ранг/уровень/мана/(вне боя: тип эффекта).
+func can_cast(spell_id: String, in_battle: bool = false) -> bool:
+        return cast_blocker(spell_id, in_battle).is_empty()
+
+
 ## Каст вне боя (SpellbookWindow). В бою заклинания идут через
 ## BattleManager._perform_action — этот метод там НЕ вызывается.
 ## Результат: {ok: bool, reason: String, ...эффекты}.
