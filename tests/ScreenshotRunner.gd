@@ -100,6 +100,80 @@ func _run_all() -> void:
         await _shot_camp()                    # 50
         await _shot_formation_battle()        # 51
         await _shot_help()                    # 52
+        # P12: прокачка/перки/карьера (в конце — смена режима не влияет на ранние кадры).
+        await _shot_levelup_window()          # 70
+        await _shot_choose_perk()             # 71
+        await _shot_career_tree()             # 72
+
+
+# ---------- P12: прокачка 2.0 ----------
+
+## 70: окно level-up (manual mode) — unspent 3, 5 кнопок [+], 3 перка.
+func _shot_levelup_window() -> void:
+        Settings.values["level_up_mode"] = "manual"
+        # Страховка: незакрытый экран конца боя держит battle_active — level-up
+        # уйдёт в очередь, окно не откроется. Закрываем (фикс P12 в _end_battle
+        # закрывает штатно; тут — защита от будущих регрессий съёмки).
+        var stale := _battle()
+        if stale != null and stale.manager != null and stale.manager.finished \
+                        and stale._ui != null and stale._ui._end_root.visible:
+                stale._ui.end_screen_closed.emit("load_autosave")
+                await _frames(6)
+        Game.set_active(1)
+        for i in range(3):
+                Game.debug_levelup()
+        await _frames(4)
+        var win: Node = _world._level_up_window
+        if win == null:
+                Settings.values["level_up_mode"] = "auto"
+                return
+        await shot("70_levelup_window")
+        win.close()
+        await _frames(2)
+
+
+## 71: выбор перка — первая карточка нажата (золотая, остальные disabled).
+func _shot_choose_perk() -> void:
+        Game.set_active(1)
+        Game.debug_levelup()  # ещё level-up -> окно снова
+        await _frames(4)
+        var win: Node = _world._level_up_window
+        if win == null:
+                Settings.values["level_up_mode"] = "auto"
+                return
+        var offered: Array = win._offered_perks
+        if offered.size() > 0:
+                (win._perk_buttons[String(offered[0])] as Button).emit_signal("pressed")
+        await _frames(2)
+        await shot("71_choose_perk")
+        # Чистим состояние: закрыть окно, авто-распределить накопленное.
+        win.close()
+        await _frames(2)
+        var ch := Game.get_active_character()
+        if ch != null:
+                ch.auto_allocate_all()
+        Settings.values["level_up_mode"] = "auto"
+
+
+## 72: карьерное дерево из StatsWindow (Ervin — Fighter Adept, способности).
+func _shot_career_tree() -> void:
+        Game.set_active(1)
+        _world._open_stats_window()
+        await _frames(4)
+        var stats: Node = _world._stats_window
+        if stats == null:
+                return
+        stats._on_jobs_pressed()
+        await _frames(4)
+        if stats._career_window == null:
+                stats.close()
+                await _frames(2)
+                return
+        await shot("72_career_tree")
+        stats._career_window.close()
+        await _frames(2)
+        stats.close()
+        await _frames(2)
 
 
 # ---------- P11: боевая система 2.0 ----------
@@ -128,6 +202,14 @@ func _end_battle(battle: Node) -> void:
                         battle.manager.execute_enemy_action()
                 await _frames(5)
         await _frames(4)
+        # ФИКС P12: закрывать экран конца боя. Раньше победные/беглые экраны
+        # оставались открытыми — следующий _start_quick_battle ОТКЛОНЯЛСЯ
+        # (battle_active), и кадры 61-64/66 снимались по устаревшей сцене боя.
+        # Поймано диагностикой REJECTED при съёмке P12 (STATUS).
+        if battle.manager != null and battle.manager.finished \
+                        and battle._ui != null and battle._ui._end_root.visible:
+                battle._ui.end_screen_closed.emit("load_autosave")
+                await _frames(6)
 
 
 func _shot_abilities_menu() -> void:
@@ -1068,6 +1150,11 @@ func _shot_formation_battle() -> void:
                         battle.manager.execute_enemy_action()
                 await _frames(6)
         await _frames(6)
+        # ФИКС P12: закрыть экран конца боя (как в _end_battle).
+        if battle.manager != null and battle.manager.finished \
+                        and battle._ui != null and battle._ui._end_root.visible:
+                battle._ui.end_screen_closed.emit("load_autosave")
+                await _frames(6)
 
 
 func _shot_help() -> void:

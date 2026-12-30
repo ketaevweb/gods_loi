@@ -142,7 +142,7 @@
 	{
 		"id": "dodge_master",
 		"display_name": "Dodge Master",
-		"description": "Back-row dodge bonus improved: -0.25 instead of -0.15 to attacker's hit chance.",
+		"description": "Back-row dodge: -0.25 instead of -0.15 vs archers.",
 		"category": "ranged",
 		"min_level": 2,
 		"prerequisites": [],

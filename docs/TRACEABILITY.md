@@ -65,7 +65,7 @@
 
 | Manual | Требование | Реализация | Тест | Статус |
 |---|---|---|---|---|
-| p.12 | Статы Str/Dex/Int/Vit/Luck, рост по циклу | `CharacterData.growth_cycle` + `_apply_growth` | test_stats_formula | done |
+| p.12 | Статы Str/Dex/Int/Vit/Luck, рост по циклу | `CharacterData.growth_cycle` + `_apply_growth`; **P12: manual mode — свободные очки (`allocate_point`, LevelUpWindow) + перки 1-из-3** | test_stats_formula, test_p12_points, test_p12_perks | done (P12: ручное распределение) |
 | p.13 | Ранги Apprentice→Master, xp пороги | `DEFAULT_JOB_THRESHOLDS/RANKS` (упрощение P2; покупка у мастеров — P7) | test_stats_formula | partial (P7) |
 
 ## Стр. 4 — SPECIAL EDITION (животные)
@@ -128,3 +128,11 @@
 | p.13 | job XP за действия (Fighter — удары, Mage — касты) | mage job-xp за каст вне боя (+2) и в бою (+3, P6) | test_p7_spellbook (каст учит) | partial (job XP «по действию» для победы — упрощение P6 сохраняется) |
 
 - P11: abilities/статусы/авто/скорость — «modern additions» сверх мануала (улучшения против критики оригинала); стр. 3/8/14 — реализованы (turn-based/formation/combat).
+
+## P12 additions (стр. 12-13 мануала)
+
+| Мануал | Реализация | Тесты | Статус |
+|---|---|---|---|
+| p.12 «вы распределяете свободные очки» | `Settings.level_up_mode="manual"` → `free_stat_points` + `allocate_point` + LevelUpWindow; auto mode — прежний цикл (калибровка P2) | test_p12_points (7), playtest_p12 | done |
+| p.12-13 выбор развития (совр. трактовка) | perks.json 20, `available_perks`/`choose_perk`, 1-из-3 при level-up, prereq/min_level | test_p12_perks (10), check_p12 | done |
+| p.13 ранги и обучение | CareerWindow: ранги/способности/XP-пороги (визуализация; покупка рангов у мастеров — P7+) | test_p12_career (4) | done (наглядность) |

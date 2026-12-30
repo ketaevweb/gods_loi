@@ -146,3 +146,35 @@ duo vs cleric 72%, Ervin14 vs rat×3 Hard 47%, Ervin14 vs bear 68%, Ervin14 vs
 cleric 50%, Ervin1 vs wolf 74%, Ervin1 vs bear Hard 0% (P9-семантика).
 Способности в симуляторе НЕ активны (политика спарринг-партнёра не умеет
 abilities) — для игрока это чистый бонус поверх консервативной таблицы.
+
+
+## P12 Balance: перки
+
+Политика «спарринг-партнёра» (как abilities в P11): **перки в BalanceSimulator НЕ
+активны** — симулятор консервативен, перки = бонус игрока поверх калибровки. Прогон
+n=100 (seed 777, 5 сценариев) после P12: окна P9 сохранены (см. отчёт P12 в STATUS).
+
+Множители перков применяются в `Character.recalc_stats` ПОСЛЕ базовых формул (P2) и
+бонусов снаряжения; без перков итог тождественен P11 (Ervin lvl 14: 256 melee / 183 HP
+— тест test_p12_points). Эффекты и их точки приложения:
+
+| Эффект | Точка приложения | Пример (Ervin 14) |
+|---|---|---|
+| damage_pct melee | recalc_stats → melee_power | sharp_edge 256→282; +heavy_hand 320 (аддитивно ×1.25) |
+| damage_pct magic | recalc_stats → magic_power | arcane_focus ×1.10; +spell_power ×1.25 |
+| hp_pct / mp_pct | recalc_stats → max_hp/max_mp | iron_skin 183→210; +tough 229 (×1.25) |
+| crit_add | recalc_stats → crit_chance | eagle_eye 0.151→0.201; +keen_eye 0.231 |
+| speed_pct | recalc_stats → walk_speed | swift_foot 68→74 units |
+| defence_pct | recalc_stats → defences (по типам) | bulwark pierce/crush ×1.15 |
+| ability_bonus | BattleManager._perform_ability (mult ×(1+b)) | brutal_strike: power_strike ×1.65; sniper: aimed_shot ×1.56 |
+| damage_pct ranged | physical_attack (bow) + _ability_damage (scaling ranged) | precise_shot ×1.15 |
+| back_row_dodge_add | hit_chance_tactical (defender) | dodge_master: −0.15 → −0.25 |
+| mp_regen | BattleManager._end_round | ley_line +5 MP/раунд |
+| craft_bonus | AlchemyManager.adjusted_success_chance | alchemist +0.10 (cap 0.95) |
+| trade_bonus | TradeManager.buy_price/sell_price | trader buy ×0.9 / sell ×1.1 |
+| xp_bonus | Character.add_hero_xp | scholar 100 XP → 105 |
+
+Максимальный «билд игрока» (все перки аддитивно): melee ×1.25, HP ×1.25, crit +0.08,
+buy −10%/sell +10% — существенно, но не ломает вражеские окна P9: враги масштабируются
+difficulty на спавне, а урон врагов не зависит от перков (защиты игрока растут —
+симулятор это не видит сознательно).

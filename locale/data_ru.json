@@ -251,7 +251,7 @@
 	"perks.brutal_strike.display_name": "Жестокий удар",
 	"perks.bulwark.description": "+15% к защитам от колющего и дробящего урона.",
 	"perks.bulwark.display_name": "Оплот",
-	"perks.dodge_master.description": "Уклонение во втором ряду сильнее: шанс стрелка попасть снижен на 0.25 вместо 0.15.",
+	"perks.dodge_master.description": "Уклонение во 2-м ряду усилено: -0.25 вместо -0.15.",
 	"perks.dodge_master.display_name": "Мастер уклонения",
 	"perks.eagle_eye.description": "+5% к шансу критического удара.",
 	"perks.eagle_eye.display_name": "Глаз орла",

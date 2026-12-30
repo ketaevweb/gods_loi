@@ -230,3 +230,9 @@
 - Откат песочницы: восстанавливать код из транскрипта чата, когда доступны GitHub и чекпоинты (НЕ делать; 3-й откат 2026-12-31 закрыл P9–P11 до ckpt10 — спас только протокол чекпоинтов; см. TESTING «Git workflow»).
 - Коммит без немедленного push: незапушенное умирает вместе с песочницей — push после каждого коммита, SHA сверяется ls-remote.
 - PAT/токены в файлах репо: только в URL origin внутри .git/config; контроль `git grep -E "github_pat_[A-Za-z0-9]{20,}"` — пусто.
+- P12: перк применён дважды (recalc_stats вызван повторно поверх уже-умноженных значений) — множители считаются ТОЛЬКО от базовых формул внутри одного recalc_stats; тест test_p12_perks (сейв/лоад → max_hp совпадает).
+- P12: unspent_points потерян при сейве — free_stat_points/perks в to_dict/from_dict; старые сейвы — дефолт без warning.
+- P12: manual mode сломал калибровку P2 — авто-режим default и не трогает StatsFormula; assert 256/183 в test_p12_points И в playtest_p12 (регрессия).
+- P12: зомби-WorldRoot в тестах (не освобождён) — слушает Events.level_up: в manual mode открывает окна «за кадром» и пачкает ModalStack следующих модулей; cleanup мира в конце модуля (test_p7_microfixes/test_p8_windows/test_blackbox пофикшены).
+- P12: level-up в бою открыл модальное окно поверх боя — WorldRoot гейтит manual+battle, очередь _pending_levelups до battle_finished.
+- P12: экран конца боя не закрыт в раннере скриншотов — следующий battle-кадр снимался по устаревшей сцене (латентный дефект P11, пойман REJECTED-диагностикой в P12); _end_battle/shot-51 закрывают end screen.

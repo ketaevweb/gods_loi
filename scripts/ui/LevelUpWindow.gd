@@ -45,6 +45,22 @@ func _ready() -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
         _build_ui()
         _refresh()
+        # P12: окно живо реагирует на распределение извне (тесты/будущие вызовы
+        # allocate_point мимо [+]) и на ДОПОЛНИТЕЛЬНЫЕ level-up того же героя
+        # (крупный XP-бросок при открытом окне) — иначе «Готово»/кнопки/заголовок
+        # неактуальны. Отключение при освобождении окна Godot делает автоматически.
+        Events.stat_allocated.connect(_on_stat_allocated_external)
+        Events.level_up.connect(_on_level_up_external)
+
+
+func _on_stat_allocated_external(_character_id: String, _stat: String) -> void:
+        if character != null and _character_id == character.data.id:
+                _refresh()
+
+
+func _on_level_up_external(ch_id: String, _new_level: int) -> void:
+        if character != null and ch_id == character.data.id:
+                _refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -154,6 +170,8 @@ func _build_ui() -> void:
                                 Loc.d("perks", pid, "description", ""),
                         ]
                         card.custom_minimum_size = Vector2(150.0, 64.0)
+                        card.clip_text = true
+                        card.tooltip_text = Loc.d("perks", pid, "description", "")
                         card.pressed.connect(_on_perk_pressed.bind(pid))
                         _perk_row.add_child(card)
                         _perk_buttons[pid] = card
@@ -255,7 +273,11 @@ func _on_perk_pressed(pid: String) -> void:
                 var card: Button = _perk_buttons[card_id]
                 card.disabled = true
                 if card_id == pid:
-                        card.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
+                        # Золотая подсветка выбранного: font_color-override у
+                        # disabled-кнопки приглушается disabled-стилем —
+                        # подсвечиваем font_disabled_color + modulate.
+                        card.add_theme_color_override("font_disabled_color", Color(0.9, 0.82, 0.55))
+                        card.self_modulate = Color(1.25, 1.15, 0.85)
         _warning_label.text = ""
 
 

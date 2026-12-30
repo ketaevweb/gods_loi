@@ -139,3 +139,14 @@
 | `tests/test_p11_*.gd` (3), `tests/playtest_p11.gd` | **P11: abilities+statuses / ai+dodge / speed+auto+ux** | P11 |
 | `scripts/check_p10.py`, `scripts/check_p11.py` (вне репо) | **P10/P11: регрессия-чекеры** | P10/P11 |
 | `scripts/*.gd.uid` | uid-файлы скриптов (созданы редактором 4.7.2, коммитятся) | P1 (приёмка) |
+
+| `data/perks.json` | **P12: 20 перков** (category/min_level/prerequisites/effect) | P12 |
+| `scripts/ui/LevelUpWindow.gd` | **P12: окно level-up** (layer 43): 5×[+], «Авто», «Готово», Esc-гейт, 3 карточки перков, живой refresh | P12 |
+| `scripts/ui/CareerWindow.gd` | **P12: карьерное дерево** (layer 43, из StatsWindow «Профессии») | P12 |
+| `scripts/core/Character.gd` | +P12: perks, allocate_point/auto_allocate_all, perk_sum/perk_sum_for_ability, xp_bonus; level_up_hero ветка manual/auto | P12 |
+| `scripts/battle/BattleManager.gd` | +P12: ability_bonus в _perform_ability, ley_line в _end_round, ranged-перк в _ability_damage | P12 |
+| `scripts/battle/BattleFormulas.gd` | +P12: precise_shot (bow), dodge_master (опц. параметр hit_chance_tactical) | P12 |
+| `scripts/core/TradeManager.gd`, `AlchemyManager.gd` | +P12: trade_bonus (character — опц. параметр), craft_bonus | P12 |
+| `tests/test_p12_*.gd` (3), `tests/playtest_p12.gd` | **P12: points/perks/career + флоу-прогон** | P12 |
+| `checks/check_p1..p12.py`, `check_rand.py`, `gen_locale.py` | **P12 BLOCK 0: зеркала и генератор-валидатор В РЕПО (канон)** | P12 |
+| `docs/PROGRESSION.md` | **P12: прокачка 2.0** (очки/перки/карьера, решения) | P12 |

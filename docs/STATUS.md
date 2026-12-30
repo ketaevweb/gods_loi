@@ -1,3 +1,44 @@
+## Что сделано (P12)
+
+- **BLOCK 0 (housekeeping)**: зеркала и генератор переехали В РЕПО (`checks/check_p1..p11.py`, `check_rand.py`, `gen_locale.py` — канон; пути портабельны от `__file__`). `gen_locale.py` — теперь и валидатор: статический скан литеральных `Loc.t(...)`/`Loc.d(...)` по `scripts/**`, проверка drift JSON vs генератор, режимы `--check`/`--fill-missing`. Скан поймал 2 хвоста P10 (`"Equipment — %s"`, `"%s %d/%d"`) — переводы добавлены. Фиксы тест-инфраструктуры: test_blackbox не ждал cleanup мира; test_p8_windows subtest1 никогда не освобождал мир (зомби-WorldRoot слушал `Events.level_up` и в manual mode открывал окна «за кадром»).
+- **BLOCK 1 очки**: Settings.level_up_mode (auto default / manual) + Options-контрол; `Character.allocate_point`/`auto_allocate_all`/`_apply_growth_cycle` (unspent = `free_stat_points`, поле P2); LevelUpWindow (layer 43: 5×[+], «Авто», «Готово», Esc-гейт, живой refresh по stat_allocated/level_up); WorldRoot: окно только manual и вне боя, в бою — очередь `_pending_levelups` до battle_finished.
+- **BLOCK 2 перки**: data/perks.json (20: 6 combat / 5 magic / 5 ranged / 4 utility, min_level ≥ 2, prereq); `Character.perks` + `available_perks`/`choose_perk`/`perk_sum`/`perk_sum_for_ability`/`_perk_defence_bonus`; recalc_stats применяет hp/mp/melee/magic/crit/speed/defences (аддитивное стакирование); scholar → xp_bonus в add_hero_xp; BattleManager: ability_bonus (power_strike ×1.5×1.1=×1.65, aimed_shot ×1.3×1.2=×1.56) + ley_line (+5 MP/раунд) + ranged-scaling; BattleFormulas: precise_shot (bow) + dodge_master (опциональный параметр hit_chance_tactical, −0.25); AlchemyManager: alchemist; TradeManager: trader (buy ×0.9/sell ×1.1, character — опциональный параметр, старые вызовы без перка); LevelUpWindow: 3 карточки (Game.rng, clip_text+tooltip, выбор окончателен, золото-подсветка).
+- **BLOCK 3 карьера**: CareerWindow (layer 43, из StatsWindow «Профессии»): колонка на профессию из job_defs, 4 ранга (текущий золотом), способности по рангам из abilities.json (открытые золотом/будущие серым), XP-бар по rank_thresholds.
+- **Тесты**: TestRunner **235/235 (+21: points 7, perks 10, career 4)**, CLI 236/236, playtests p5-p9 8/4/7/6/4 + p11 3/3 + **p12 5/5**, check_p12 **74/74**, check_p1-p8+p10+p11 зелёные, check_rand 0, gen_locale 0 пропусков, smoke 0. Фикстуры перегенерированы (поле perks в сейве).
+- **Скриншоты**: 53 PNG (+3 P12: 70_levelup_window / 71_choose_perk / 72_career_tree, RU). **Найден и закрыт латентный дефект P11-раннера**: экраны конца боя не закрывались → следующие battle-кадры снимались по устаревшей сцене (REJECTED-диагностика); `_end_battle`/shot 51 теперь закрывают end screen, кадры 60-66 пересняты на свежих боях.
+- **Docs**: PROGRESSION.md (новый) + BALANCE/STATUS/PROJECT_MAP/ACCEPTANCE/CHANGELOG/TRACEABILITY/ANTI_PATTERNS.
+- **Экспорт**: Linux/Windows пересобраны (P12 внутри), dist/README.txt обновлён.
+
+## Решения P12 (зафиксировать)
+
+1. `unspent_points` из промпта = существующее поле `free_stat_points` (сериализовалось с P2; переименование сломало бы сейвы/зеркала) — семантика объединена.
+2. auto (default) сохраняет калибровку P2; окно в auto НЕ открывается (тост не делали — ноль UI-шума).
+3. Смена manual→auto НЕ ретроактивна: накопленное распределяется по growth_cycle при следующем level-up (auto-ветка вызывает auto_allocate_all первым).
+4. «Готово» disabled при unspent>0; Esc не закрывает при unspent>0 (нельзя потерять очки случайно).
+5. «Авто» = auto_allocate_all + закрытие окна (перки опциональны, остаются на следующий level-up).
+6. Перк: выбор окончателен в окне; непредложенные варианты доступны позже; min_level 2 (на первом level-up есть выбор), prereq-перки: brutal_strike/heavy_hand (sharp_edge, lvl 3), spell_power_2 (arcane_focus, lvl 3).
+7. merchant объединён с trader (обе стороны сделки) — итого ровно 20 перков (в промпте сумма 6+5+5+4=20 при перечислении 21).
+8. Стакирование аддитивное (два +10% → ×1.20; промпт допускал ×1.21 мультипликативно — выбрано простое).
+9. Категории перков доступны всем героям (свобода билда; привязка к роли не делалась).
+10. «ranged» = weapon subtype bow (staff остался дробящим маг-оружием); precise_shot действует на bow-атаки и scaling "ranged" abilities.
+11. ley_line: +5 MP каждый раунд боя (не только в начале), живым героям.
+12. scholar: +5% ко ВСЕМУ hero-XP (источник не фильтруется — упрощение).
+13. CareerWindow показывает только профессии из job_defs героя (у Ervin 2 колонки).
+14. Perks в BalanceSimulator НЕ активны (как abilities — «спарринг-партнёр консервативен», бонус игрока); n=100 окна P9 сохранены.
+15. Перк-эффекты в recalc_stats ПОСЛЕ базовых формул; без перков тождественно P11 (калибровка не сдвинута, тесты StatsFormula не тронуты).
+16. Миграция сейвов: `perks` без ключа → `[]` (без warning, как job_archer в P11); free_stat_points уже был в сейве.
+
+## UNVERIFIED_API (P12)
+
+- Tooltip карточек перка (полное описание при наведении) — ручная приёмка (Р12; headless не наблюдаемо).
+- Esc-гейт LevelUpWindow реальной клавишей (тест — синтетический InputEventAction) — Р12.
+- «Авто»/«Готово» кликами мыши в exported build — ручная приёмка.
+
+## Техдолг (P12)
+
+- LevelUpWindow карточки: clip_text обрезает длинные описания (tooltip показывает полное) — нормализация текстов перков при пополнении списка.
+- Перк-лист в StatsWindow не показывается (73_perks_list не снимался — CareerWindow+LevelUpWindow покрывают наглядность; список перков героя — кандидат в P13 QoL).
+
 ## Что сделано (P9 — компакт; полный раздел утерян при откате песочницы и пересобран)
 
 - Баланс enemies v6 (rat 130/280, wolf 300/340, bandit 400/300, skeleton 700/290, cleric 780/195/mp80, boar 260/240, bear 1100/340) — 11/14 окон BalanceSimulator, 3 отклонения доказаны (BALANCE.md). Фиксы изоляции симулятора: ремап партии по data.id каждый прогон (_party_member_by_id). Лагерь Alt+C (CampWindow: can_rest/rest, расход 1+1, сон до 06:00, полное hp/mp, журнал). Формация Alt+F в бою (BattleUI-панель, ход не съедает) и в мире (FormationWindow, Game.formation_row_for/set_formation_row). Справка F1 (HelpWindow). Журнал в игровом времени (game_timestamp). Settings debounce 250 мс + flush/_exit_tree. Меню: знак богов (GodsSign), интро (IntroOverlay, Main._show_intro), портрет Вивьен. Экспорт Linux/Windows + presets.
