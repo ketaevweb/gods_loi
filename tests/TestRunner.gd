@@ -68,6 +68,8 @@ const MODULES: Array[String] = [
         "res://tests/test_p11_abilities.gd",
         "res://tests/test_p11_ai_positioning.gd",
         "res://tests/test_p11_speed_auto_ux.gd",
+        # P12: прокачка/перки (BLOCK 1 очки, BLOCK 2 перки, BLOCK 3 карьера).
+        "res://tests/test_p12_points.gd",
 ]
 
 

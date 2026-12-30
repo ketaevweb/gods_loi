@@ -47,6 +47,8 @@ var _journal_window: Node = null    # CanvasLayer (JournalWindow.gd), Alt+J (P8)
 var _camp_window: Node = null       # CanvasLayer (CampWindow.gd), Alt+C (P9)
 var _help_window: Node = null       # CanvasLayer (HelpWindow.gd), F1 (P9)
 var _formation_window: Node = null  # CanvasLayer (FormationWindow.gd), Alt+F в мире (P9)
+var _level_up_window: Node = null   # CanvasLayer (LevelUpWindow.gd), P12 manual mode
+var _pending_levelups: Array[String] = []  # P12: level-up в бою — окна после боя
 var _battle_scene: Node = null      # BattleScene (P6), живёт до конца боя
 var _battle_active: bool = false    # гейт мира: ввод/время/физика стоят в бою
 var _battle_enemy_node: EnemyPlaceholder = null  # враг, с которым начался бой
@@ -694,6 +696,12 @@ func _on_battle_finished(result: String, rewards: Dictionary) -> void:
                 else:
                         SaveSystem.load_slot(SaveSystem.AUTOSAVE_SLOT)
                         LocationManager.enter_location(Game.current_location, true)
+        # P12: level-up, отложенные из боя (manual mode) — окно распределения
+        # очков ПОСЛЕ боя. Поражение пересоздало партию — цель не найдётся,
+        # окно не откроется (open-гейт target == null).
+        for char_id in _pending_levelups:
+                _open_level_up_window(char_id)
+        _pending_levelups.clear()
 
 
 # ---------- Применение опций к миру ----------
@@ -770,6 +778,40 @@ func _on_active_changed(_index: int) -> void:
         _update_speed_from_active()
 
 
-func _on_level_up(_character_id: String, _new_level: int) -> void:
+func _on_level_up(character_id: String, _new_level: int) -> void:
         # Уровень мог изменить dex -> walk_speed; перечитываем.
         _update_speed_from_active()
+        # P12 (BLOCK 1): LevelUpWindow — только manual mode и вне боя. В бою
+        # откладываем до battle_finished (бой — состояние, окна поверх боя нет).
+        if not Character._manual_level_up():
+                return
+        if _battle_active:
+                if not _pending_levelups.has(character_id):
+                        _pending_levelups.append(character_id)
+                return
+        _open_level_up_window(character_id)
+
+
+## P12: окно распределения очков (manual mode). Одно окно одновременно;
+## повторный level-up того же героя подхватится refresh'ем окна.
+func _open_level_up_window(character_id: String) -> void:
+        if _level_up_window != null:
+                return
+        if not Character._manual_level_up():
+                return
+        var target: Character = null
+        for member in Game.party:
+                if member != null and member.data.id == character_id:
+                        target = member
+                        break
+        if target == null:
+                return
+        _level_up_window = (load("res://scripts/ui/LevelUpWindow.gd") as GDScript).new()
+        _level_up_window.setup(target)
+        add_child(_level_up_window)
+        ModalStack.push(_level_up_window)
+        _level_up_window.connect("closed", _on_level_up_window_closed)
+
+
+func _on_level_up_window_closed() -> void:
+        _level_up_window = null

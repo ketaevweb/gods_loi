@@ -30,6 +30,8 @@ signal spell_cast(spell_id: String, caster_id: String, target_id: String)
 # Прогресс персонажей
 signal xp_gained(character_id: String, amount: int)
 signal level_up(character_id: String, new_level: int)
+# P12: ручное распределение очка характеристики (LevelUpWindow allocate_point)
+signal stat_allocated(character_id: String, stat: String)
 
 # Смена активного персонажа партии (клик по портрету, смены в бою)
 signal active_character_changed(index: int)

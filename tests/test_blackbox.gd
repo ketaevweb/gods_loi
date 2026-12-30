@@ -15,7 +15,10 @@ func run_all() -> void:
         await _test_actions_logged()
         await _test_pickup_via_synthetic_input()
         _test_rotation()
-        _cleanup_world()
+        # ФИКС P12: await — без него мир освобождается 2 кадра СПУСТЯ модуль
+        # (зомби-WorldRoot слушает Events.level_up и в manual mode открывает
+        # LevelUpWindow за кадром).
+        await _cleanup_world()
 
 
 # ---------- Файл и формат ----------

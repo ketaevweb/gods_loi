@@ -66,6 +66,9 @@ func _test_windows_and_esc() -> void:
         _send_action("pause")
         await _frames(3)
         Assert.assert_false(ModalStack.is_any_open(), "Esc закрыл JournalWindow")
+        # ФИКС P12: мир освобождается (раньше жил до конца прогона — зомби-
+        # слушатель Events.level_up; в P12 manual mode открывал окна за кадром).
+        await _cleanup()
         Assert.end_case()
 
 

@@ -62,8 +62,9 @@ var crit_chance: float = 0.15
 var crit_multiplier: float = 1.5
 var defences: Dictionary = {}
 
-# Неистраченные очки статов. Решение P2: тратятся сразу (auto-cycle);
-# поле оставлено под будущий ручной ввод очков (мануал p.12 «free points»).
+# Неистраченные очки статов (unspent points, мануал p.12 «free points»).
+# P2: тратились сразу (auto-cycle); P12 BLOCK 1: в manual mode копятся между
+# level-up и распределяются игроком через LevelUpWindow (allocate_point).
 var free_stat_points: int = 0
 # Сколько очков роста уже распределено (детерминизм growth_cycle при загрузке).
 var _growth_index: int = 0
@@ -168,7 +169,21 @@ func level_up_hero() -> void:
         if hero_level >= MAX_HERO_LEVEL:
                 return
         hero_level += 1
-        _apply_growth()
+        # P12 (BLOCK 1): режим распределения очков — Settings.level_up_mode.
+        #   auto (default): рост по growth_cycle как в P2 — калибровка мануала
+        #     стр. 9 (Ervin 14: 30/10/18/45/21) сохраняется; окно не показывается.
+        #   manual: очки копятся в free_stat_points (growth_cycle НЕ применяется),
+        #     игрок распределяет через LevelUpWindow; HP/MP растут по формуле от
+        #     lvl (vit/int не меняются — решено, ожидаемо).
+        # Смена manual->auto при накопленных очках: НЕ ретроактивна — накопленное
+        # распределяется по growth_cycle при СЛЕДУЮЩЕМ level-up (auto_allocate_all
+        # внутри auto-ветки), после чего применяются очки нового уровня.
+        if _manual_level_up():
+                free_stat_points += data.growth_stat_points_per_level
+        else:
+                if free_stat_points > 0:
+                        auto_allocate_all()
+                _apply_growth()
         recalc_stats()
         # РЕШЕНИЕ: при получении уровня hp/mp восстанавливаются полностью
         # (упрощение P2; в мануале лечение — через лагерь/зелья, p.10 Camp).
@@ -177,13 +192,25 @@ func level_up_hero() -> void:
         Events.level_up.emit(data.id, hero_level)
 
 
+## P12: ручной режим распределения очков (Settings.level_up_mode == "manual").
+## Неизвестное/старое значение -> auto (default).
+static func _manual_level_up() -> bool:
+        return String(Settings.get_value("level_up_mode")) == "manual"
+
+
 ## Детерминированное распределение очков за уровень по growth_cycle шаблона.
 func _apply_growth() -> void:
         free_stat_points += data.growth_stat_points_per_level
+        _apply_growth_cycle(free_stat_points)
+
+
+## P12: общий внутренний цикл распределения по growth_cycle (используется
+## _apply_growth и auto_allocate_all; _growth_index продолжает цикл).
+func _apply_growth_cycle(points: int) -> void:
         var cycle := data.growth_cycle
         if cycle.is_empty():
                 return  # некуда тратить — очки копятся в free_stat_points
-        for i in range(data.growth_stat_points_per_level):
+        for i in range(points):
                 var stat_name := String(cycle[_growth_index % cycle.size()])
                 _growth_index += 1
                 free_stat_points -= 1
@@ -203,6 +230,42 @@ func _apply_growth() -> void:
                                 free_stat_points += 1
                                 _growth_index -= 1
                                 push_warning("Character._apply_growth: неизвестный стат '%s' у %s" % [stat_name, data.id])
+
+
+## P12 (BLOCK 1): ручное распределение одного очка (LevelUpWindow [+]).
+## false — очков нет или стат неизвестен; при успехе stat += 1 и recalc_stats().
+func allocate_point(stat: String) -> bool:
+        if not ["str", "dex", "int", "vit", "luck"].has(stat):
+                BlackBox.log("level_up.allocate", {"char": data.id, "stat": stat, "ok": false, "reason": "unknown stat"})
+                return false
+        if free_stat_points <= 0:
+                BlackBox.log("level_up.allocate", {"char": data.id, "stat": stat, "ok": false, "reason": "no points"})
+                return false
+        free_stat_points -= 1
+        match stat:
+                "str":
+                        str += 1
+                "dex":
+                        dex += 1
+                "int":
+                        int_stat += 1
+                "vit":
+                        vit += 1
+                "luck":
+                        luck += 1
+        recalc_stats()
+        Events.stat_allocated.emit(data.id, stat)
+        BlackBox.log("level_up.allocate", {"char": data.id, "stat": stat, "ok": true, "left": free_stat_points})
+        return true
+
+
+## P12: авто-распределение всех накопленных очков по growth_cycle
+## (кнопка «Авто» в LevelUpWindow; также ветка auto при смене режима).
+func auto_allocate_all() -> void:
+        if free_stat_points <= 0:
+                return
+        _apply_growth_cycle(free_stat_points)
+        recalc_stats()
 
 
 # ---------- Профессии ----------

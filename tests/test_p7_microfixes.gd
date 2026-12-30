@@ -17,6 +17,14 @@ func run_all() -> void:
         _test_castle_items_in_chest()
         _test_chest_open_persists()
         _test_spawn_yaw_applied()
+        # ФИКС P12: мир из _test_hud_two_lines/_test_spawn_yaw_applied жил до
+        # конца ПРОГОНА и слушал Events.level_up — с P12 (manual mode) он открывал
+        # LevelUpWindow «за кадром» и ломал изоляцию следующих модулей
+        # (ModalStack не пуст). Освобождаем мир в конце модуля.
+        if _world != null and is_instance_valid(_world):
+                _world.queue_free()
+                await _frames(2)
+        _world = null
 
 
 func _test_stats_window_bar_geometry() -> void:

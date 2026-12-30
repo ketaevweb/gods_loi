@@ -119,6 +119,8 @@ func _build_ui() -> void:
         _add_check(list, Loc.t("Footsteps sound"), "footsteps")
         # P11: скорость анимаций боя (0.5x/1x/2x/4x).
         _add_speed_option(list)
+        # P12: распределение очков характеристик при level-up (auto/manual).
+        _add_level_up_mode_option(list)
 
         # Audio.
         _add_section(list, Loc.t("Audio"))
@@ -246,6 +248,27 @@ func _add_speed_option(parent: Control) -> void:
                         index = i
         option.select(index)
         option.item_selected.connect(func(i: int) -> void: Settings.set_value("battle_anim_speed", speeds[i]))
+        row.add_child(option)
+
+
+## P12: распределение очков — OptionButton [Автоматически (по умолчанию) /
+## Вручную]. Смена режима применяется к БУДУЩИМ level-up (не ретроактивно;
+## накопленные в manual очки при переходе в auto распределятся по growth_cycle
+## при следующем level-up — решение P12 в Character.level_up_hero).
+func _add_level_up_mode_option(parent: Control) -> void:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 8)
+        parent.add_child(row)
+        var label := Assets.make_label(Loc.t("Attribute distribution"), 15)
+        label.custom_minimum_size = Vector2(220.0, 0.0)
+        row.add_child(label)
+        var option := OptionButton.new()
+        option.add_item(Loc.t("Automatic (by growth)"))   # 0 -> auto
+        option.add_item(Loc.t("Manual (free points)"))    # 1 -> manual
+        var modes: Array[String] = ["auto", "manual"]
+        var current := String(Settings.get_value("level_up_mode"))
+        option.select(1 if current == "manual" else 0)
+        option.item_selected.connect(func(i: int) -> void: Settings.set_value("level_up_mode", modes[i]))
         row.add_child(option)
 
 
