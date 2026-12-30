@@ -1,0 +1,147 @@
+[
+  {
+    "id": "power_strike",
+    "display_name": "Power Strike",
+    "description": "A measured heavy blow: melee damage x1.5 to one enemy.",
+    "job": "fighter",
+    "min_rank": "Apprentice",
+    "cooldown": 2,
+    "target_type": "single_enemy",
+    "scaling": "melee",
+    "effect": {
+      "type": "damage_mult",
+      "value": 1.5
+    }
+  },
+  {
+    "id": "cleave",
+    "display_name": "Cleave",
+    "description": "A wide swing: melee damage x0.8 to every enemy in the front row.",
+    "job": "fighter",
+    "min_rank": "Adept",
+    "cooldown": 3,
+    "target_type": "front_row",
+    "scaling": "melee",
+    "effect": {
+      "type": "damage_mult",
+      "value": 0.8
+    }
+  },
+  {
+    "id": "taunt",
+    "display_name": "Taunt",
+    "description": "Provoke all enemies: for 2 rounds they must attack the taunter while he lives in the front row.",
+    "job": "fighter",
+    "min_rank": "Adept",
+    "cooldown": 3,
+    "target_type": "all_enemies",
+    "scaling": "none",
+    "effect": {
+      "type": "status",
+      "status_id": "taunt",
+      "duration": 2
+    }
+  },
+  {
+    "id": "shield_wall",
+    "display_name": "Shield Wall",
+    "description": "Raise the guard: defences x2 for 1 round.",
+    "job": "fighter",
+    "min_rank": "Expert",
+    "cooldown": 4,
+    "target_type": "self",
+    "scaling": "none",
+    "effect": {
+      "type": "status",
+      "status_id": "shield_wall",
+      "duration": 1
+    }
+  },
+  {
+    "id": "second_wind",
+    "display_name": "Second Wind",
+    "description": "Catch breath: heal 20% of max HP. Once per battle (cooldown 99).",
+    "job": "fighter",
+    "min_rank": "Expert",
+    "cooldown": 99,
+    "target_type": "self",
+    "scaling": "none",
+    "effect": {
+      "type": "heal_pct",
+      "value": 0.2
+    }
+  },
+  {
+    "id": "arcane_surge",
+    "display_name": "Arcane Surge",
+    "description": "Gather power: the next spell within 2 rounds deals +30% damage.",
+    "job": "mage",
+    "min_rank": "Apprentice",
+    "cooldown": 3,
+    "target_type": "self",
+    "scaling": "none",
+    "effect": {
+      "type": "status",
+      "status_id": "arcane_surge",
+      "duration": 2
+    }
+  },
+  {
+    "id": "mana_shield",
+    "display_name": "Mana Shield",
+    "description": "A mana barrier absorbs the next 50 damage, then shatters.",
+    "job": "mage",
+    "min_rank": "Adept",
+    "cooldown": 4,
+    "target_type": "self",
+    "scaling": "none",
+    "effect": {
+      "type": "absorb",
+      "value": 50
+    }
+  },
+  {
+    "id": "aimed_shot",
+    "display_name": "Aimed Shot",
+    "description": "Steady aim: ranged damage x1.3 with +25% crit chance.",
+    "job": "archer",
+    "min_rank": "Apprentice",
+    "cooldown": 2,
+    "target_type": "single_enemy",
+    "scaling": "ranged",
+    "effect": {
+      "type": "damage_mult",
+      "value": 1.3,
+      "crit_bonus": 0.25
+    }
+  },
+  {
+    "id": "volley",
+    "display_name": "Volley",
+    "description": "Loose two arrows: ranged damage x0.7 to two random enemies.",
+    "job": "archer",
+    "min_rank": "Adept",
+    "cooldown": 3,
+    "target_type": "two_random_enemies",
+    "scaling": "ranged",
+    "effect": {
+      "type": "damage_mult",
+      "value": 0.7
+    }
+  },
+  {
+    "id": "evasion",
+    "display_name": "Evasion",
+    "description": "Read the fight: -30% chance to be hit for 1 round.",
+    "job": "archer",
+    "min_rank": "Expert",
+    "cooldown": 3,
+    "target_type": "self",
+    "scaling": "none",
+    "effect": {
+      "type": "status",
+      "status_id": "evasion",
+      "duration": 1
+    }
+  }
+]

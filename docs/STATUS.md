@@ -1,3 +1,35 @@
+## Что сделано (P9 — компакт; полный раздел утерян при откате песочницы и пересобран)
+
+- Баланс enemies v6 (rat 130/280, wolf 300/340, bandit 400/300, skeleton 700/290, cleric 780/195/mp80, boar 260/240, bear 1100/340) — 11/14 окон BalanceSimulator, 3 отклонения доказаны (BALANCE.md). Фиксы изоляции симулятора: ремап партии по data.id каждый прогон (_party_member_by_id). Лагерь Alt+C (CampWindow: can_rest/rest, расход 1+1, сон до 06:00, полное hp/mp, журнал). Формация Alt+F в бою (BattleUI-панель, ход не съедает) и в мире (FormationWindow, Game.formation_row_for/set_formation_row). Справка F1 (HelpWindow). Журнал в игровом времени (game_timestamp). Settings debounce 250 мс + flush/_exit_tree. Меню: знак богов (GodsSign), интро (IntroOverlay, Main._show_intro), портрет Вивьен. Экспорт Linux/Windows + presets.
+
+## Что сделано (P10 — компакт; полный раздел утерян при откате песочницы и пересобран)
+
+- Полная русская локализация СЛОЕМ: Loc.gd (t/d/dd/do_/target_name/npc_instrumental), locale/strings_ru.json (352 ключа) + data_ru.json (326), Settings.locale="ru" + Options «Русский/English», 24 UI-файла под Loc.t, data-классы loc_name()/loc_description(), BattleCombatant/Chest/Animal локализация на создании, journal НЕ ретроактивен, грамматика (objectives-двоеточие, творительный NPC), «МП». Тесты locale=en в setup (фикстуры — канон), test_p10_loc, check_p10. Скриншоты в RU; exported build — русское меню (53).
+
+## Что сделано (P11)
+
+- **BLOCK 0 (P10.1)**: Trade tabs RU, Spellbook «Применить/Инфо», «нужно золото N (есть M)» (Loc.t ДО форматирования), Label3D героев loc_name, «Казль» = артефакт рендера (data_ru «Каэль» верифицирован), животные RU, «4 МП».
+- **BLOCK 1 abilities**: data/abilities.json (10: fighter/mage/archer по рангам), job_archer (kael Adept 100xp, lyra Apprentice), Character.job_rank/known_abilities/archer_rank; BattleCombatant.abilities+ability_cooldowns (cd=N ходов, тик в начале хода); BattleManager._perform_ability (damage_mult/heal_pct/status/absorb; front_row/two_random); BattleUI — секция «Способности» в Skill-попапе.
+- **BLOCK 2 статусы 2.0**: stun (skip), silence (fallback melee), bleeding (3/тик, не убивает), regeneration (5/тик), taunt/shield_wall (def×2)/mana_shield (absorb)/evasion (−0.30)/arcane_surge (×1.3 след. спелл).
+- **BLOCK 3 ИИ 2.0**: taunt-цель обязательна (melee — front row), silence → melee, stun-skip в _begin_turn, caster heal <40%.
+- **BLOCK 4**: hit_chance_tactical — archer по back-row при живом прикрытии −0.15, evasion −0.30, clamp [0.2,0.95]; прикрытие считает BattleManager.
+- **BLOCK 5**: Settings.battle_anim_speed (0.5/1/2/4) + Options-контрол; BattleScene.anim_time делит задержки/твины; «Авто» (Easy/Normal; Hard-гейт по Settings.difficulty; ручное выключает; решение heal<30% → ability → attack weakest → defend<20%).
+- **BLOCK 6 UX**: лог RichTextLabel BBCode (цвета, _escape_bbcode), превью «Далее: …» + «(оглушён)», туториал первого боя (world_flags, 1 раз).
+- **Тесты**: test_p11_abilities / test_p11_ai_positioning / test_p11_speed_auto_ux, playtest_p11 3/3 (power_strike урон+cd=2 в бою, авто-бой, туториал-флаг). **TestRunner 214/214 (+12), CLI 215/215**, playtests p5–p9 8/4/7/6/4, check_p11 53/53; баланс n=100 — окна P9 сохранены (BALANCE.md «P11 Balance»).
+- **Docs**: COMBAT.md (новый) + BALANCE/STATUS/PROJECT_MAP/TRACEABILITY/ANTI_PATTERNS/CHANGELOG.
+
+## Решения P11 (зафиксировать)
+
+1. Cooldown=N = пропуск N ходов (декремент в начале хода актора). 2. second_wind cd 99 = 1 раз за бой. 3. bleed не убивает (min 1 HP). 4. Back-row dodge только archer-подтипу; melee в 2-й ряд нельзя (P6). 5. Evasion clamp [0.2,0.95]. 6. Авто — toggle локальный, Hard-гейт через Settings.difficulty. 7. Скорость 4 варианта, деление задержек и твино. 8. Лог BBCode + экранирование «[»→«[lb]». 9. Превью до 4 имён + stun-пометка. 10. Туториал 1 раз на профиль, без автосейва. 11. Баланс: abilities — бонус игрока; врагов не трогали.
+
+## UNVERIFIED_API (P11)
+
+- Assign лямбды в поле узла не используется; авто-действие через call_deferred из update_turn_display (синхронный turn_started) — подтверждено playtest_p11.
+- Tween duration через anim_time — визуально проверяется скриншотами (65).
+
+## Техдолг (P11): нет. Известное: способности в BalanceSimulator не активны (политика спарринг-партнёра) — консервативно для баланса.
+
+## Что сделано (P8 — архив)
 # STATUS — Gods LoI SE Remake
 
 Этап: **P8 (квесты, ветвления диалогов, журнал + микрофиксы приёмки P7)** · Дата: 2026-12-29 · Движок: Godot 4.7.2, GDScript, Forward+

@@ -64,6 +64,10 @@ const MODULES: Array[String] = [
         # P10: локализация (EN/RU) — английские ассерты старых модулей зелёны
         # за счёт locale=en ниже; русский покрывается test_p10_loc.gd.
         "res://tests/test_p10_loc.gd",
+        # P11: боевые способности/статусы, ИИ+позиционирование, скорость/авто/UX.
+        "res://tests/test_p11_abilities.gd",
+        "res://tests/test_p11_ai_positioning.gd",
+        "res://tests/test_p11_speed_auto_ux.gd",
 ]
 
 

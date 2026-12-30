@@ -46,6 +46,11 @@
 						}
 					]
 				},
+				"job_archer": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
 				"job_fighter": {
 					"level": 1,
 					"rank": "Apprentice",
@@ -125,6 +130,11 @@
 						}
 					]
 				},
+				"job_archer": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
+				},
 				"job_fighter": {
 					"level": 2,
 					"rank": "Adept",
@@ -181,6 +191,11 @@
 							"item_id": "herb_bloodroot"
 						}
 					]
+				},
+				"job_archer": {
+					"level": 1,
+					"rank": "Apprentice",
+					"xp": 0
 				},
 				"job_fighter": {
 					"level": 1,
@@ -244,6 +259,11 @@
 						}
 					]
 				},
+				"job_archer": {
+					"level": 2,
+					"rank": "Adept",
+					"xp": 100
+				},
 				"job_fighter": {
 					"level": 1,
 					"rank": "Apprentice",
@@ -287,6 +307,6 @@
 			]
 		}
 	},
-	"timestamp": "2026-12-29T11:07:38",
+	"timestamp": "2026-12-29T11:22:37",
 	"version": 1
 }

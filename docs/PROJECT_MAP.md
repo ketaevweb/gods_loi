@@ -130,4 +130,12 @@
 | `vendor/` (вне репо) | **P4.5: Godot 4.7.2-stable binary** — живёт в песочнице ВНЕ проекта (не res://, не git, не архив); в .gitignore добавлен `vendor/` на случай релокации | P4.5 |
 | `.gitignore` | `.godot/`, `/android/`, `dist/`, **`vendor/` (P4.5)** | P1, +P4.5 |
 | `.gitattributes`, `.editorconfig` | Шаблонные настройки репозитория/редактора | P0 |
+| `scripts/util/Loc.gd` | **P10: локализация** t/d/dd/do_/target_name/npc_instrumental | P10 |
+| `locale/strings_ru.json` + `locale/data_ru.json` | **P10: словари** (352 UI + 326 данных) | P10 |
+| `docs/LOCALIZATION.md` | **P10: как устроена локализация** | P10 |
+| `data/abilities.json` | **P11: 10 профессиональных способностей** (job/rank/cooldown/effect) | P11 |
+| `scripts/ui/CampWindow.gd`, `HelpWindow.gd`, `IntroOverlay.gd`, `GodsSign.gd`, `FormationWindow.gd` | **P9: лагерь/справка/интро/знак/формация-в-мире** | P9 |
+| `tests/test_p9_*.gd` (3), `tests/playtest_p9.gd`, `tests/BalanceRunner.*` | **P9: тесты баланса/лагеря/формации/полировки** | P9 |
+| `tests/test_p11_*.gd` (3), `tests/playtest_p11.gd` | **P11: abilities+statuses / ai+dodge / speed+auto+ux** | P11 |
+| `scripts/check_p10.py`, `scripts/check_p11.py` (вне репо) | **P10/P11: регрессия-чекеры** | P10/P11 |
 | `scripts/*.gd.uid` | uid-файлы скриптов (созданы редактором 4.7.2, коммитятся) | P1 (приёмка) |

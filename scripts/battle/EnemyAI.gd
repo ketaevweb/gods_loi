@@ -35,6 +35,14 @@ static func choose_action(actor: BattleCombatant, state: Dictionary) -> Dictiona
         var role := "melee"
         if actor.enemy_data != null:
                 role = actor.enemy_data.role
+        # P11 (BLOCK 2): немота — заклинания недоступны, fallback melee/weakest.
+        if actor.is_silenced():
+                return _attack_lowest(actor, foes, foes_all)
+        # P11 (BLOCK 1): taunt — ИИ ОБЯЗАН атаковать носителя, если он жив
+        # (для melee — в переднем ряду; стрелки/маги бьют из любого ряда).
+        for c in foes:
+                if c.has_taunt() and (c.row == 0 or role == "archer" or role == "caster"):
+                        return {"type": "attack", "target_idx": _target_index_for(c, foes_all)}
         match role:
                 "archer":
                         return _attack_lowest(actor, foes, foes_all)

@@ -87,11 +87,126 @@ func _run_all() -> void:
         await _shot_quest_complete()          # 45 (тост "Quest completed")
         await _shot_quest_completed()         # 41 (вкладка Completed)
         await _shot_journal()                 # 42 (журнал с записями)
+        # P11: способности/цветной лог/превью/авто/оглушение/скорость/туториал.
+        await _shot_abilities_menu()          # 60
+        await _shot_battle_log_colored()      # 61
+        await _shot_turn_preview()            # 62
+        await _shot_auto_battle()             # 63
+        await _shot_stun_status()             # 64
+        await _shot_speed_option()            # 65
+        await _shot_tutorial_battle()         # 66
         # P9: интро-лор, лагерь, формация в бою, справка.
         await _shot_intro()                   # 48
         await _shot_camp()                    # 50
         await _shot_formation_battle()        # 51
         await _shot_help()                    # 52
+
+
+# ---------- P11: боевая система 2.0 ----------
+
+func _start_quick_battle(enemy_id: String = "rat") -> Node:
+        if LocationManager.current_scene == null:
+                return null
+        var fake := EnemyPlaceholder.new()
+        LocationManager.current_scene.add_child(fake)
+        fake.setup(enemy_id)
+        _world.start_battle_for_enemy(fake)
+        await _frames(6)
+        return _battle()
+
+
+func _end_battle(battle: Node) -> void:
+        var guard := 0
+        while not battle.manager.finished and guard < 400:
+                guard += 1
+                var actor = battle.manager.current_actor
+                if actor == null:
+                        break
+                if actor.is_player_side:
+                        battle._on_player_action_chosen({"type": "attack", "target_idx": 0})
+                else:
+                        battle.manager.execute_enemy_action()
+                await _frames(5)
+        await _frames(4)
+
+
+func _shot_abilities_menu() -> void:
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        battle._ui._on_skill_pressed()
+        await _frames(3)
+        await shot("60_abilities_menu")
+        battle._ui._close_popup()
+        await _end_battle(battle)
+
+
+func _shot_battle_log_colored() -> void:
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        var foes := battle.manager._enemies_living()
+        if foes.size() > 0:
+                battle._ui.append_result_log({"type": "attack", "actor": "Эрвин",
+                                "target": foes[0].display_name, "damage": 169,
+                                "crit": false, "miss": false})
+                battle._ui.append_result_log({"type": "attack", "actor": "Каэль",
+                                "target": foes[0].display_name, "damage": 0,
+                                "crit": false, "miss": true})
+        await _frames(2)
+        await shot("61_battle_log_colored")
+        await _end_battle(battle)
+
+
+func _shot_turn_preview() -> void:
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        await _frames(2)
+        await shot("62_turn_preview")
+        await _end_battle(battle)
+
+
+func _shot_auto_battle() -> void:
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        battle._ui._auto_battle = true
+        await _frames(2)
+        await shot("63_auto_battle")
+        await _end_battle(battle)
+
+
+func _shot_stun_status() -> void:
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        var foes := battle.manager._enemies_living()
+        if foes.size() > 0:
+                foes[0].add_status("stunned", 2)
+        await _frames(2)
+        await shot("64_stun_status")
+        await _end_battle(battle)
+
+
+func _shot_speed_option() -> void:
+        var opts: Node = (load("res://scripts/ui/OptionsWindow.gd") as GDScript).new()
+        add_child(opts)
+        opts.show_with_context("main_menu")
+        await _frames(3)
+        await shot("65_speed_option")
+        opts.queue_free()
+        await _frames(2)
+
+
+func _shot_tutorial_battle() -> void:
+        Game.world_flags.erase("tutorial_battle_seen")
+        var battle := await _start_quick_battle("rat")
+        if battle == null:
+                return
+        await _frames(3)
+        await shot("66_tutorial_battle")
+        await _end_battle(battle)
 
 
 # ---------- Сценарии ----------

@@ -62,8 +62,26 @@ const VALID_SCHOOLS: Array[String] = ["fire", "poison", "ice", "death", "holy"]
 
 
 ## Шанс попадания физической атакой (промпт 2.5, решение 1 выше).
+## P11 (BLOCK 4): back-row dodge — стрелок против цели во ВТОРОМ ряду, когда
+## её передний ряд жив, получает -0.15 (прикрытие). Evasion-статус — отдельно
+## -0.30 (см. combat modifiers). Clamp [0.2, 0.95] сохранён.
 static func hit_chance(attacker_dex: int, defender_dex: int) -> float:
         return clampf(HIT_BASE + float(attacker_dex - defender_dex) * HIT_PER_DEX, HIT_MIN, HIT_MAX)
+
+
+## P11: шанс попадания с учётом позиционирования и уклонения.
+## attacker_is_archer — стрелковая атака (bows); target_row — ряд цели (0/1);
+## target_has_front_cover — у цели есть живой союзник в переднем ряду;
+## target_has_evasion — статус evasion на цели.
+static func hit_chance_tactical(attacker_dex: int, defender_dex: int,
+                attacker_is_archer: bool, target_row: int,
+                target_has_front_cover: bool, target_has_evasion: bool) -> float:
+        var chance := hit_chance(attacker_dex, defender_dex)
+        if attacker_is_archer and target_row == 1 and target_has_front_cover:
+                chance -= 0.15
+        if target_has_evasion:
+                chance -= 0.30
+        return clampf(chance, 0.2, 0.95)
 
 
 ## Коэффициент оружия: 1.0 + (min+max)/100; рукопашная (weapon == null или
@@ -106,9 +124,15 @@ static func effective_defence(defender: BattleCombatant, damage_type: String) ->
 ## vs Ervin def 298 → max(1, round(8 − 298)) = 1).
 ## Задний ряд (row=1) с не-bow/staff оружием — штраф BACK_ROW_MELEE_PENALTY.
 static func physical_attack(rng: RandomNumberGenerator, attacker: BattleCombatant,
-                defender: BattleCombatant, weapon: ItemData) -> Dictionary:
+                defender: BattleCombatant, weapon: ItemData,
+                defender_has_front_cover: bool = false) -> Dictionary:
         var roll := rng.randf()
-        var chance := hit_chance(attacker.get_dex(), defender.get_dex())
+        # P11 (BLOCK 4): тактический шанс — back-row dodge для стрелков (цель во
+        # 2-м ряду при живом прикрытии в 1-м), evasion-статус цели (-0.30).
+        var attacker_is_archer := weapon != null and weapon.weapon_subtype == "bow"
+        var chance := hit_chance_tactical(attacker.get_dex(), defender.get_dex(),
+                        attacker_is_archer, defender.row, defender_has_front_cover,
+                        defender.has_evasion())
         if roll >= chance:
                 return {"damage": 0, "crit": false, "miss": true}
         var coeff := weapon_coefficient(weapon)

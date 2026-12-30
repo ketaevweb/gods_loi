@@ -126,3 +126,5 @@
 | p.31–33 ALCHEMY | рецепты, ингредиенты, станок, шанс успеха, ранги | `recipes.json` 16, `AlchemyManager` (шанс + бонус ранга, провал = половина ингредиентов), `AlchemyWindow`, станок — у Alchemist Mira (alembic — P9) | test_p7_alchemy (детерминизм, обе ветви, weight-гейт), playtest_p7, 31/34 | done |
 | p.33–34 TRADE | покупка/продажа, цены, ассортимент, золото торговцев | `traders.json` 3 NPC, `TradeManager` (×1.5/×0.5, золото торговца в world_flags), `TradeWindow` (Buy/Sell), кнопка Trade в диалоге | test_p7_trade (цены, транзакции, персистентность), playtest_p7, 32/33 | done |
 | p.13 | job XP за действия (Fighter — удары, Mage — касты) | mage job-xp за каст вне боя (+2) и в бою (+3, P6) | test_p7_spellbook (каст учит) | partial (job XP «по действию» для победы — упрощение P6 сохраняется) |
+
+- P11: abilities/статусы/авто/скорость — «modern additions» сверх мануала (улучшения против критики оригинала); стр. 3/8/14 — реализованы (turn-based/formation/combat).

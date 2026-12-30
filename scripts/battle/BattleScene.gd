@@ -20,6 +20,10 @@ const CAMERA_HOME_ROTATION := Vector3(-0.62, 0.0, 0.0)  # ~-35°: обе сто�
 const ENEMY_ACTION_DELAY := 0.6          # сек на «подумал» врага (читаемость)
 const ANIMATION_TIME := 0.45             # длительность выпада/возврата модели
 
+
+## P11 (BLOCK 5): деление длительностей на battle_anim_speed (0.5/1/2/4).
+
+
 var manager: BattleManager
 var camera: Camera3D
 var _ui: BattleUI
@@ -53,6 +57,53 @@ func _ready() -> void:
 func _row_for(ch: Character) -> int:
         var override := Game.formation_row_for(ch.data.id)
         return override if override >= 0 else ch.data.default_row
+
+
+## P11 (BLOCK 5): длительность анимации с учётом battle_anim_speed.
+func anim_time(seconds: float) -> float:
+        var speed := float(Settings.get_value("battle_anim_speed"))
+        return seconds / maxf(0.1, speed)
+
+
+## P11 (BLOCK 6): туториал ПЕРВОГО боя (world_flags, один раз на профиль).
+func _maybe_show_tutorial() -> void:
+        if bool(Game.world_flags.get("tutorial_battle_seen", false)):
+                return
+        Game.world_flags["tutorial_battle_seen"] = true
+        var overlay := CanvasLayer.new()
+        overlay.layer = 51
+        var dim := ColorRect.new()
+        dim.color = Color(0.0, 0.0, 0.0, 0.72)
+        dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+        overlay.add_child(dim)
+        var center := CenterContainer.new()
+        center.set_anchors_preset(Control.PRESET_FULL_RECT)
+        overlay.add_child(center)
+        var panel := PanelContainer.new()
+        panel.custom_minimum_size = Vector2(560.0, 0.0)
+        center.add_child(panel)
+        var column := VBoxContainer.new()
+        column.add_theme_constant_override("separation", 8)
+        panel.add_child(column)
+        var title := Assets.make_label(Loc.t("First battle"), 24)
+        title.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
+        title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        column.add_child(title)
+        for line in ["Attack — choose a target and strike",
+                        "Skill — spells and abilities (mana/cooldown)",
+                        "Defend — +50% defences until your next turn",
+                        "Item — use a potion or food"]:
+                var lb := Assets.make_label(Loc.t(line), 15)
+                column.add_child(lb)
+        var ok_btn := Button.new()
+        ok_btn.text = Loc.t("Got it")
+        ok_btn.custom_minimum_size = Vector2(160.0, 38.0)
+        ok_btn.pressed.connect(func() -> void: overlay.queue_free())
+        var row := HBoxContainer.new()
+        row.alignment = BoxContainer.ALIGNMENT_CENTER
+        row.add_child(ok_btn)
+        column.add_child(row)
+        add_child(overlay)
 
 
 func _build_environment() -> void:
@@ -122,6 +173,8 @@ func _start_battle() -> void:
         manager.connect("battle_ended", _on_battle_ended)
         var difficulty := clampi(int(Settings.get_value("difficulty")), 0, 2)
         manager.start_battle(party, rows, _enemy_ids, difficulty)
+        # P11 (BLOCK 6): туториал ПЕРВОГО боя (world_flags, один раз на профиль).
+        _maybe_show_tutorial()
         # Модели ПОСЛЕ start_battle: менеджер создаёт врагов из enemies.json.
         _spawn_models()
         BlackBox.log("battle.start", {"enemies": _enemy_ids, "difficulty": difficulty,
@@ -220,7 +273,7 @@ func _begin_turn_ui() -> void:
                 _ui.show_action_menu(actor)
         else:
                 _ui.hide_action_menu()
-                await get_tree().create_timer(ENEMY_ACTION_DELAY).timeout
+                await get_tree().create_timer(anim_time(ENEMY_ACTION_DELAY)).timeout
                 if manager.finished or not is_inside_tree():
                         return
                 manager.execute_enemy_action()
@@ -277,11 +330,11 @@ func _animate_action(result: Dictionary) -> void:
                 var home := attacker.position
                 var lunge := home.lerp(target.position, 0.45)
                 var tween := create_tween()
-                tween.tween_property(attacker, "position", lunge, ANIMATION_TIME * 0.5)
-                tween.tween_property(attacker, "position", home, ANIMATION_TIME * 0.5)
+                tween.tween_property(attacker, "position", lunge, anim_time(ANIMATION_TIME) * 0.5)
+                tween.tween_property(attacker, "position", home, anim_time(ANIMATION_TIME) * 0.5)
                 await tween.finished
         else:
-                await get_tree().create_timer(ANIMATION_TIME * 0.5).timeout
+                await get_tree().create_timer(anim_time(ANIMATION_TIME) * 0.5).timeout
 
 
 func _model_by_display_name(display_name: String) -> Node3D:

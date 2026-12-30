@@ -43,6 +43,7 @@ var walk_speed: float = 5.0    # м/с; в UI показываем units = round
 # Профессии: {level, xp, rank}; rank вычисляется из xp по порогам job_defs.
 var job_mage: Dictionary = {}
 var job_fighter: Dictionary = {}
+var job_archer: Dictionary = {}   # P11: профессия лучника (kael/lyra)
 
 # Слоты снаряжения (P4): Equipment над слотами weapon..artifact2.
 var equipment: Equipment
@@ -87,6 +88,7 @@ func _init(character_data: CharacterData, level: int = 1) -> void:
                 inventory.add_item(String(entry.get("id", "")), int(entry.get("count", 1)), null)
         job_mage = _make_job("mage")
         job_fighter = _make_job("fighter")
+        job_archer = _make_job("archer")
         # P7: стартовая книга из шаблона (lyra/vivien — см. characters.json).
         for spell_id in data.spells_known:
                 if not spells_known.has(spell_id):
@@ -208,10 +210,11 @@ func _apply_growth() -> void:
 func add_job_xp(job: String, amount: int) -> void:
         if amount <= 0:
                 return
-        if job != "mage" and job != "fighter":
+        if job != "mage" and job != "fighter" and job != "archer":
                 push_warning("Character.add_job_xp: неизвестная профессия '%s'" % job)
                 return
-        var job_state := job_mage if job == "mage" else job_fighter
+        var job_state: Dictionary = job_mage if job == "mage" \
+                        else (job_fighter if job == "fighter" else job_archer)
         job_state["xp"] = int(job_state.get("xp", 0)) + amount
         _update_job_rank(job, job_state)
         Events.xp_gained.emit(data.id, amount)
@@ -276,6 +279,44 @@ func get_defence(def_type: String) -> int:
 ## Текущий ранг Mage (имя из DEFAULT_JOB_RANKS/job_defs — Apprentice..Master).
 func mage_rank() -> String:
         return String(job_mage.get("rank", ""))
+
+
+## P11: ранг профессии лучника.
+func archer_rank() -> String:
+        return String(job_archer.get("rank", ""))
+
+
+## P11: ранг по имени профессии; профессия недоступна у героя -> "".
+## (abilities.json ссылается на job: fighter|mage|archer|any.)
+func job_rank(job: String) -> String:
+        if job == "mage":
+                return mage_rank()
+        if job == "fighter":
+                return String(job_fighter.get("rank", ""))
+        if job == "archer":
+                # Профессия доступна, только если объявлена в job_defs героя.
+                if data.job_defs.has("archer"):
+                        return archer_rank()
+                return ""
+        return ""
+
+
+## P11: доступные способности героя (abilities.json по рангу профессии).
+## "any" — доступна всем; job не из job_defs героя — недоступна.
+func known_abilities() -> Array[String]:
+        var out: Array[String] = []
+        for raw in DB.get_table("abilities").values():
+                var ab: Dictionary = raw
+                var ab_job := String(ab.get("job", "any"))
+                if ab_job != "any" and not data.job_defs.has(ab_job):
+                        continue
+                var min_rank := String(ab.get("min_rank", "Apprentice"))
+                var current := "Master" if ab_job == "any" else job_rank(ab_job)
+                if current.is_empty():
+                        continue
+                if SpellData.rank_sufficient(current, min_rank):
+                        out.append(String(ab.get("id", "")))
+        return out
 
 
 func get_walk_speed_units() -> int:
@@ -576,6 +617,7 @@ func to_dict() -> Dictionary:
                 "walk_speed": walk_speed,
                 "job_mage": job_mage.duplicate(true),
                 "job_fighter": job_fighter.duplicate(true),
+                "job_archer": job_archer.duplicate(true),
                 "inventory": inventory.to_dict(),
                 "equipment": equipment.to_dict(),
                 "statuses": statuses_copy,
@@ -616,6 +658,11 @@ static func from_dict(d: Dictionary, character_data: CharacterData) -> Character
         var raw_jobs_fighter: Variant = d.get("job_fighter", {})
         if raw_jobs_fighter is Dictionary and not (raw_jobs_fighter as Dictionary).is_empty():
                 ch.job_fighter = raw_jobs_fighter
+        # P11: job_archer; старые сейвы без ключа — дефолт _make_job (Apprentice,
+        # миграция без warning: поле новых боевых способностей, не прогресс).
+        var raw_jobs_archer: Variant = d.get("job_archer", {})
+        if raw_jobs_archer is Dictionary and not (raw_jobs_archer as Dictionary).is_empty():
+                ch.job_archer = raw_jobs_archer
         var raw_equipment: Variant = d.get("equipment", null)
         if raw_equipment is Dictionary:
                 # Формат P2/P3 и P4 совпадает (slot -> item_id): старые сейвы читаются как есть.

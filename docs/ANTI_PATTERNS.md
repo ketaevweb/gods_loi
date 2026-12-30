@@ -221,3 +221,9 @@
 32. **Метка квестодателя молчит при build** — маркеры читают current_scene, который ещё null.
     Плохо: update_npc_markers() из scene.build() — сцена не назначена, метки не выставились (поймано playtest p8).
     Хорошо: update_npc_markers(for_scene) с явной сценой из build + пересчёт по quest_updated/location_changed/game_loaded.
+
+- P11: cooldown не декрементируется в начале хода актора (зависает).
+- P11: taunt-цикл (носитель мёртв, ИИ снова в него целится) — проверять is_alive.
+- P11: авто-бой на Hard (гейт через Settings.difficulty в BattleUI).
+- P11: BBCode-инъекция из имён данных — только через _escape_bbcode.
+- P11: туториал-флаг не сохранён (world_flags едут с сейвом).

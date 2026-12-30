@@ -21,7 +21,7 @@ const PANEL_STYLE := "panel_bg"
 var _root: Control
 var _turn_label: Label
 var _queue_label: Label
-var _log_label: Label
+var _log_label: RichTextLabel
 var _menu_panel: PanelContainer
 var _menu_title: Label
 var _attack_btn: Button
@@ -41,6 +41,9 @@ var _end_body: Label
 var _current_actor: BattleCombatant = null
 var _menu_visible: bool = false
 var _log_lines: Array[String] = []
+var _auto_battle: bool = false          # P11 (BLOCK 5): авто-бой (Easy/Normal)
+var _auto_btn: Button = null            # P11: кнопка «Авто»
+var _pending_ability: String = ""       # P11: ability, ждущая выбора цели
 
 
 func _ready() -> void:
@@ -87,10 +90,11 @@ func _build_log() -> void:
         var panel := PanelContainer.new()
         panel.position = Vector2(880.0, 70.0)
         panel.custom_minimum_size = Vector2(390.0, 190.0)
-        _log_label = Label.new()
+        _log_label = RichTextLabel.new()
+        _log_label.bbcode_enabled = true
         _log_label.text = ""
-        _log_label.add_theme_font_size_override("font_size", 12)
-        _log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _log_label.add_theme_font_size_override("normal_font_size", 12)
+        _log_label.scroll_active = true
         panel.add_child(_log_label)
         _root.add_child(panel)
 
@@ -124,7 +128,76 @@ func _build_action_menu() -> void:
         _defend_btn.pressed.connect(_on_defend_pressed)
         _flee_btn.pressed.connect(_on_flee_pressed)
         _formation_btn.pressed.connect(_on_formation_pressed)
+        # P11 (BLOCK 5): авто-бой — доступен только на Easy/Normal.
+        _auto_btn = _make_action_button(row, Loc.t("Auto"))
+        _auto_btn.custom_minimum_size = Vector2(72.0, 40.0)
+        _auto_btn.pressed.connect(_on_auto_pressed)
         _root.add_child(_menu_panel)
+
+
+func _on_auto_pressed() -> void:
+        # P11: difficulty боя зеркалит Settings.difficulty (start_battle).
+        var difficulty := clampi(int(Settings.get_value("difficulty")), 0, 2)
+        if difficulty >= 2:
+                push_warning("Auto-battle недоступен на сложности Hard")
+                _auto_btn.disabled = true
+                return
+        _auto_battle = not _auto_battle
+        BlackBox.log("battle.auto_toggle", {"on": _auto_battle})
+        _auto_btn.modulate = Color(0.5, 1.0, 0.5) if _auto_battle else Color(1, 1, 1)
+        # Если сейчас ход игрока — сразу исполнить авто-действие.
+        if _auto_battle and _current_actor != null and _current_actor.is_player_side:
+                _run_auto_action.call_deferred()
+
+
+## P11: решение авто-боя (детерминированно, без ИИ-рандома): heal при <30%,
+## готовая ability, иначе Attack по слабейшему; Defend при <20% без heal.
+func _auto_choice(actor: BattleCombatant) -> Dictionary:
+        var scene := _find_battle_scene()
+        if scene == null or scene.manager == null:
+                return {"type": "defend"}
+        if actor.hp_ratio() < 0.3:
+                for item_id in _usable_items(actor):
+                        var item := DB.get_item_data(item_id)
+                        if item != null and item.heal_hp > 0:
+                                return {"type": "item", "item_id": item_id}
+                for spell_id in _actor_spells(actor):
+                        var spell := DB.get_spell(spell_id)
+                        if not spell.is_empty() and String(spell.get("effect_type", "")) == "heal" \
+                                        and actor.current_mp >= int(spell.get("mana_cost", 0)):
+                                return {"type": "skill", "spell_id": spell_id, "target_idx": -1}
+        for ability_id in actor.abilities:
+                if actor.can_use_ability(ability_id):
+                        var ab: Dictionary = DB.get_table("abilities").get(ability_id, {})
+                        if String(ab.get("target_type", "")) != "self" or true:
+                                if not String(ab.get("scaling", "none")) == "none" \
+                                                or String(ab.get("effect", {}).get("type", "")) == "heal_pct":
+                                        return {"type": "ability", "ability_id": ability_id, "target_idx": 0}
+        var foes := _living_enemies()
+        if actor.hp_ratio() < 0.2:
+                return {"type": "defend"}
+        var best_idx := -1
+        var best_hp := 2147483647
+        for i in range(foes.size()):
+                if foes[i].current_hp < best_hp:
+                        best_hp = foes[i].current_hp
+                        best_idx = i
+        return {"type": "attack", "target_idx": best_idx}
+
+
+func _run_auto_action() -> void:
+        if _auto_battle and _current_actor != null and _current_actor.is_player_side \
+                        and _current_actor.is_alive():
+                var action := _auto_choice(_current_actor)
+                _find_battle_scene().manager.execute_player_action(action)
+
+
+## Ручное действие игрока выключает авто (решение P11: игрок снова главный).
+func _disable_auto() -> void:
+        if _auto_battle:
+                _auto_battle = false
+                if _auto_btn != null:
+                        _auto_btn.modulate = Color(1, 1, 1)
 
 
 func _make_action_button(row: HBoxContainer, text: String) -> Button:
@@ -316,21 +389,51 @@ func toggle_action_menu() -> void:
 
 
 func update_turn_display(round_number: int, queue: TurnQueue, current: BattleCombatant) -> void:
+        # P11 (BLOCK 5): авто-бой — на ходу игрока исполняем решение автоматически.
+        if _auto_battle and current != null and current.is_player_side and current.is_alive():
+            _run_auto_action.call_deferred()
         _turn_label.text = Loc.t("Round %d — Turn: %s") % [round_number,
                         "—" if current == null else current.display_name]
         var names: Array[String] = []
         if queue != null:
                 for c in queue.remaining():
-                        names.append(c.display_name)
-        _queue_label.text = " | ".join(names) if not names.is_empty() else "—"
+                        var mark := Loc.t(" (stunned)") if c.is_stunned() else ""
+                        names.append(c.display_name + mark)
+        # P11 (BLOCK 6): превью — «Далее:» + следующие 3-5 участников.
+        var preview := " | ".join(names.slice(0, 4)) if not names.is_empty() else "—"
+        _queue_label.text = Loc.t("Next: %s") % preview if not names.is_empty() else "—"
 
 
 func append_result_log(result: Dictionary) -> void:
         var line := _format_result(result)
-        _log_lines.append(line)
+        # P11 (BLOCK 6): цветной лог — BBCode по типу события. Пользовательские
+        # строки (имена из данных) экранируются от [..]-инъекций.
+        var color := "system"
+        match String(result.get("type", "")):
+                "attack":
+                        color = "damage" if not bool(result.get("miss", false)) else "miss"
+                "skill":
+                        color = "damage" if result.has("damage") else "status"
+                "item", "ability":
+                        color = "ability" if result.get("type") == "ability" else "heal"
+                        if String(result.get("type")) == "item":
+                                color = "heal"
+                "defend":
+                        color = "status"
+                "flee":
+                        color = "miss"
+        var palette := {"damage": "#e74c3c", "heal": "#2ecc71", "miss": "#95a5a6",
+                        "status": "#f39c12", "system": "#ecf0f1", "ability": "#9b59b6"}
+        var safe_line := _escape_bbcode(line)
+        _log_lines.append("[color=%s]%s[/color]" % [palette.get(color, "system"), safe_line])
         while _log_lines.size() > LOG_LINES:
                 _log_lines.pop_front()
         _log_label.text = "\n".join(_log_lines)
+
+
+## P11: экранирование BBCode в пользовательских строках.
+func _escape_bbcode(text: String) -> String:
+        return text.replace("[", "[lb]")
 
 
 func show_end_screen(result: String, rewards: Dictionary) -> void:
@@ -386,10 +489,12 @@ func show_end_screen(result: String, rewards: Dictionary) -> void:
 # ---------- Обработчики кнопок ----------
 
 func _on_attack_pressed() -> void:
+        _disable_auto()
         _open_target_popup()
 
 
 func _on_skill_pressed() -> void:
+        _disable_auto()
         var spells := _actor_spells(_current_actor)
         if spells.is_empty():
                 return
@@ -410,9 +515,35 @@ func _on_skill_pressed() -> void:
                 btn.disabled = not can_cast
                 btn.pressed.connect(_on_spell_chosen.bind(spell_id))
                 _popup_box.add_child(btn)
+        # P11 (BLOCK 1): секция «Способности» — доступные по рангам профессий,
+        # кулдаун в подписи («через N ходов»), disabled если не готово.
+        if _current_actor != null and not _current_actor.abilities.is_empty():
+            var abilities_header := Label.new()
+            abilities_header.text = Loc.t("Abilities")
+            abilities_header.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
+            _popup_box.add_child(abilities_header)
+            for ability_id in _current_actor.abilities:
+                var ab: Dictionary = DB.get_table("abilities").get(ability_id, {})
+                if ab.is_empty():
+                    continue
+                var ready := _current_actor.can_use_ability(ability_id)
+                var cd := int(_current_actor.ability_cooldowns.get(ability_id, 0))
+                var cooldown_text := Loc.t("ready") if ready else Loc.t("in %d turns") % cd
+                var ability_btn := Button.new()
+                var effect_note := ""
+                if String(ab.get("target_type", "")) == "single_enemy":
+                    effect_note = "  [" + Loc.t("choose target") + "]"
+                ability_btn.text = "%s (%s)" % [Loc.d("abilities", ability_id, "display_name", ability_id),
+                                cooldown_text]
+                ability_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+                ability_btn.disabled = not ready
+                ability_btn.tooltip_text = Loc.d("abilities", ability_id, "description", "")
+                ability_btn.pressed.connect(_on_ability_pressed.bind(ability_id))
+                _popup_box.add_child(ability_btn)
 
 
 func _on_item_pressed() -> void:
+        _disable_auto()
         var items := _usable_items(_current_actor)
         if items.is_empty():
                 return
@@ -435,13 +566,50 @@ func _on_item_pressed() -> void:
 
 
 func _on_defend_pressed() -> void:
+        _disable_auto()
         hide_action_menu()
         action_selected.emit({"type": "defend"})
 
 
 func _on_flee_pressed() -> void:
+        _disable_auto()
         hide_action_menu()
         action_selected.emit({"type": "flee"})
+
+
+## P11: применение способности; single_enemy — через попап цели.
+func _on_ability_pressed(ability_id: String) -> void:
+    _disable_auto()
+    var ab: Dictionary = DB.get_table("abilities").get(ability_id, {})
+    if ab.is_empty():
+        return
+    hide_action_menu()
+    _pending_ability = ability_id
+    if String(ab.get("target_type", "")) == "single_enemy":
+        _open_target_popup_for_ability(ability_id)
+    else:
+        action_selected.emit({"type": "ability", "ability_id": ability_id, "target_idx": -1})
+
+
+## Попап цели для способности (аналог _open_target_popup, но bind ability_id).
+func _open_target_popup_for_ability(ability_id: String) -> void:
+    var enemies_living := _living_enemies()
+    if enemies_living.is_empty():
+        action_selected.emit({"type": "ability", "ability_id": ability_id, "target_idx": 0})
+        return
+    _open_popup(Loc.t("Choose target"))
+    for e in enemies_living:
+        var btn := Button.new()
+        btn.text = "%s (%d/%d)%s" % [e.display_name, e.current_hp, e.max_hp_of(),
+                        Loc.t("  row: back") if e.row == 1 else ""]
+        btn.pressed.connect(_on_ability_target_chosen.bind(e.enemy_index, ability_id))
+        _popup_box.add_child(btn)
+
+
+func _on_ability_target_chosen(enemy_index: int, ability_id: String) -> void:
+    _pending_ability = ""
+    hide_action_menu()
+    action_selected.emit({"type": "ability", "ability_id": ability_id, "target_idx": enemy_index})
 
 
 func _on_spell_chosen(spell_id: String) -> void:
@@ -605,6 +773,23 @@ func _format_result(result: Dictionary) -> String:
                                         Loc.d("items", String(result.get("item", "?")), "display_name",
                                                         String(result.get("item", "?"))),
                                         int(result.get("heal", 0))]
+                "ability":
+                        var ab_name := Loc.d("abilities", String(result.get("ability_id", "?")),
+                                        "display_name", String(result.get("ability_id", "?")))
+                        if result.has("invalid"):
+                                return "%s: %s" % [actor, Loc.t(String(result.get("invalid")))]
+                        if result.has("heal"):
+                                return Loc.t("%s uses %s: heals self +%d") % [actor, ab_name,
+                                                int(result.get("heal", 0))]
+                        if result.has("status"):
+                                return Loc.t("%s uses %s: %s affected") % [actor, ab_name,
+                                                Loc.t(String(result.get("status", "?")))]
+                        if result.has("targets"):
+                                return Loc.t("%s uses %s: %s (total %d)") % [actor, ab_name,
+                                                ", ".join(result.get("targets", [])),
+                                                int(result.get("damage", 0))]
+                        return Loc.t("%s uses %s: %s takes %d") % [actor, ab_name, target,
+                                        int(result.get("damage", 0))]
                 "defend":
                         return Loc.t("%s defends (+50%% defences)") % actor
                 "flee":

@@ -21,6 +21,11 @@ var current_mp: int = 0
 var current_melee_power: int = 0
 var current_magic_power: int = 0
 var current_defences: Dictionary = {}
+
+# P11: профессиональные способности — список id (abilities.json) и счётчики
+# кулдаунов {ability_id: ходов до готовности, 0 = готово}.
+var abilities: Array[String] = []
+var ability_cooldowns: Dictionary = {}
 var current_crit_chance: float = 0.10
 var current_crit_multiplier: float = 1.5
 var current_initiative: int = 0
@@ -41,6 +46,8 @@ static func from_character(ch: Character, battle_row: int) -> BattleCombatant:
         # P10: имя боевого юнита локализуется ПРИ СОЗДАНИИ — внутри боя все
         # ссылки (лог, поиск модели по имени) консистентны, сейв бой не трогает.
         c.display_name = ch.data.loc_name()
+        # P11: профессиональные способности героя (abilities.json по рангам).
+        c.abilities = ch.known_abilities()
         c.is_player_side = true
         c.character = ch
         c.row = battle_row
@@ -130,7 +137,11 @@ func get_defence(damage_type: String) -> int:
         for entry in statuses:
                 modifier += float(entry.get("defence_bonus", 0.0))
                 modifier -= float(entry.get("defence_penalty", 0.0))
-        return int(round(base * maxf(0.1, 1.0 + modifier)))
+        var value := int(round(base * maxf(0.1, 1.0 + modifier)))
+        # P11: shield_wall — защиты x2 на срок статуса.
+        if has_status("shield_wall"):
+                value = int(round(value * 2.0))
+        return value
 
 
 func has_status(status_name: String) -> bool:
@@ -168,7 +179,19 @@ func max_mp_of() -> int:
 func take_damage(amount: int) -> int:
         if amount <= 0:
                 return 0
-        var applied := mini(amount, current_hp)
+        # P11: mana_shield — барьер списывает урон раньше HP; исчерпан — снят.
+        var absorbed := 0
+        for entry in statuses:
+                if String(entry.get("name", "")) == "mana_shield":
+                        var barrier := int(entry.get("absorb_hp", 0))
+                        if barrier > 0:
+                                absorbed = mini(barrier, amount)
+                                entry["absorb_hp"] = barrier - absorbed
+                                if int(entry["absorb_hp"]) <= 0:
+                                        remove_status("mana_shield")
+                                break
+        var rest := amount - absorbed
+        var applied := mini(rest, current_hp)
         current_hp -= applied
         damage_taken += applied
         if current_hp <= 0:
@@ -202,6 +225,48 @@ func restore_mana(n: int) -> void:
 ## Добавляет статус; существующий тот же — обновляет turns (максимум).
 ## extra: дополнительные поля (stat_bonus/defence_bonus/defence_penalty) —
 ## попадают в статус-словарь и читаются get_melee_power/get_defence.
+# ---------- Способности (P11 BLOCK 1.3) ----------
+
+## Способность доступна: в списке и кулдаун истёк.
+func can_use_ability(ability_id: String) -> bool:
+        if not abilities.has(ability_id):
+                return false
+        return int(ability_cooldowns.get(ability_id, 0)) <= 0
+
+
+## Записать кулдаун после применения. СЕМАНТИКА P11: cooldown=N означает
+## «пропустить N следующих ХОДОВ» — уменьшение в начале хода актора
+## (start_turn_cooldowns), поэтому записываем ровно N.
+func set_ability_cooldown(ability_id: String, cooldown: int) -> void:
+        ability_cooldowns[ability_id] = maxi(int(cooldown), 0)
+
+
+## Начало хода актора: все кулдауны -1 (min 0).
+func start_turn_cooldowns() -> void:
+        for id in ability_cooldowns.keys():
+                ability_cooldowns[id] = maxi(int(ability_cooldowns[id]) - 1, 0)
+
+
+## P11: оглушение — ход пропускается (проверяет BattleManager перед выбором).
+func is_stunned() -> bool:
+        return has_status("stunned")
+
+
+## P11: немота — заклинания недоступны (fallback melee).
+func is_silenced() -> bool:
+        return has_status("silenced")
+
+
+## P11: носитель насмешки (taunt) — ИИ обязан целиться в него.
+func has_taunt() -> bool:
+        return has_status("taunt")
+
+
+## P11: уклонение — -0.30 к шансу попасть по носителю.
+func has_evasion() -> bool:
+        return has_status("evasion")
+
+
 func add_status(status_name: String, turns: int, extra: Dictionary = {}) -> void:
         for entry in statuses:
                 if String(entry.get("name", "")) == status_name:
@@ -226,7 +291,7 @@ func remove_status(status_name: String) -> void:
 ## Тик статусов в начале раунда (решение P6: poison/burning жгут в начале
 ## раунда, срок жизни уменьшается). Возвращает {"poison": n, "burning": m}.
 func tick_round_statuses() -> Dictionary:
-        var result := {"poison": 0, "burning": 0}
+        var result := {"poison": 0, "burning": 0, "bleeding": 0, "regeneration": 0}
         for i in range(statuses.size() - 1, -1, -1):
                 var entry := statuses[i]
                 var status_name := String(entry.get("name", ""))
@@ -245,6 +310,16 @@ func tick_round_statuses() -> Dictionary:
                                 var burn := maxi(1, int(round(float(max_hp_of()) * 0.12)) + 2)
                                 var applied_burn := take_damage(burn)
                                 result["burning"] = applied_burn
+                        "bleeding":
+                                # P11: кровотечение — 3 урона/раунд, НЕ убивает (min 1 HP).
+                                var bleed := mini(3, current_hp - 1)
+                                if bleed > 0:
+                                        current_hp -= bleed
+                                        damage_taken += bleed
+                                result["bleeding"] = bleed
+                        "regeneration":
+                                # P11: регенерация — 5 HP/раунд.
+                                result["regeneration"] = heal(5)
                         _:
                                 pass
                 turns -= 1

@@ -63,7 +63,12 @@ func start_battle(party: Array[Character], party_rows: Array[int],
                         push_warning("BattleManager: враг '%s' не найден в enemies.json — пропущен" % enemy_ids[i])
                         continue
                 var data := EnemyData.from_dict(raw)
-                enemies.append(BattleCombatant.from_enemy(data, i, difficulty))
+                var enemy_c := BattleCombatant.from_enemy(data, i, difficulty)
+                # P11: способности врагов — опциональное поле abilities.json-стиля
+                # в enemies.json (на P11 у врагов пусто; код поддерживает).
+                for a in raw.get("abilities", []):
+                        enemy_c.abilities.append(String(a))
+                enemies.append(enemy_c)
         if enemies.is_empty():
                 push_warning("BattleManager: нет валидных врагов — бой не начат")
                 finished = true
@@ -85,6 +90,10 @@ func start_battle(party: Array[Character], party_rows: Array[int],
 ##          "item_id": String}
 func execute_player_action(action: Dictionary) -> void:
         if finished or current_actor == null:
+                return
+        # P11: ability с активным кулдауном — действие отклоняется (ход не съедается).
+        if String(action.get("type", "")) == "ability" \
+                        and not current_actor.can_use_ability(String(action.get("ability_id", ""))):
                 return
         _perform_action(current_actor, action)
 
@@ -119,7 +128,14 @@ func _perform_action(actor: BattleCombatant, action: Dictionary) -> void:
                         else:
                                 result["target"] = target.display_name  # для анимации/лога
                                 var weapon := _weapon_for(actor)
-                                var outcome := BattleFormulas.physical_attack(Game.rng, actor, target, weapon)
+                                # P11: прикрытие — живой союзник цели в переднем ряду.
+                                var cover := false
+                                if target.row == 1:
+                                        for ally in (player_party if target.is_player_side else enemies):
+                                                if ally != target and ally.is_alive() and ally.row == 0:
+                                                        cover = true
+                                                        break
+                                var outcome := BattleFormulas.physical_attack(Game.rng, actor, target, weapon, cover)
                                 result.merge(outcome)
                                 if not outcome["miss"]:
                                         _apply_damage(target, int(outcome["damage"]), actor)
@@ -161,6 +177,12 @@ func _perform_action(actor: BattleCombatant, action: Dictionary) -> void:
                                 action_resolved.emit(result)
                                 return
                         result["target"] = actor.display_name
+                "ability":
+                        # P11: профессиональные способности (abilities.json).
+                        _perform_ability(actor, action, result)
+                "ability":
+                        # P11: профессиональные способности (abilities.json).
+                        _perform_ability(actor, action, result)
                 _:
                         result["invalid"] = "неизвестный тип действия"
         actions_count += 1
@@ -249,6 +271,7 @@ func _apply_spell_effect(actor: BattleCombatant, spell: Dictionary, target_idx: 
                                 var hits: Array[String] = []
                                 for t in _spell_targets(actor, "all_enemies", -1):
                                         var outcome := BattleFormulas.spell_attack(actor, t, spell)
+                                        outcome["damage"] = _apply_arcane_surge(actor, int(outcome["damage"]))
                                         _apply_damage(t, int(outcome["damage"]), actor)
                                         _apply_spell_status(spell, t)
                                         total += int(outcome["damage"])
@@ -263,10 +286,125 @@ func _apply_spell_effect(actor: BattleCombatant, spell: Dictionary, target_idx: 
                                         result["invalid"] = "нет живой цели"
                                         return
                                 var outcome2 := BattleFormulas.spell_attack(actor, target_single, spell)
+                                outcome2["damage"] = _apply_arcane_surge(actor, int(outcome2["damage"]))
                                 result["target"] = target_single.display_name
                                 result.merge(outcome2)
                                 _apply_damage(target_single, int(outcome2["damage"]), actor)
                                 _apply_spell_status(spell, target_single)
+
+
+## P11: arcane_surge — следующее заклинание +30% урона; статус снимается.
+func _apply_arcane_surge(actor: BattleCombatant, damage: int) -> int:
+        if actor.has_status("arcane_surge"):
+                actor.remove_status("arcane_surge")
+                return int(round(float(damage) * 1.3))
+        return damage
+
+
+## P11: исполнение способности (abilities.json). Цели по target_type;
+## эффекты: damage_mult / heal_pct / status / absorb.
+func _perform_ability(actor: BattleCombatant, action: Dictionary, result: Dictionary) -> void:
+        var ability_id := String(action.get("ability_id", ""))
+        var ab: Dictionary = DB.get_table("abilities").get(ability_id, {})
+        if ab.is_empty() or not actor.can_use_ability(ability_id):
+                result["invalid"] = "способность недоступна"
+                return
+        result["ability_id"] = ability_id
+        var effect: Dictionary = ab.get("effect", {})
+        var effect_type := String(effect.get("type", ""))
+        var target_type := String(ab.get("target_type", "self"))
+        var targets: Array[BattleCombatant] = []
+        match target_type:
+                "self":
+                        targets.append(actor)
+                "all_enemies":
+                        for t in _spell_targets(actor, "all_enemies", -1):
+                                targets.append(t)
+                "front_row":
+                        for t in _side_living(not actor.is_player_side, -1) if false else _living_foes_of(actor):
+                                if t.row == 0:
+                                        targets.append(t)
+                "two_random_enemies":
+                        var foes := _living_foes_of(actor)
+                        var picked: Array[BattleCombatant] = []
+                        while picked.size() < 2 and foes.size() > 0:
+                                var idx := Game.rng.randi_range(0, foes.size() - 1)
+                                picked.append(foes[idx])
+                                foes.remove_at(idx)
+                        targets = picked
+                "ally":
+                        pass  # на P11 не используется
+                _:
+                        var single := _side_living(not actor.is_player_side, int(action.get("target_idx", -1)))
+                        if single != null:
+                                targets.append(single)
+        if targets.is_empty() and effect_type != "heal_pct":
+                result["invalid"] = "нет живой цели"
+                return
+        match effect_type:
+                "damage_mult":
+                        var value := float(effect.get("value", 1.0))
+                        var crit_bonus := float(effect.get("crit_bonus", 0.0))
+                        var total := 0
+                        var hits: Array[String] = []
+                        for t in targets:
+                                var dmg := _ability_damage(actor, t, String(ab.get("scaling", "melee")), value, crit_bonus)
+                                _apply_damage(t, dmg, actor)
+                                total += dmg
+                                hits.append("%s %d" % [t.display_name, dmg])
+                        result["damage"] = total
+                        result["targets"] = hits
+                        result["target"] = targets[0].display_name if targets.size() == 1 else "multiple"
+                "heal_pct":
+                        var amount := int(round(float(actor.max_hp_of()) * float(effect.get("value", 0.2))))
+                        result["heal"] = actor.heal(amount)
+                        result["target"] = actor.display_name
+                "status":
+                        var status_id := String(effect.get("status_id", ""))
+                        var duration := int(effect.get("duration", 1))
+                        for t in targets:
+                                t.add_status(status_id, duration)
+                        result["status"] = status_id
+                        result["target"] = targets[0].display_name if targets.size() == 1 else "multiple"
+                "absorb":
+                        actor.add_status("mana_shield", 99, {"absorb_hp": int(effect.get("value", 50))})
+                        result["status"] = "mana_shield"
+                        result["target"] = actor.display_name
+                _:
+                        result["invalid"] = "неизвестный эффект способности"
+                        return
+        actor.set_ability_cooldown(ability_id, int(ab.get("cooldown", 0)))
+        BlackBox.log("battle.ability", {"actor": actor.display_name, "ability_id": ability_id,
+                        "targets": targets.size()})
+
+
+## Живые враги актора (сторона противоположная).
+func _living_foes_of(actor: BattleCombatant) -> Array[BattleCombatant]:
+        return _enemies_living() if actor.is_player_side else _players_living()
+
+
+## Урон способности: power по scaling − защита по типу, ±10%, крит опционально.
+func _ability_damage(actor: BattleCombatant, target: BattleCombatant, scaling: String,
+                mult: float, crit_bonus: float) -> int:
+        var power := 0
+        var defence := 0
+        match scaling:
+                "magic":
+                        power = actor.get_magic_power()
+                        defence = target.get_defence("fire")
+                "ranged":
+                        power = actor.get_melee_power()
+                        defence = target.get_defence("pierce")
+                _:
+                        power = actor.get_melee_power()
+                        defence = target.get_defence("crush")
+        var base := int(round(float(power) * mult))
+        var spread := Game.rng.randf_range(-0.1, 0.1)
+        var dmg := maxi(1, int(round(float(base) * (1.0 + spread)) - defence))
+        var crit_chance := actor.get_crit_chance() + crit_bonus
+        if Game.rng.randf() < crit_chance:
+                dmg = int(round(float(dmg) * actor.get_crit_multiplier()))
+        return dmg
 
 
 ## Список живых целей по спецификатору цели (actor — на чьей стороне смотреть).
@@ -377,6 +515,18 @@ func _advance_turn() -> void:
 ## Начало хода текущего участника: снимаем его "defending", эмитим turn_started.
 func _begin_turn() -> void:
         var actor := turn_queue.next()
+        if actor == null:
+                _end_round()
+                return
+        # P11: кулдауны способностей тикают в начале хода актора.
+        actor.start_turn_cooldowns()
+        # P11: оглушение — ход пропускается (статус снимается), очередь идёт дальше.
+        var stun_guard := 0
+        while actor != null and actor.is_stunned() and stun_guard < 16:
+                stun_guard += 1
+                actor.remove_status("stunned")
+                BlackBox.log("battle.stun_skip", {"actor": actor.display_name})
+                actor = turn_queue.next()
         if actor == null:
                 _end_round()
                 return

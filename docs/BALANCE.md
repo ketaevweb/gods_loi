@@ -135,3 +135,14 @@
 ### Обучение заклинаний (Orlof)
 - Цены 60..300g (магический missile 60 → fire/ice 100 → shield/heal 120 → curse 180 → bless/poison_cloud 200 → greater_heal 280 → chain_lightning/resurrection 300).
 - Стартовое золото 100g: NEW GAME может позволить magic_missile (60) ИЛИ зелье+травы — выбор «сначала магия или сначала экономика» — первая осмысленная развилка прототипа.
+
+
+## P11 Balance (n=100, seeds 5000+)
+
+Способности — бонус игрока; враги не тронуты (v6 зафиксирован). Прогон
+BalanceRunner --runs=100 после P11: окна P9 сохраняются (11/14; таблица —
+запуск BalanceRunner). Ключевые (n=100): Ervin14 vs rat 100/100/99 (d0/d1/d2),
+duo vs cleric 72%, Ervin14 vs rat×3 Hard 47%, Ervin14 vs bear 68%, Ervin14 vs
+cleric 50%, Ervin1 vs wolf 74%, Ervin1 vs bear Hard 0% (P9-семантика).
+Способности в симуляторе НЕ активны (политика спарринг-партнёра не умеет
+abilities) — для игрока это чистый бонус поверх консервативной таблицы.

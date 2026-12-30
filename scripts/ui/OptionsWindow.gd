@@ -117,6 +117,8 @@ func _build_ui() -> void:
         _add_check(list, Loc.t("Battle camera animation"), "battle_cam_anim")
         _add_check(list, Loc.t("Scroll on screen border"), "edge_scroll")
         _add_check(list, Loc.t("Footsteps sound"), "footsteps")
+        # P11: скорость анимаций боя (0.5x/1x/2x/4x).
+        _add_speed_option(list)
 
         # Audio.
         _add_section(list, Loc.t("Audio"))
@@ -221,6 +223,30 @@ func _add_slider(parent: Control, caption: String, key: String, min_value: float
 func _on_slider_changed(value: float, key: String, value_label: Label) -> void:
         value_label.text = "%.2f" % value
         Settings.set_value(key, value)
+
+
+## P11 (BLOCK 5): скорость анимаций боя — 4 варианта; сохраняется в settings.
+func _add_speed_option(parent: Control) -> void:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 8)
+        parent.add_child(row)
+        var label := Assets.make_label(Loc.t("Battle animation speed"), 15)
+        label.custom_minimum_size = Vector2(220.0, 0.0)
+        row.add_child(label)
+        var option := OptionButton.new()
+        option.add_item(Loc.t("Slow (0.5x)"))    # 0 -> 0.5
+        option.add_item(Loc.t("Normal (1x)"))    # 1 -> 1.0
+        option.add_item(Loc.t("Fast (2x)"))      # 2 -> 2.0
+        option.add_item(Loc.t("Very fast (4x)")) # 3 -> 4.0
+        var speeds: Array[float] = [0.5, 1.0, 2.0, 4.0]
+        var current := float(Settings.get_value("battle_anim_speed"))
+        var index := 1
+        for i in range(speeds.size()):
+                if absf(speeds[i] - current) < 0.01:
+                        index = i
+        option.select(index)
+        option.item_selected.connect(func(i: int) -> void: Settings.set_value("battle_anim_speed", speeds[i]))
+        row.add_child(option)
 
 
 func _add_difficulty(parent: Control) -> void:
