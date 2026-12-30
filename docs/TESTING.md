@@ -24,10 +24,24 @@ cd gods-loi-remake
 godot --headless --import                      # раз после структурных правок (и новых class_name)
 godot --headless res://tests/TestRunner.tscn   # весь движок-прогон (~2 c)
 godot --headless res://tests/TestRunner.tscn -- --seed=777   # CLI-детерминизм (56 + 1 кейс)
-python3 ../scripts/check_p1.py ...             # зеркала: check_p1..check_p4 (~1 c)
-python3 ../scripts/check_rand.py               # детерминизм: randf/randomize вне Game.gd/tests/ запрещены
+python3 checks/check_p1.py ...                 # зеркала: check_p1..check_p12 (~1 c)
+python3 checks/check_rand.py                   # детерминизм: randf/randomize вне Game.gd/tests/ запрещены
+python3 checks/gen_locale.py --check           # локаль: полнота + drift + код-юзадж Loc.t/Loc.d
 godot --headless --quit-after 60 res://scenes/Main.tscn   # smoke: 0 ошибок
 ```
+
+**Канон зеркал и генератора — `checks/` В РЕПО (P12, BLOCK 0):** `check_p1..p12.py`,
+`check_rand.py`, `gen_locale.py` живут в git; копия в `/home/z/my-project/scripts/`
+(вне репо) — legacy, может отставать. Пути в скриптах портабельны (от `__file__`,
+fallback на старый абсолютный путь). `gen_locale.py` — генератор и валидатор:
+- без аргументов: перегенерация `locale/strings_ru.json` + `locale/data_ru.json`
+  из словарей-источников + валидация (полнота data/*.json, drift диска,
+  статический скан литеральных `Loc.t(...)`/`Loc.d(...)` в `scripts/**`);
+- `--check`: только валидация, без записи;
+- `--fill-missing`: недостающие ключи кода записываются заглушками `TODO: ...`
+  (временная мера — реальные переводы вносить в словари генератора).
+- P12: статический скан поймал 2 хвоста P10 (`"Equipment — %s"`,
+  `"%s %d/%d"`), добавлены переводы; runtime-тест полноты их не видел.
 
 - Exit code TestRunner: `0` — все зелёные, `1` — есть провалы (для скриптов/CI).
 - Формат вывода: `[TEST] <имя>: PASS|FAIL (детали)`, в конце
