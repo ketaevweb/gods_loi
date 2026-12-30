@@ -73,12 +73,16 @@ static func hit_chance(attacker_dex: int, defender_dex: int) -> float:
 ## attacker_is_archer — стрелковая атака (bows); target_row — ряд цели (0/1);
 ## target_has_front_cover — у цели есть живой союзник в переднем ряду;
 ## target_has_evasion — статус evasion на цели.
+## P12: defender_dodge_bonus — перк dodge_master цели (+0.10 к штрафу стрелка
+## по back-row dodge: -0.15 -> -0.25; опциональный параметр — старые вызовы
+## без него работают как прежде).
 static func hit_chance_tactical(attacker_dex: int, defender_dex: int,
                 attacker_is_archer: bool, target_row: int,
-                target_has_front_cover: bool, target_has_evasion: bool) -> float:
+                target_has_front_cover: bool, target_has_evasion: bool,
+                defender_dodge_bonus: float = 0.0) -> float:
         var chance := hit_chance(attacker_dex, defender_dex)
         if attacker_is_archer and target_row == 1 and target_has_front_cover:
-                chance -= 0.15
+                chance -= 0.15 + defender_dodge_bonus
         if target_has_evasion:
                 chance -= 0.30
         return clampf(chance, 0.2, 0.95)
@@ -130,9 +134,13 @@ static func physical_attack(rng: RandomNumberGenerator, attacker: BattleCombatan
         # P11 (BLOCK 4): тактический шанс — back-row dodge для стрелков (цель во
         # 2-м ряду при живом прикрытии в 1-м), evasion-статус цели (-0.30).
         var attacker_is_archer := weapon != null and weapon.weapon_subtype == "bow"
+        # P12: перк dodge_master ЦЕЛИ — усиленный back-row dodge (see optional param).
+        var dodge_bonus := 0.0
+        if defender.character != null:
+                dodge_bonus = defender.character.perk_sum("back_row_dodge_add")
         var chance := hit_chance_tactical(attacker.get_dex(), defender.get_dex(),
                         attacker_is_archer, defender.row, defender_has_front_cover,
-                        defender.has_evasion())
+                        defender.has_evasion(), dodge_bonus)
         if roll >= chance:
                 return {"damage": 0, "crit": false, "miss": true}
         var coeff := weapon_coefficient(weapon)
@@ -141,6 +149,10 @@ static func physical_attack(rng: RandomNumberGenerator, attacker: BattleCombatan
         var base := float(attacker.get_melee_power()) * coeff
         if attacker.row == 1 and not _is_back_row_safe(weapon):
                 base *= BACK_ROW_MELEE_PENALTY
+        # P12: перк precise_shot АТАКУЮЩЕГО — bow-атаки × (1 + %) (решение:
+        # «ranged» = bow; staff остаётся магическим дробящим, задокументировано).
+        if attacker_is_archer and attacker.character != null:
+                base *= (1.0 + attacker.character.perk_sum("damage_pct", "ranged"))
         var damage_type := damage_type_for(weapon)
         var defence := float(effective_defence(defender, damage_type))
         var damage := maxf(1.0, roundf(base - defence + rng.randf_range(-0.1, 0.1) * base))

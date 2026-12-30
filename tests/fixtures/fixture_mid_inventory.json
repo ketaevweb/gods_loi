@@ -65,6 +65,7 @@
 				"max_hp": 82,
 				"max_mp": 54,
 				"mp": 54,
+				"perks": [],
 				"spells_known": [
 					"magic_missile"
 				],
@@ -141,6 +142,7 @@
 				"max_hp": 145,
 				"max_mp": 59,
 				"mp": 59,
+				"perks": [],
 				"spells_known": [],
 				"statuses": [],
 				"str": 21,
@@ -203,6 +205,7 @@
 				"max_hp": 64,
 				"max_mp": 69,
 				"mp": 69,
+				"perks": [],
 				"spells_known": [
 					"magic_missile",
 					"fire_bolt",
@@ -270,6 +273,7 @@
 				"max_hp": 70,
 				"max_mp": 44,
 				"mp": 44,
+				"perks": [],
 				"spells_known": [],
 				"statuses": [],
 				"str": 14,
@@ -292,6 +296,6 @@
 			]
 		}
 	},
-	"timestamp": "2026-12-29T11:22:37",
+	"timestamp": "2026-12-30T20:02:25",
 	"version": 1
 }

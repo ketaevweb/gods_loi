@@ -44,6 +44,9 @@ static func adjusted_success_chance(character: Character, recipe: Dictionary) ->
         var base := float(recipe.get("success_chance", 0.0))
         var rank := "" if character == null else character.mage_rank()
         var bonus := float(RANK_BONUS.get(rank, 0.0))
+        # P12: перк alchemist (+% к шансу крафта; cap общий с рангом).
+        if character != null:
+                bonus += character.perk_sum("craft_bonus")
         return minf(base + bonus, SUCCESS_CAP)
 
 

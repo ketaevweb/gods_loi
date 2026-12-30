@@ -47,7 +47,9 @@ static func trader_record(trader_id: String) -> Dictionary:
 # ---------- Цены ----------
 
 ## Цена покупки героем (value × 1.5 или price_override; clamp >= 1).
-static func buy_price(trader_id: String, item_id: String) -> int:
+## P12: character != null -> перк trade_bonus (trader: buy × 0.9) — решение:
+## параметр опциональный, старые вызовы (P7-тесты) дают прежние цены.
+static func buy_price(trader_id: String, item_id: String, character: Character = null) -> int:
         var item := DB.get_item_data(item_id)
         if item == null:
                 return 0
@@ -57,15 +59,34 @@ static func buy_price(trader_id: String, item_id: String) -> int:
                 if String(entry.get("item_id", "")) == item_id and entry.has("price_override"):
                         base = float(entry.get("price_override", base))
                         break
-        return maxi(1, int(round(base * BUY_MULTIPLIER)))
+        var price := maxi(1, int(round(base * BUY_MULTIPLIER)))
+        if character != null:
+                price = maxi(1, int(round(float(price) * (1.0 - _trade_bonus(character, "buy")))))
+        return price
 
 
-## Цена продажи торговцу (value × 0.5; clamp >= 1).
-static func sell_price(_trader_id: String, item_id: String) -> int:
+## Цена продажи торговцу (value × 0.5; clamp >= 1). P12: trade_bonus (sell).
+static func sell_price(_trader_id: String, item_id: String, character: Character = null) -> int:
         var item := DB.get_item_data(item_id)
         if item == null:
                 return 0
-        return maxi(1, int(round(float(item.value) * SELL_MULTIPLIER)))
+        var price := maxi(1, int(round(float(item.value) * SELL_MULTIPLIER)))
+        if character != null:
+                price = maxi(1, int(round(float(price) * (1.0 + _trade_bonus(character, "sell")))))
+        return price
+
+
+## P12: сумма trade_bonus перков по направлению (effect.target: "both"/"buy"/"sell").
+static func _trade_bonus(character: Character, direction: String) -> float:
+        var total := 0.0
+        var table: Dictionary = DB.get_table("perks")
+        for pid in character.perks:
+                var effect: Dictionary = table.get(pid, {}).get("effect", {})
+                if String(effect.get("type", "")) != "trade_bonus":
+                        continue
+                if ["both", direction].has(String(effect.get("target", "both"))):
+                        total += float(effect.get("value", 0.0))
+        return total
 
 
 # ---------- Проверки ----------
@@ -90,7 +111,7 @@ static func buys_type(trader_id: String, item_id: String) -> bool:
 static func can_buy(character: Character, trader_id: String, item_id: String) -> bool:
         if character == null or not in_assortment(trader_id, item_id):
                 return false
-        var price := buy_price(trader_id, item_id)
+        var price := buy_price(trader_id, item_id, character)
         if Game.gold < price:
                 return false
         return character.inventory.can_add(item_id, 1, character)
@@ -101,7 +122,7 @@ static func can_sell(character: Character, trader_id: String, item_id: String) -
                 return false
         if not buys_type(trader_id, item_id):
                 return false
-        return get_trader_gold(trader_id) >= sell_price(trader_id, item_id)
+        return get_trader_gold(trader_id) >= sell_price(trader_id, item_id, character)
 
 
 # ---------- Операции ----------
@@ -112,11 +133,11 @@ static func buy(character: Character, trader_id: String, item_id: String) -> Dic
         if not can_buy(character, trader_id, item_id):
                 var reason := "not in assortment"
                 if in_assortment(trader_id, item_id):
-                        reason = "not enough gold" if Game.gold < buy_price(trader_id, item_id) \
+                        reason = "not enough gold" if Game.gold < buy_price(trader_id, item_id, character) \
                                         else "inventory full"
                 BlackBox.log("trade.buy", {"item": item_id, "trader": trader_id, "ok": false, "reason": reason})
                 return {"ok": false, "item_id": item_id, "count": 0, "total_price": 0, "reason": reason}
-        var price := buy_price(trader_id, item_id)
+        var price := buy_price(trader_id, item_id, character)
         Game.add_gold(-price)
         _set_trader_gold(trader_id, get_trader_gold(trader_id) + price)
         var added := character.add_to_inventory(item_id, 1)
@@ -141,7 +162,7 @@ static func sell(character: Character, trader_id: String, item_id: String) -> Di
                                         else "trader has not enough gold"
                 BlackBox.log("trade.sell", {"item": item_id, "trader": trader_id, "ok": false, "reason": reason})
                 return {"ok": false, "item_id": item_id, "count": 0, "total_price": 0, "reason": reason}
-        var price := sell_price(trader_id, item_id)
+        var price := sell_price(trader_id, item_id, character)
         if not character.drop_from_inventory(item_id, 1):
                 BlackBox.log("trade.sell", {"item": item_id, "trader": trader_id, "ok": false, "reason": "remove failed"})
                 return {"ok": false, "item_id": item_id, "count": 0, "total_price": 0, "reason": "remove failed"}

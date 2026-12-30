@@ -345,10 +345,17 @@ func _perform_ability(actor: BattleCombatant, action: Dictionary, result: Dictio
                 "damage_mult":
                         var value := float(effect.get("value", 1.0))
                         var crit_bonus := float(effect.get("crit_bonus", 0.0))
+                        # P12 (BLOCK 2): перк ability_bonus (brutal_strike/sniper) —
+                        # множитель способности × (1 + бонус) (у врагов character == null
+                        # — бонуса нет). Урон power_strike с brutal_strike: ×1.5 × 1.1 = ×1.65.
+                        var ability_bonus := 0.0
+                        if actor.character != null:
+                                ability_bonus = actor.character.perk_sum_for_ability(ability_id)
                         var total := 0
                         var hits: Array[String] = []
                         for t in targets:
-                                var dmg := _ability_damage(actor, t, String(ab.get("scaling", "melee")), value, crit_bonus)
+                                var dmg := _ability_damage(actor, t, String(ab.get("scaling", "melee")),
+                                                value * (1.0 + ability_bonus), crit_bonus)
                                 _apply_damage(t, dmg, actor)
                                 total += dmg
                                 hits.append("%s %d" % [t.display_name, dmg])
@@ -384,6 +391,7 @@ func _living_foes_of(actor: BattleCombatant) -> Array[BattleCombatant]:
 
 
 ## Урон способности: power по scaling − защита по типу, ±10%, крит опционально.
+## P12: scaling "ranged" учитывает перк precise_shot (damage_pct/ranged).
 func _ability_damage(actor: BattleCombatant, target: BattleCombatant, scaling: String,
                 mult: float, crit_bonus: float) -> int:
         var power := 0
@@ -395,6 +403,8 @@ func _ability_damage(actor: BattleCombatant, target: BattleCombatant, scaling: S
                 "ranged":
                         power = actor.get_melee_power()
                         defence = target.get_defence("pierce")
+                        if actor.character != null:
+                                power = int(round(float(power) * (1.0 + actor.character.perk_sum("damage_pct", "ranged"))))
                 _:
                         power = actor.get_melee_power()
                         defence = target.get_defence("crush")
@@ -491,6 +501,11 @@ func _end_round() -> void:
                 _finish(end, rewards)
                 return
         round_number += 1
+        # P12 (BLOCK 2): перк ley_line — +5 MP живым героям в начале каждого
+        # раунда (решение: реген каждый раунд, не только в начале боя).
+        for c in _players_living():
+                if c.character != null and c.character.perks.has("ley_line"):
+                        c.restore_mana(int(DB.get_table("perks").get("ley_line", {}).get("effect", {}).get("value", 5.0)))
         var everyone: Array[BattleCombatant] = []
         for c in _all_combatants():
                 everyone.append(c)

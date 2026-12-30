@@ -32,6 +32,8 @@ signal xp_gained(character_id: String, amount: int)
 signal level_up(character_id: String, new_level: int)
 # P12: ручное распределение очка характеристики (LevelUpWindow allocate_point)
 signal stat_allocated(character_id: String, stat: String)
+# P12: выбран перк при level-up (LevelUpWindow -> Character.choose_perk)
+signal perk_chosen(character_id: String, perk_id: String)
 
 # Смена активного персонажа партии (клик по портрету, смены в бою)
 signal active_character_changed(index: int)

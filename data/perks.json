@@ -1,0 +1,202 @@
+[
+	{
+		"id": "sharp_edge",
+		"display_name": "Sharp Edge",
+		"description": "+10% melee damage.",
+		"category": "combat",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "damage_pct", "stat": "melee", "value": 0.10},
+		"icon_color": "#c85a3a"
+	},
+	{
+		"id": "iron_skin",
+		"display_name": "Iron Skin",
+		"description": "+15% max HP.",
+		"category": "combat",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "hp_pct", "value": 0.15},
+		"icon_color": "#8a6d3b"
+	},
+	{
+		"id": "brutal_strike",
+		"display_name": "Brutal Strike",
+		"description": "Power Strike deals +10% damage.",
+		"category": "combat",
+		"min_level": 3,
+		"prerequisites": ["sharp_edge"],
+		"effect": {"type": "ability_bonus", "target_ability": "power_strike", "value": 0.10},
+		"icon_color": "#a03030"
+	},
+	{
+		"id": "heavy_hand",
+		"display_name": "Heavy Hand",
+		"description": "+15% melee damage (stacks with Sharp Edge).",
+		"category": "combat",
+		"min_level": 3,
+		"prerequisites": ["sharp_edge"],
+		"effect": {"type": "damage_pct", "stat": "melee", "value": 0.15},
+		"icon_color": "#704a2a"
+	},
+	{
+		"id": "swift_foot",
+		"display_name": "Swift Foot",
+		"description": "+10% walk speed.",
+		"category": "combat",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "speed_pct", "value": 0.10},
+		"icon_color": "#3a7a5a"
+	},
+	{
+		"id": "bulwark",
+		"display_name": "Bulwark",
+		"description": "+15% pierce and crush defences.",
+		"category": "combat",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "defence_pct", "def_types": ["pierce", "crush"], "value": 0.15},
+		"icon_color": "#5a6a8a"
+	},
+	{
+		"id": "arcane_focus",
+		"display_name": "Arcane Focus",
+		"description": "+10% magic power.",
+		"category": "magic",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "damage_pct", "stat": "magic", "value": 0.10},
+		"icon_color": "#4a6ac8"
+	},
+	{
+		"id": "spell_power",
+		"display_name": "Spell Power",
+		"description": "+15% magic power (stacks with Arcane Focus).",
+		"category": "magic",
+		"min_level": 3,
+		"prerequisites": [],
+		"effect": {"type": "damage_pct", "stat": "magic", "value": 0.15},
+		"icon_color": "#6a4ac8"
+	},
+	{
+		"id": "spell_power_2",
+		"display_name": "Deep Well",
+		"description": "+10% magic power. Requires Arcane Focus.",
+		"category": "magic",
+		"min_level": 3,
+		"prerequisites": ["arcane_focus"],
+		"effect": {"type": "damage_pct", "stat": "magic", "value": 0.10},
+		"icon_color": "#3a5ab0"
+	},
+	{
+		"id": "mana_pool",
+		"display_name": "Mana Pool",
+		"description": "+20% max mana.",
+		"category": "magic",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "mp_pct", "value": 0.20},
+		"icon_color": "#2a8ab8"
+	},
+	{
+		"id": "ley_line",
+		"display_name": "Ley Line",
+		"description": "+5 mana at the start of each battle round.",
+		"category": "magic",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "mp_regen", "value": 5.0},
+		"icon_color": "#2ab8a8"
+	},
+	{
+		"id": "precise_shot",
+		"display_name": "Precise Shot",
+		"description": "+15% bow damage.",
+		"category": "ranged",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "damage_pct", "stat": "ranged", "value": 0.15},
+		"icon_color": "#5a9a4a"
+	},
+	{
+		"id": "eagle_eye",
+		"display_name": "Eagle Eye",
+		"description": "+5% critical chance.",
+		"category": "ranged",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "crit_add", "value": 0.05},
+		"icon_color": "#7a9a3a"
+	},
+	{
+		"id": "sniper",
+		"display_name": "Sniper",
+		"description": "Aimed Shot deals +20% damage.",
+		"category": "ranged",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "ability_bonus", "target_ability": "aimed_shot", "value": 0.20},
+		"icon_color": "#4a8a3a"
+	},
+	{
+		"id": "dodge_master",
+		"display_name": "Dodge Master",
+		"description": "Back-row dodge bonus improved: -0.25 instead of -0.15 to attacker's hit chance.",
+		"category": "ranged",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "back_row_dodge_add", "value": 0.10},
+		"icon_color": "#6a8a5a"
+	},
+	{
+		"id": "keen_eye",
+		"display_name": "Keen Eye",
+		"description": "+3% critical chance (stacks with Eagle Eye).",
+		"category": "ranged",
+		"min_level": 3,
+		"prerequisites": [],
+		"effect": {"type": "crit_add", "value": 0.03},
+		"icon_color": "#8aa04a"
+	},
+	{
+		"id": "alchemist",
+		"display_name": "Alchemist",
+		"description": "+10% alchemy success chance.",
+		"category": "utility",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "craft_bonus", "value": 0.10},
+		"icon_color": "#8a4a9a"
+	},
+	{
+		"id": "trader",
+		"display_name": "Trader",
+		"description": "Buy prices -10%, sell prices +10%.",
+		"category": "utility",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "trade_bonus", "target": "both", "value": 0.10},
+		"icon_color": "#9a8a3a"
+	},
+	{
+		"id": "scholar",
+		"display_name": "Scholar",
+		"description": "+5% experience from all sources.",
+		"category": "utility",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "xp_bonus", "value": 0.05},
+		"icon_color": "#4a8a9a"
+	},
+	{
+		"id": "tough",
+		"display_name": "Tough",
+		"description": "+10% max HP (stacks with Iron Skin).",
+		"category": "utility",
+		"min_level": 2,
+		"prerequisites": [],
+		"effect": {"type": "hp_pct", "value": 0.10},
+		"icon_color": "#7a5a4a"
+	}
+]

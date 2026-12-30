@@ -26,6 +26,11 @@ var _points_label: Label
 var _warning_label: Label
 var _stat_value_labels: Dictionary = {}   # stat -> Label (значение)
 var _plus_buttons: Dictionary = {}        # stat -> Button ([+])
+var _perk_header: Label
+var _perk_row: HBoxContainer
+var _perk_buttons: Dictionary = {}        # perk_id -> Button
+var _perk_chosen_id: String = ""
+var _offered_perks: Array[String] = []    # 3 (или меньше) детерминированных варианта
 var _auto_btn: Button
 var _done_btn: Button
 
@@ -128,7 +133,30 @@ func _build_ui() -> void:
                 row.add_child(plus)
                 _plus_buttons[stat] = plus
 
-        # P12 BLOCK 2 вставит сюда секцию «Перк» (3 карточки-кнопки).
+        # P12 BLOCK 2: секция «Перк» — до 3 детерминированных варианта (Game.rng);
+        # пусто (нет доступных по min_level/prerequisites) — секция скрыта.
+        if character != null:
+                _offered_perks = _pick_offered_perks(character.available_perks())
+        if _offered_perks.is_empty():
+                _perk_header = null
+                _perk_row = null
+        else:
+                _perk_header = Assets.make_label(Loc.t("Perk"), 16)
+                _perk_header.add_theme_color_override("font_color", Color(0.85, 0.8, 0.65))
+                column.add_child(_perk_header)
+                _perk_row = HBoxContainer.new()
+                _perk_row.add_theme_constant_override("separation", 8)
+                column.add_child(_perk_row)
+                for pid in _offered_perks:
+                        var card := Button.new()
+                        card.text = "%s\n%s" % [
+                                Loc.d("perks", pid, "display_name", String(pid)),
+                                Loc.d("perks", pid, "description", ""),
+                        ]
+                        card.custom_minimum_size = Vector2(150.0, 64.0)
+                        card.pressed.connect(_on_perk_pressed.bind(pid))
+                        _perk_row.add_child(card)
+                        _perk_buttons[pid] = card
 
         _warning_label = Assets.make_label("", 13)
         _warning_label.add_theme_color_override("font_color", Color(0.9, 0.5, 0.4))
@@ -199,6 +227,36 @@ func _on_plus_pressed(stat: String) -> void:
                 return
         character.allocate_point(stat)
         _refresh()
+
+
+## До 3 случайных (Game.rng — детерминизм) из доступных; меньше — все.
+func _pick_offered_perks(pool: Array[String]) -> Array[String]:
+        if pool.size() <= 3:
+                return pool.duplicate()
+        var copy := pool.duplicate()
+        var picks: Array[String] = []
+        while picks.size() < 3 and not copy.is_empty():
+                var idx := Game.rng.randi_range(0, copy.size() - 1)
+                picks.append(copy[idx])
+                copy.remove_at(idx)
+        return picks
+
+
+## Выбор перка: Character.choose_perk -> все карты disabled, выбранная — золото.
+## Решение P12: выбор ОКОНЧАТЕЛЬНЫЙ для этого level-up; два других варианта
+## остаются доступными на следующем level-up (не теряются).
+func _on_perk_pressed(pid: String) -> void:
+        if character == null or _perk_chosen_id != "":
+                return
+        if not character.choose_perk(pid):
+                return
+        _perk_chosen_id = pid
+        for card_id in _perk_buttons:
+                var card: Button = _perk_buttons[card_id]
+                card.disabled = true
+                if card_id == pid:
+                        card.add_theme_color_override("font_color", Color(0.9, 0.82, 0.55))
+        _warning_label.text = ""
 
 
 func _on_auto_pressed() -> void:

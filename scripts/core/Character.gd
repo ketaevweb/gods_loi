@@ -54,6 +54,10 @@ var statuses: Array[Dictionary] = []
 # (CharacterData.spells_known), растёт через learn_spell (Magister Orlof);
 # состояние едет в сейве вместе с остальными полями героя.
 var spells_known: Array[String] = []
+# P12 BLOCK 2: перки (id из perks.json; выбор 1 из 3 при level-up в manual
+# mode; пропущенные остаются доступными на следующем level-up). Категории
+# доступны ВСЕМ героям (решение P12 — свобода билда), эффекты см. recalc_stats.
+var perks: Array[String] = []
 
 # Пересчитанные параметры (recalc_stats) — кэш для UI/боя.
 var melee_power: int = 0
@@ -128,6 +132,19 @@ func recalc_stats() -> void:
         for def_type in StatsFormula.ALL_DEF_TYPES:
                 defences[def_type] = StatsFormula.calc_defence(
                                 def_type, eff_vit, eff_str, hero_level, int(armor_by_type.get(def_type, 0)))
+        # P12 (BLOCK 2): перки — множители/прибавки ПОВЕРХ базовых формул
+        # (аддитивное стакирование в пределах одного effect.type: два +10% ->
+        # ×1.20; решение задокументировано в STATUS). Без перков — тождественно
+        # прежним формулам: калибровка P2 (Ervin 14: 256 melee / 183 HP) цела.
+        max_hp = int(round(float(max_hp) * (1.0 + perk_sum("hp_pct"))))
+        max_mp = int(round(float(max_mp) * (1.0 + perk_sum("mp_pct"))))
+        melee_power = int(round(float(melee_power) * (1.0 + perk_sum("damage_pct", "melee"))))
+        magic_power = int(round(float(magic_power) * (1.0 + perk_sum("damage_pct", "magic"))))
+        crit_chance = minf(crit_chance + perk_sum("crit_add"), 1.0)
+        walk_speed = walk_speed * (1.0 + perk_sum("speed_pct"))
+        var def_bonus: Dictionary = _perk_defence_bonus()
+        for def_type in defences.keys():
+                defences[def_type] = int(round(float(defences[def_type]) * (1.0 + float(def_bonus.get(def_type, 0.0)))))
 
 
 ## Бонусы от надетых предметов через Equipment.get_all_bonuses() (P4).
@@ -149,6 +166,92 @@ func get_effective_str() -> int:
         return str + int(_stat_bonuses.get("str", 0))
 
 
+# ---------- Перки (P12 BLOCK 2) ----------
+
+## Сумма value всех perks с данным effect.type (и stat, если задан).
+## Стакирование аддитивное; отсутствие перка -> 0.0 (множитель 1.0).
+func perk_sum(effect_type: String, stat: String = "") -> float:
+        var total := 0.0
+        var table: Dictionary = DB.get_table("perks")
+        for pid in perks:
+                var perk: Dictionary = table.get(pid, {})
+                if perk.is_empty():
+                        continue
+                var effect: Dictionary = perk.get("effect", {})
+                if String(effect.get("type", "")) != effect_type:
+                        continue
+                if not stat.is_empty() and String(effect.get("stat", "")) != stat:
+                        continue
+                total += float(effect.get("value", 0.0))
+        return total
+
+
+## Сумма ability_bonus для конкретной способности (brutal_strike -> power_strike).
+func perk_sum_for_ability(ability_id: String) -> float:
+        var total := 0.0
+        var table: Dictionary = DB.get_table("perks")
+        for pid in perks:
+                var perk: Dictionary = table.get(pid, {})
+                if perk.is_empty():
+                        continue
+                var effect: Dictionary = perk.get("effect", {})
+                if String(effect.get("type", "")) == "ability_bonus" \
+                                and String(effect.get("target_ability", "")) == ability_id:
+                        total += float(effect.get("value", 0.0))
+        return total
+
+
+## defence_pct по типам защиты: effect.def_types (пусто — все типы).
+func _perk_defence_bonus() -> Dictionary:
+        var out: Dictionary = {}
+        var table: Dictionary = DB.get_table("perks")
+        for pid in perks:
+                var perk: Dictionary = table.get(pid, {})
+                if perk.is_empty():
+                        continue
+                var effect: Dictionary = perk.get("effect", {})
+                if String(effect.get("type", "")) != "defence_pct":
+                        continue
+                var types: Array = effect.get("def_types", [])
+                for dt in (types if not types.is_empty() else StatsFormula.ALL_DEF_TYPES):
+                        out[dt] = float(out.get(dt, 0.0)) + float(effect.get("value", 0.0))
+        return out
+
+
+## Доступные перки: min_level <= hero_level, prerequisites ⊆ perks, ещё не взят.
+## Порядок детерминирован (порядок perks.json), категории — все доступны всем.
+func available_perks() -> Array[String]:
+        var out: Array[String] = []
+        var table: Dictionary = DB.get_table("perks")
+        for id in table:
+                if perks.has(String(id)):
+                        continue
+                var perk: Dictionary = table[id]
+                if hero_level < int(perk.get("min_level", 2)):
+                        continue
+                var prereqs_ok := true
+                for req in perk.get("prerequisites", []):
+                        if not perks.has(String(req)):
+                                prereqs_ok = false
+                                break
+                if prereqs_ok:
+                        out.append(String(id))
+        return out
+
+
+## Выбор перка (LevelUpWindow). false — недоступен (уровень/prereq/уже взят/
+## неизвестный id); при успехе — perks + recalc_stats + Events.perk_chosen.
+func choose_perk(id: String) -> bool:
+        if not available_perks().has(id):
+                BlackBox.log("perk.choose", {"char": data.id, "perk": id, "ok": false})
+                return false
+        perks.append(id)
+        recalc_stats()
+        Events.perk_chosen.emit(data.id, id)
+        BlackBox.log("perk.choose", {"char": data.id, "perk": id, "ok": true, "total": perks.size()})
+        return true
+
+
 # ---------- Уровень героя ----------
 
 func xp_to_next() -> int:
@@ -158,8 +261,11 @@ func xp_to_next() -> int:
 func add_hero_xp(amount: int) -> void:
         if amount <= 0:
                 return
-        xp += amount
-        Events.xp_gained.emit(data.id, amount)
+        # P12: перк scholar (+% xp) — ко ВСЕМУ hero-XP (решение: источник
+        # бонуса не фильтруется по «победы», упрощение задокументировано в STATUS).
+        var gained := maxi(1, int(round(float(amount) * (1.0 + perk_sum("xp_bonus")))))
+        xp += gained
+        Events.xp_gained.emit(data.id, gained)
         while hero_level < MAX_HERO_LEVEL and xp >= xp_to_next():
                 xp -= xp_to_next()
                 level_up_hero()
@@ -685,6 +791,7 @@ func to_dict() -> Dictionary:
                 "equipment": equipment.to_dict(),
                 "statuses": statuses_copy,
                 "spells_known": spells_known.duplicate(),
+                "perks": perks.duplicate(),
                 "growth_index": _growth_index,
                 "free_stat_points": free_stat_points,
         }
@@ -751,6 +858,12 @@ static func from_dict(d: Dictionary, character_data: CharacterData) -> Character
                 ch.spells_known.clear()
                 for entry in raw_spells_known:
                         ch.spells_known.append(String(entry))
+        # P12: перки; старые сейвы без ключа — пусто (миграция без warning,
+        # как job_archer в P11: поле новых механик выбора, не прогресса).
+        var raw_perks: Variant = d.get("perks", [])
+        if raw_perks is Array:
+                for entry in raw_perks:
+                        ch.perks.append(String(entry))
         # Пересчёт всегда по текущим формулам; сохранённые max_* игнорируем намеренно
         # (формулы могут правиться между этапами).
         ch.recalc_stats()
