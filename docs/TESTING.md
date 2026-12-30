@@ -236,3 +236,33 @@ Game.serialize()/Character перегенерировать и коммитит�
 - **Кадры и анимации при llvmpipe**: 1 кадр ≈ 0.1 c; попап урона создаётся в кадре N и рендерится в N+1 — скриншот «момента» = ровно 1 await-кадр после action_resolved.
 - **class_name-кэш**: после добавления новых class_name-файлов (P6: EnemyData/Battle*/EnemyAI/BalanceSimulator/EnemyPlaceholder) нужен прогон `godot --headless --import` — иначе TestRunner виснет на «Identifier not found» (известно с P5, повторилось).
 - **BalanceSimulator не мутирует Game**: serialize-снапшот до, deserialize между прогонами и после; rng пересеивается `base_seed + run*7919` — прогоны различаются, но воспроизводимы.
+
+## Git workflow — GitHub как источник правды (2026-12-31)
+
+Песочница трижды откатывалась (P9→P8, P10, P11). С 2026-12-31 код живёт на
+GitHub; песочница — только рабочая среда.
+
+- **Репозиторий**: `ketaevweb/gods_loi` (бывший `gods_loi_p9`, переименован
+  пользователем; приватный `gods-loi2` — неактуальный архив P1–P2).
+- **Цикл этапа**: правки → `git add -A && git commit` → `git push` →
+  `git ls-remote origin refs/heads/main` == локальный HEAD. Следующий этап не
+  начинается без совпадения SHA. Большие этапы — промежуточные push каждые
+  30–60 минут.
+- **Откат песочницы**: НЕ восстанавливать код из транскрипта чата. Порядок:
+  1) `git fetch origin && git reset --hard origin/main` — если потерянные
+  коммиты были запушены; 2) иначе локальные чекпоинты
+  `/home/z/my-project/project_ckpt*.tar.gz` — брать самый свежий НОВЕЕ
+  origin/main (сработало 2026-12-31: ckpt10 вернул P9–P11); 3) транскрипт —
+  только для контекста, не для кода.
+- **Секреты**: PAT используется ТОЛЬКО в URL origin внутри `.git/config`
+  (в репо не попадает никогда). Контроль: `git grep github_pat_` обязан быть
+  пустым. Утечка → пользователь ревокает PAT в GitHub Settings, новый PAT →
+  `git remote set-url`.
+- **Инструменты, переживающие откат** (в my-project): бинарник движка
+  `vendor/godot/Godot_v4.7.2-stable_linux.x86_64` (симлинк
+  `/usr/local/bin/godot` после отката НЕ выживает — использовать полный
+  путь) и шаблоны экспорта `vendor/godot/export_templates/4.7.2.stable`
+  (после отката пересоздать симлинк:
+  `ln -sfn /home/z/my-project/vendor/godot/export_templates/4.7.2.stable
+  ~/.local/share/godot/export_templates/4.7.2.stable`).
+  gdtoolkit после отката: `pip install gdtoolkit`.
