@@ -58,6 +58,7 @@ var _journal_window: Node = null  # JournalWindow поверх этого окн
 var _preview_window: Node = null  # PreviewWindow поверх этого окна (P4)
 var _spellbook_window: Node = null  # SpellbookWindow поверх этого окна (P7)
 var _alchemy_window: Node = null    # AlchemyWindow поверх этого окна (P7)
+var _career_window: Node = null     # CareerWindow поверх этого окна (P12 BLOCK 3)
 
 
 func _ready() -> void:
@@ -211,6 +212,8 @@ func _build_ui() -> void:
         buttons.add_child(_make_stub_button(Loc.t("Preview"), _on_preview_pressed))
         buttons.add_child(_make_stub_button(Loc.t("Spellbook"), _on_spellbook_pressed))
         buttons.add_child(_make_stub_button(Loc.t("Alchemy"), _on_alchemy_pressed))
+        # P12 BLOCK 3: карьерное дерево профессий (read-only).
+        buttons.add_child(_make_stub_button(Loc.t("Jobs"), _on_jobs_pressed))
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -432,3 +435,17 @@ func _on_alchemy_pressed() -> void:
 
 func _on_alchemy_window_closed() -> void:
         _alchemy_window = null
+
+
+## P12 BLOCK 3: CareerWindow — поверх StatsWindow (как Spellbook/Alchemy).
+func _on_jobs_pressed() -> void:
+        if _career_window != null:
+                return
+        _career_window = (load("res://scripts/ui/CareerWindow.gd") as GDScript).new()
+        add_child(_career_window)
+        ModalStack.push(_career_window)
+        _career_window.connect("closed", _on_career_window_closed)
+
+
+func _on_career_window_closed() -> void:
+        _career_window = null

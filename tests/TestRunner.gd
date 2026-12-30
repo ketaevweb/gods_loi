@@ -71,6 +71,7 @@ const MODULES: Array[String] = [
         # P12: прокачка/перки (BLOCK 1 очки, BLOCK 2 перки, BLOCK 3 карьера).
         "res://tests/test_p12_points.gd",
         "res://tests/test_p12_perks.gd",
+        "res://tests/test_p12_career.gd",
 ]
 
 

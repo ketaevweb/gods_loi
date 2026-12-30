@@ -145,6 +145,10 @@ STRINGS = {
     "Manual (free points)": "Вручную (свободные очки)",
     # P12 BLOCK 2: секция перков в LevelUpWindow.
     "Perk": "Перк",
+    # P12 BLOCK 3: колонки карьерного дерева (ранги Apprentice..Master уже есть).
+    "Mage": "Маг",
+    "Fighter": "Воин",
+    "Archer": "Лучник",
     "Preview": "Просмотр",
     "Spellbook": "Книга заклинаний",
     "Alchemy": "Алхимия",
