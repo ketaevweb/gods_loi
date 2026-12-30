@@ -145,7 +145,7 @@ func _shot_battle_log_colored() -> void:
         var battle := await _start_quick_battle("rat")
         if battle == null:
                 return
-        var foes := battle.manager._enemies_living()
+        var foes: Array = battle.manager._enemies_living()
         if foes.size() > 0:
                 battle._ui.append_result_log({"type": "attack", "actor": "Эрвин",
                                 "target": foes[0].display_name, "damage": 169,
@@ -181,7 +181,7 @@ func _shot_stun_status() -> void:
         var battle := await _start_quick_battle("rat")
         if battle == null:
                 return
-        var foes := battle.manager._enemies_living()
+        var foes: Array = battle.manager._enemies_living()
         if foes.size() > 0:
                 foes[0].add_status("stunned", 2)
         await _frames(2)
