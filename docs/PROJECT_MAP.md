@@ -149,4 +149,16 @@
 | `scripts/core/TradeManager.gd`, `AlchemyManager.gd` | +P12: trade_bonus (character — опц. параметр), craft_bonus | P12 |
 | `tests/test_p12_*.gd` (3), `tests/playtest_p12.gd` | **P12: points/perks/career + флоу-прогон** | P12 |
 | `checks/check_p1..p12.py`, `check_rand.py`, `gen_locale.py` | **P12 BLOCK 0: зеркала и генератор-валидатор В РЕПО (канон)** | P12 |
+| `scripts/ui/InventoryWindow.gd` | **P13: smart inventory** — тулбар (sort/filter/поиск/сброс), панель «Сравнение» (+«Надеть»), weight bar, double-click, слепок стека RMB-меню, GRID_ROWS 6 | P13 |
+| `scripts/ui/WorldMapWindow.gd` | +P13: fast travel — клик по посещённой → «Путешествовать в X? [Да/Нет]», «Вы здесь»/«Не исследовано» | P13 |
+| `scripts/ui/ControlsWindow.gd` | **P13: перебинд клавиш** (layer 43, 16 действий, ловля клавиши, Esc = отмена, сброс) — мануал p.6 | P13 |
+| `scripts/ui/OptionsWindow.gd` | +P13: «Автоматически есть и пить» + порог, «Interface scale», «Управление...» → ControlsWindow | P13 |
+| `scripts/ui/LevelUpWindow.gd` | +P13 BLOCK 0: карточки перков Button+VBox autowrap (220px, card_min_height через Font.get_multiline_string_size) | P13 |
+| `scripts/autoload/Settings.gd` | +P13: inventory_sort/inventory_filter, auto_consume_food/threshold, keybinds (REBINDABLE_ACTIONS/DEFAULT_KEYBINDS/set_keybind/reset_keybinds — ALT за действием), ui_scale (UI_SCALE_VALUES/_apply_ui_scale → content_scale_factor); Input Map из оверрайдов | P13 |
+| `scripts/autoload/Game.gd` | +P13: world_flags["visited_locations"] (+миграция), in_battle (не сериализуется), advance_time(+drain_supplies) — дренаж 1%/1.5% в час + хук авто-подкрепления | P13 |
+| `scripts/autoload/LocationManager.gd` | +P13: add_visited/is_visited, can_fast_travel/fast_travel (4 ч, автосейв, ignore_modal), enter_location(+travel_minutes) | P13 |
+| `scripts/core/ItemData.gd`, `Character.gd` | +P13: compare_with (diff словарь), get_equipped_in_slot, try_auto_consume (приоритеты bread/meat/ration, small/full фляга) | P13 |
+| `tests/test_p13_*.gd` (6), `tests/playtest_p13.gd` | **P13: block0/inventory/fast_travel/auto_consume/keybinds/ui_scale + флоу-прогон** | P13 |
+| `checks/check_p13.py` | **P13: структурное зеркало (142 проверки)** | P13 |
+| `docs/QOL.md` | **P13: QoL 2.0** (smart inventory/fast travel/auto-consume/rebind/ui scale, решения) | P13 |
 | `docs/PROGRESSION.md` | **P12: прокачка 2.0** (очки/перки/карьера, решения) | P12 |

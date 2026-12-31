@@ -15,6 +15,8 @@
 | p.6 | Edge scroll у границ экрана | `WorldRoot._edge_scroll` (10px полосы, опция edge_scroll) | UNVERIFIED Р5 — при CAPTURED курсор «застывает» в центре; план: видимый курсор | partial |
 | p.6 | Shift — бег | x2 к скорости при `run` | smoke-логика WorldRoot | done |
 | p.6 | Options: громкости/яркость/sens/autosave | `Settings` + `OptionsWindow` (P3), применение к миру | test_settings, приёмка P3 | done |
+| p.6 | «Under the controls button... you can set your controls keys» | **P13: ControlsWindow** (Options → «Управление...»): 16 действий, ловля клавиши, Esc-отмена, сброс; `Settings.set_keybind` (InputMap сразу, settings.json переживает перезапуск) | test_p13_keybinds (4 кейса), playtest_p13 (rebind interact→F), check_p13 | done |
+| p.6 | Mouse sensitivity | `Settings.mouse_sens` + Options слайдер (P3) | test_settings | done |
 
 ## Стр. 7 — SAVE / ESC MENU
 

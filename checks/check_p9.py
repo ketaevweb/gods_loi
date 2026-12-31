@@ -168,7 +168,7 @@ for token in ["func can_rest", "func rest", "_consume_from_pool", "const FOOD_DR
               "const WATER_DRAIN: float = 30.0", "const LAYER: int = 43",
               '"Not enough food', '"Not enough water', "time_locked",
               '"Rested at %s until Day %d, 06:00."', 'BlackBox.log("camp.rest"',
-              "Game.advance_time(until_morning)", 'journal_add', "ModalStack.top() != self",
+              "Game.advance_time(until_morning, false)", 'journal_add', "ModalStack.top() != self",
               "set_input_as_handled"]:
     if token in cw:
         ok(f"CampWindow: {token}")
@@ -213,8 +213,10 @@ else:
     fail("EnemyAI: ряд кэшируется?")
 
 print("== 7. BLOCK 4: справка F1 ==")
-if '_define_action("help", [_key(KEY_F1)])' in st:
-    ok("Settings: действие help (F1)")
+if '"help": [KEY_F1]' in st:
+    ok("Settings: действие help (F1) — DEFAULT_KEYBINDS (P13)")
+elif '_define_action("help", [_key(KEY_F1)])' in st:
+    ok("Settings: действие help (F1) — legacy-регистрация")
 else:
     fail("Settings: нет действия help")
 hw = read("scripts/ui/HelpWindow.gd")

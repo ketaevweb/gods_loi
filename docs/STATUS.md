@@ -1,3 +1,52 @@
+## Что сделано (P13)
+
+- **BLOCK 0 (микрофикс P12)**: карточки перков без обрезки — Button+VBox (имя 14 + описание 12 autowrap), ширина 150→220, высота ряда = максимум `LevelUpWindow.card_min_height(desc)` (детерминированный замер `Font.get_multiline_string_size`, headless-safe); приёмо-тест: все 20 перков × EN/RU ≤ 3 строк (test_p13_block0). CareerWindow: решение per-job_defs зафиксировано (у всех героев ≥ 2 профессий, 1-колоночных не бывает) + скриншот 73_career_kael. PROGRESSION.md: «Авто» = auto_allocate_all + закрытие, перк НЕ выбирается.
+- **BLOCK 1 smart inventory**: тулбар (Sort 7 режимов / Filter 7 категорий / живой поиск с крестиком / «Сброс»); sort+filter в Settings (поиск эфемерный); панель «Сравнение» (Экипировано/Выбранное/Разница с bbcode зелёный/красный, вес инвертирован) + кнопка «Надеть»; `ItemData.compare_with`; `Character.get_equipped_in_slot`; weight bar (4 порога цвета); double-click quick action (Use/Equip); RMB-меню берёт слепок стека (`_menu_stack`); GRID_ROWS 8→6.
+- **BLOCK 2 fast travel**: `world_flags["visited_locations"]` (new_game=[castle], миграция старых сейвов); `Game.in_battle` (не сериализуется); `LocationManager.can_fast_travel` (7 reason-веток, already_here важнее modal_open, ignore_modal=self) / `fast_travel` (ровно 4 часа через `enter_location(travel_minutes)`, автосейв); WorldMap: клик по посещённой → «Путешествовать в X? 4 часа в пути [Да/Нет]», «Вы здесь»/«Не исследовано».
+- **BLOCK 3 auto-consume**: пассивный дренаж 1%/1.5% в час (`advance_time(+drain_supplies)`, мануал p.35; лагерь P9 не дублирует — `advance_time(..., false)`; time_locked не морит); `Character.try_auto_consume(threshold)` — все живые, «до порога», приоритет bread→dried_meat→trail_ration / waterskin_small→full, BlackBox (журнал не спамим); Options: чекбокс + слайдер порога (editable, не disabled — ловля 4.7.2).
+- **BLOCK 4 key rebinding**: Settings REBINDABLE_ACTIONS(16)/DEFAULT_KEYBINDS/`set_keybind`/`reset_keybinds`, `_register_input_map` из оверрайдов (ALT сохраняется за действием, ЛКМ-interact hardcoded, debug_* скрыты), применяется СРАЗУ и переживает settings.json; ControlsWindow (layer 43: 16 строк, ловля клавиши, Esc = отмена режима, «Сбросить по умолчанию», BlackBox keybind.change); Options «Управление...» вместо print-заглушки P3 (мануал p.6 закрыт).
+- **BLOCK 5 ui scale**: Settings.ui_scale (0.75/1.0/1.25/1.5, невалидное → отказ к 1.0), `Window.content_scale_factor` в apply_all (headless читается); Options → Video «Масштаб интерфейса» 75–150%.
+- **Тесты**: TestRunner **259/259 (+24: block0 3, inventory 5, fast_travel 4, auto_consume 5, keybinds 4, ui_scale 3)**, CLI seed 777 → 0.154416725039; playtests p5-p9 8/4/7/6/4 + p11 3/3 + p12 5/5 + **p13 6/6**; check_p13 **142/142**; зеркала p1-p12 зелёные (p3/p5 актуализированы: внешние ключи P13, ControlsWindow вместо заглушки, travel_minutes); check_rand 0, gen_locale 0. Фикстуры перегенерированы (visited_locations в world_flags).
+- **Скриншоты**: 61 PNG (+8: 73_career_kael, 80_inventory_sort_filter, 81_inventory_compare, 82_inventory_search, 83_fast_travel_confirm, 84_controls_window, 85_ui_scale_125, 86_auto_consume; пересняты 04/15/70/71).
+- **Docs**: QOL.md (новый) + STATUS/PROJECT_MAP/ACCEPTANCE/CHANGELOG/TRACEABILITY/ANTI_PATTERNS/TESTING.
+- **Экспорт**: Linux/Windows пересобраны (P13 внутри), dist/README.txt обновлён, smoke exported build 0 ошибок.
+
+## Решения P13 (зафиксировать)
+
+1. Сортировка инвентаря — по display_name ТЕКУЩЕЙ локали (ru → «Ж, К, М, Х»; en → «B, I, M, R»); Weight/Value — по СУММАРНОМУ весу/цене стека.
+2. Фильтр «Броня» = shield/armor/helmet/boots/gloves; «Прочее» = misc+artifact; «Еда и вода» = food+water.
+3. Поиск эфемерный (не сохраняется), sort/filter — в Settings (settings.json).
+4. Панель «Сравнение» под сеткой (промпт допускал справа/tooltip/окно — выбрано под сеткой: не перекрывает сетку и влезает в 720p); вес в разнице инвертирован (тяжелее = красный).
+5. Артефакт сравнивается с надетым в preferred-слоте (artifact1 → artifact1).
+6. Double-click: potion/food/water → Use; экипируемое → Equip (условия RMB-меню); ingredient/misc → ничего.
+7. Fast travel — ТОЛЬКО в посещённые (not visited = info, как P5 для закрытых); unlocked, но не посещённой быть не может (вход = посещение).
+8. Цена fast travel — ТОЛЬКО время (4 часа, 240 мин); припасы списываются пассивным дренажем, отдельной платы нет.
+9. Fast travel в бою/при другом модале запрещён (reason in_battle/modal_open); семантика цели (already_here/not_visited) важнее состояния окна — карта показывает «Вы здесь» независимо от модалов.
+10. Пассивный дренаж 1%/час еда, 1.5%/час вода (полная шкала ~4 дня/~2.8 дня); time_locked-локации не морят (время не идёт); лагерь не дублирует (drain_supplies=false).
+11. Auto-consume для ВСЕХ живых героев партии (не только активного); «едем до порога» (guard 3/шкалу); журнал не пишется (спам) — только BlackBox.
+12. Приоритет auto-consume: bread → dried_meat → trail_ration; waterskin_small → waterskin_full («сначала маленькое»).
+13. Keybinds: ALT фиксирован за действием (stats/formation/quests/journal/world_map/local_map/camp — всегда ALT+клавиша, мануал p.8); перебинд назначает ОДНУ клавишу вместо всех; ЛКМ-interact и debug_* не ребиндятся.
+14. Отображение клавиш — physical_keycode (не зависит от раскладки).
+15. Keybinds/threshold/ui_scale живут в settings.json (НЕ в сейве игры) — сейв/лоад их не трогает (проверено playtest).
+16. UI scale — Window.content_scale_factor (stretch canvas_items масштабирует CanvasLayer-окна тоже); невалидное значение → отказ (сброс 1.0), не clamp.
+17. HSlider в 4.7.2: свойство `editable`, НЕ `disabled` (рантайм-ошибка «Invalid assignment» поймана плейтестом).
+18. Корутины-кейсы тестов — обязательный await (без await begin/end_case перемешиваются — поймано дважды).
+19. CareerWindow: per-job_defs сохранены (не «3 колонки всегда») — у всех героев ≥ 2 профессий, пустых колонок не бывает.
+
+## UNVERIFIED_API (P13)
+
+- content_scale_factor на EXPORTED build (gl_compatibility на Xvfb проверен в ScreenshotRunner — 85_ui_scale_125 снят; поведение реального окна пользователя — ручная приёмка Р13).
+- OS.get_keycode_string на не-латинских раскладках OS (physical — по документации не зависит; проверено только в en-среде) — Р13.
+- ControlsWindow ловля клавиши при фокусе в LineEdit/поиске инвентаря (Esc-иерархия) — тест синтетический, живой ввод — Р13.
+- Автосейв после fast_travel в exported build (autoplay пути) — Р13.
+
+## Техдолг (P13)
+
+- Sort «Имя (А→Я)» — naturalnocasecmp_to (лексикографическая), полноценная коллация RU (ё/Й) не делалась — при пополнении предметов проверить порядок.
+- ControlsWindow не показывает второй бинд multi-key действий при назначении (замена всех клавиш одной — сознательное решение; второй бинд только через reset).
+- Поиск инвентаря не ищет по описанию/тегам (только display_name) — кандидат в P14+.
+- Перк-лист героя в StatsWindow (техдолг P12) — не реализован (P14+).
+
 ## Что сделано (P12)
 
 - **BLOCK 0 (housekeeping)**: зеркала и генератор переехали В РЕПО (`checks/check_p1..p11.py`, `check_rand.py`, `gen_locale.py` — канон; пути портабельны от `__file__`). `gen_locale.py` — теперь и валидатор: статический скан литеральных `Loc.t(...)`/`Loc.d(...)` по `scripts/**`, проверка drift JSON vs генератор, режимы `--check`/`--fill-missing`. Скан поймал 2 хвоста P10 (`"Equipment — %s"`, `"%s %d/%d"`) — переводы добавлены. Фиксы тест-инфраструктуры: test_blackbox не ждал cleanup мира; test_p8_windows subtest1 никогда не освобождал мир (зомби-WorldRoot слушал `Events.level_up` и в manual mode открывал окна «за кадром»).

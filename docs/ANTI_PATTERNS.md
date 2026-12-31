@@ -236,3 +236,14 @@
 - P12: зомби-WorldRoot в тестах (не освобождён) — слушает Events.level_up: в manual mode открывает окна «за кадром» и пачкает ModalStack следующих модулей; cleanup мира в конце модуля (test_p7_microfixes/test_p8_windows/test_blackbox пофикшены).
 - P12: level-up в бою открыл модальное окно поверх боя — WorldRoot гейтит manual+battle, очередь _pending_levelups до battle_finished.
 - P12: экран конца боя не закрыт в раннере скриншотов — следующий battle-кадр снимался по устаревшей сцене (латентный дефект P11, пойман REJECTED-диагностикой в P12); _end_battle/shot-51 закрывают end screen.
+- P13: сортировка инвентаря сломала индексы RMB-меню (меню открыто, фильтр сменился) — меню берёт СЛЕПОК стека (_menu_stack) на момент открытия, действия валидируются через Character-API.
+- P13: double advance_time в fast_travel (240 + 240 в enter_location) — 8 часов вместо 4; время тратит ТОЛЬКО enter_location(travel_minutes) (поймано ревью до теста).
+- P13: лагерь P9 + пассивный дренаж = двойной расход — лагерь зовёт advance_time(until_morning, false); try_auto_consume внутри дренажа, не в Camp.
+- P13: auto-consume в бесконечный цикл (bread +15 при threshold 100 всегда < порога) — guard 3 предмета на шкалу + приоритетный список припасов.
+- P13: can_fast_travel при открытой карте всегда modal_open (карта сама модал) — параметр ignore_modal=self у окна-инициатора; уже_here важнее modal_open.
+- P13: keybind заменён, но InputMap не перерегистрирован до перезапуска — set_keybind/reset_keybinds зовут _register_input_map немедленно; ALT-действия теряли модификатор — ALT фиксирован за действием (ALT_ACTIONS).
+- P13: HSlider.disabled не существует в 4.7.2 (рантайм «Invalid assignment») — slider.editable; UNVERIFIED_API для свойств Control-наследников.
+- P13: Window.content_scale_factor в headless-тесте через get_window() на RefCounted — метода нет; Engine.get_main_loop().root.
+- P13: корутины-кейсы без await — begin/end_case перемешиваются, ассерты уходят в чужой кейс (поймано дважды в playtest_p13); правило: await ВСЕХ кейсов.
+- P13: настройки (keybinds/threshold) искали в сейве игры — они в settings.json; сейв/лоад их не трогает (тест фиксирует распределение).
+- Откат песочницы №6 (2026-12-31, P13): клон с GitHub вернул dc30fb6 за минуту; недописанный BLOCK 1 переписан с нуля по протоколу — коммить мелкими порциями и push сразу.

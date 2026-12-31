@@ -24,13 +24,13 @@ cd gods-loi-remake
 godot --headless --import                      # раз после структурных правок (и новых class_name)
 godot --headless res://tests/TestRunner.tscn   # весь движок-прогон (~2 c)
 godot --headless res://tests/TestRunner.tscn -- --seed=777   # CLI-детерминизм (56 + 1 кейс)
-python3 checks/check_p1.py ...                 # зеркала: check_p1..check_p12 (~1 c)
+python3 checks/check_p1.py ...                 # зеркала: check_p1..check_p13 (~1 c)
 python3 checks/check_rand.py                   # детерминизм: randf/randomize вне Game.gd/tests/ запрещены
 python3 checks/gen_locale.py --check           # локаль: полнота + drift + код-юзадж Loc.t/Loc.d
 godot --headless --quit-after 60 res://scenes/Main.tscn   # smoke: 0 ошибок
 ```
 
-**Канон зеркал и генератора — `checks/` В РЕПО (P12, BLOCK 0):** `check_p1..p12.py`,
+**Канон зеркал и генератора — `checks/` В РЕПО (P12, BLOCK 0):** `check_p1..p13.py`,
 `check_rand.py`, `gen_locale.py` живут в git; копия в `/home/z/my-project/scripts/`
 (вне репо) — legacy, может отставать. Пути в скриптах портабельны (от `__file__`,
 fallback на старый абсолютный путь). `gen_locale.py` — генератор и валидатор:
@@ -211,6 +211,7 @@ check_p4 134/134, check_rand 0 нарушений. Скриншоты: 9/9 ос�
     godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p5
     godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p6
     godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p7  # P7: торговля→обучение→крафт→книга→бой→сейв
+    godot --headless res://tests/PlaytestRunner.tscn -- --scenario=p13 # P13: inventory QoL→fast travel→F12 auto-consume→rebind→ui scale→сейв/лоад
 
 Отличие от TestRunner: гоняет РЕАЛЬНЫЙ WorldRoot (как после New Game) и шлёт
 ввод через `InputEventAction` + `Input.parse_input_event` (доставка в headless
