@@ -808,6 +808,68 @@ func _on_compare_equip_pressed() -> void:
 
 # ---------- Ввод ячеек и RMB-меню ----------
 
+## Ячейка предмета: иконка (или цвет плейсхолдер), xN, tooltip, подсветка выбора.
+func _make_cell(ch: Character, stack: Dictionary, stack_index: int) -> Button:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        var count := int(stack.get("count", 0))
+        var button := Button.new()
+        button.custom_minimum_size = CELL_SIZE
+        button.focus_mode = Control.FOCUS_NONE
+        button.clip_text = true
+        var count_text := "x%d" % count if count > 1 else ""
+        if item == null:
+                button.tooltip_text = Loc.t("??? (unknown item)")
+                _style_cell(button, Color(0.35, 0.3, 0.3))
+                button.text = count_text
+        else:
+                button.tooltip_text = item.loc_name()
+                var texture := Assets.load_tex(item.icon_path)
+                if texture != null:
+                        button.icon = texture
+                        button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+                        button.expand_icon = true
+                else:
+                        _style_cell(button, ItemData.color_for_type(item.item_type))
+                button.text = count_text
+        button.pressed.connect(_on_cell_pressed.bind(stack_index))
+        button.gui_input.connect(_on_cell_gui_input.bind(ch, stack, stack_index))
+        if stack_index == _selected_stack:
+                button.self_modulate = Color(1.35, 1.35, 1.1)
+        return button
+
+
+## Пустая ячейка — тёмный квадрат (мануал: сетка инвентаря).
+func _make_empty_cell() -> Button:
+        var button := Button.new()
+        button.custom_minimum_size = CELL_SIZE
+        button.focus_mode = Control.FOCUS_NONE
+        button.disabled = true
+        _style_cell(button, EMPTY_CELL_STYLE)
+        return button
+
+
+func _style_cell(button: Button, color: Color) -> void:
+        var normal := StyleBoxFlat.new()
+        normal.bg_color = color
+        normal.border_color = Color(0.2, 0.2, 0.22)
+        normal.set_border_width_all(1)
+        normal.set_corner_radius_all(4)
+        button.add_theme_stylebox_override("normal", normal)
+        button.add_theme_stylebox_override("disabled", normal)
+        var hover := StyleBoxFlat.new()
+        hover.bg_color = color.lightened(0.18)
+        hover.border_color = Color(0.62, 0.55, 0.35)
+        hover.set_border_width_all(1)
+        hover.set_corner_radius_all(4)
+        button.add_theme_stylebox_override("hover", hover)
+        var pressed := StyleBoxFlat.new()
+        pressed.bg_color = color.darkened(0.15)
+        pressed.border_color = Color(0.9, 0.82, 0.55)
+        pressed.set_border_width_all(2)
+        pressed.set_corner_radius_all(4)
+        button.add_theme_stylebox_override("pressed", pressed)
+
+
 func _on_cell_pressed(stack_index: int) -> void:
         # ЛКМ — выбрать/подсветить + панель «Сравнение» (P13).
         _menu_panel.visible = false
