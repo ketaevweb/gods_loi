@@ -271,7 +271,9 @@ if m:
     ok("LocationManager: autosave только при is_from_load == false")
 else:
     fail("LocationManager: autosave не гейтится флагом загрузки")
-if "advance_time(10)" in lm and re.search(r"if not is_from_load:\s*\n\s*Game\.advance_time\(10\)", lm):
+# P13: advance_time(travel_minutes) — 10 по умолчанию (fast travel передаёт 240);
+# гейт is_from_load прежний.
+if re.search(r"if not is_from_load:\s*\n\s*Game\.advance_time\((?:10|travel_minutes)\)", lm):
     ok("LocationManager: +10 минут только на реальный переход (не на load)")
 else:
     fail("LocationManager: advance_time(10) не гейтится флагом загрузки")

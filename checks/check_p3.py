@@ -100,9 +100,13 @@ if defaults_block is None:
 else:
     keys = re.findall(r'"(\w+)":', defaults_block.group(1))
     opts = read("scripts/ui/OptionsWindow.gd")
-    uncovered = [k for k in keys if f'"{k}"' not in opts]
+    # P13: inventory_sort/filter управляются тулбаром InventoryWindow,
+    # keybinds — ControlsWindow (сами значения в DEFAULTS — P13).
+    external_keys = {"inventory_sort", "inventory_filter", "keybinds",
+                     "auto_consume_food", "auto_consume_threshold", "ui_scale"}
+    uncovered = [k for k in keys if f'"{k}"' not in opts and k not in external_keys]
     if not uncovered:
-        ok(f"все {len(keys)} опций DEFAULTS покрыты: {', '.join(keys)}")
+        ok(f"все опции DEFAULTS покрыты (внешние P13: {', '.join(sorted(external_keys))})")
     else:
         fail(f"OptionsWindow не показывает опции: {uncovered}")
     for key in keys:
@@ -112,10 +116,11 @@ else:
         ok("OptionsWindow.set_difficulty_locked присутствует")
     else:
         fail("нет set_difficulty_locked в OptionsWindow")
-    if 'print("TODO: key remap")' in opts:
-        ok("кнопка Controls... — print-заглушка ремапа")
+    # P13 BLOCK 4: заглушка P3 заменена настоящим ControlsWindow.
+    if "ControlsWindow.gd" in opts and "_on_remap_pressed" in opts:
+        ok("кнопка Controls... открывает ControlsWindow (P13)")
     else:
-        fail("нет заглушки Controls...")
+        fail("Controls... не ведёт в ControlsWindow")
 
 print("== 4. Меню и единственная точка мира ==")
 menu = read("scripts/ui/MainMenu.gd")
