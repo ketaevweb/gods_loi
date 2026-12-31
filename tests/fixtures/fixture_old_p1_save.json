@@ -40,9 +40,12 @@
 			"unlocked_locations": [
 				"castle",
 				"forest"
+			],
+			"visited_locations": [
+				"castle"
 			]
 		}
 	},
-	"timestamp": "2026-12-30T20:02:25",
+	"timestamp": "2026-12-31T08:15:53",
 	"version": 1
 }

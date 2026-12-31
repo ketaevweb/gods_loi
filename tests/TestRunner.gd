@@ -75,6 +75,7 @@ const MODULES: Array[String] = [
         # P13: QoL 2.0 — модули добавляются по мере блоков (каждый коммит зелёный).
         "res://tests/test_p13_block0.gd",
         "res://tests/test_p13_inventory_qol.gd",
+        "res://tests/test_p13_fast_travel.gd",
 ]
 
 

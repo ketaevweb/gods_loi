@@ -11,12 +11,14 @@
 #     иначе бесконечный цикл «load -> autosave -> перезапись загруженного».
 extends Node
 
+const FAST_TRAVEL_MINUTES: int = 240  # P13: 4 игровых часа на переход (решение P13)
+
 var current_scene: LocationScene = null
 var parent: Node = null                     # куда add_child (ставит WorldRoot/Main)
 var unlocked_locations: Array[String] = []
 
 
-func enter_location(id: String, is_from_load: bool = false) -> bool:
+func enter_location(id: String, is_from_load: bool = false, travel_minutes: int = 10) -> bool:
         var raw: Dictionary = DB.get_location(id)
         if raw.is_empty():
                 push_warning("LocationManager: локация '%s' не найдена в locations.json" % id)
@@ -48,10 +50,15 @@ func enter_location(id: String, is_from_load: bool = false) -> bool:
         sync_from_flags()
         if not unlocked_locations.has(id):
                 unlock_location(id)
+        # P13 BLOCK 2: посещённые локации (fast travel) — вход фиксируется в
+        # world_flags (едут с сейвом). При загрузке сейва локация из сейва —
+        # уже посещённая (deserialize ставит default [current_location]).
+        add_visited(id)
         # Переход занимает время (решение P5: 10 игровых минут на реальный ПЕРЕХОД;
-        # при загрузке сейва игрок уже «в» локации — время из сейва не трогаем).
+        # fast travel — FAST_TRAVEL_MINUTES, параметр travel_minutes; при загрузке
+        # сейва игрок уже «в» локации — время из сейва не трогаем).
         if not is_from_load:
-                Game.advance_time(10)
+                Game.advance_time(travel_minutes)
         Events.location_changed.emit(id)
         BlackBox.log("location.enter", {"id": id, "from_load": is_from_load})
         # P8: reach-objectives активных квестов (вход в локацию — событие квеста).
@@ -78,6 +85,63 @@ func get_unlocked_locations() -> Array[String]:
 
 func is_unlocked(id: String) -> bool:
         return unlocked_locations.has(id)
+
+
+# ---------- P13 BLOCK 2: посещённые локации и fast travel ----------
+
+## Фиксирует посещение локации (idempotent), зеркало — Game.world_flags.
+func add_visited(id: String) -> void:
+        var visited: Array = Game.world_flags.get("visited_locations", [])
+        if visited.has(id):
+                return
+        visited.append(id)
+        Game.world_flags["visited_locations"] = visited
+        BlackBox.log("location.visited", {"id": id})
+
+
+func is_visited(id: String) -> bool:
+        var visited: Variant = Game.world_flags.get("visited_locations", null)
+        return visited is Array and (visited as Array).has(id)
+
+
+## P13 BLOCK 2: можно ли fast travel в `to`. reason: "" | "already_here" |
+## "not_visited" | "not_unlocked" | "unknown" | "in_battle" | "modal_open".
+## ignore_modal — окно-инициатор (WorldMapWindow сам модал: его НЕ считаем
+## блокирующим); null — строгая проверка (тесты).
+func can_fast_travel(to: String, ignore_modal: Node = null) -> Dictionary:
+        if Game.in_battle:
+                return {"ok": false, "reason": "in_battle"}
+        if DB.get_location(to).is_empty():
+                return {"ok": false, "reason": "unknown"}
+        if to == Game.current_location:
+                return {"ok": false, "reason": "already_here"}
+        # Порядок решений P13: семантика цели (already_here/not_visited) важнее
+        # состояния окна — карта показывает «Вы здесь» независимо от других модалов.
+        if ModalStack.is_any_open() and ModalStack.top() != ignore_modal:
+                return {"ok": false, "reason": "modal_open"}
+        if not is_unlocked(to):
+                return {"ok": false, "reason": "not_unlocked"}
+        if not is_visited(to):
+                return {"ok": false, "reason": "not_visited"}
+        return {"ok": true, "reason": ""}
+
+
+## P13 BLOCK 2: быстрый переход в ПОСЕЩЁННУЮ локацию: 4 игровых часа,
+## автосейв (enter_location, is_from_load=false) — мануал p.7. Время —
+## ЕДИНСТВЕННАЯ цена (решение P13: припасы не тратим отдельно — расход
+## еды/воды идёт через advance_time, см. QOL.md).
+func fast_travel(to: String, ignore_modal: Node = null) -> bool:
+        var check := can_fast_travel(to, ignore_modal)
+        if not bool(check.get("ok", false)):
+                BlackBox.log("fast_travel.blocked", {"to": to, "reason": String(check.get("reason", "?"))})
+                return false
+        var from := Game.current_location
+        # Время тратит enter_location(travel_minutes=FAST_TRAVEL_MINUTES) —
+        # ОДИН раз (двойной advance_time = 8 часов — баг, пойманный при ревью).
+        var ok := enter_location(to, false, FAST_TRAVEL_MINUTES)
+        if ok:
+                BlackBox.log("fast_travel", {"from": from, "to": to, "hours": int(FAST_TRAVEL_MINUTES / 60)})
+        return ok
 
 
 # ---------- Сериализация (решение P5: список — в Game.world_flags) ----------

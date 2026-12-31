@@ -2,10 +2,13 @@
 # map_position (0..1), текущая — ЖЁЛТАЯ руна; открытые — видны, закрытые —
 # серые. ModalStack-модал, layer=40 (ярус OptionsWindow).
 #
-# РЕШЕНИЕ P5: клик по открытой локации — ТОЛЬКО информация (tooltip),
-# телепорта НЕТ: переходы только через выходы в мире (мануал описывает
-# переходы «из локации в локацию», руна — индикатор). Tooltip при наведении
-# — display_name + description внизу окна.
+# РЕШЕНИЕ P5 (изменено P13 BLOCK 2 — fast travel): клик по ПОСЕЩЁННОЙ и не
+# текущей локации — подтверждение «Путешествовать в <name>? 4 часа в пути»
+# [Да/Нет] -> LocationManager.fast_travel (современное улучшение, мануал:
+# «new locations gradually appear» — в оригинале перехода с карты не было).
+# Не посещённая — «Не исследовано»; текущая — «Вы здесь»; в бою/при другом
+# модальном окне fast_travel заблокирован (LocationManager.can_fast_travel).
+# Tooltip при наведении — display_name + description внизу окна.
 class_name WorldMapWindow
 extends CanvasLayer
 
@@ -17,6 +20,10 @@ var _map_control: Control
 var _info_label: Label
 var _font: Font
 var _hover_id: String = ""
+# P13 BLOCK 2: панель подтверждения fast travel.
+var _travel_panel: PanelContainer
+var _travel_label: Label
+var _travel_target: String = ""
 
 
 func _ready() -> void:
@@ -88,6 +95,9 @@ func _build_ui() -> void:
         _info_label.add_theme_color_override("font_color", Color(0.75, 0.75, 0.7))
         column.add_child(_info_label)
 
+        # P13 BLOCK 2: панель подтверждения путешествия (скрыта по умолчанию).
+        _build_travel_panel(column)
+
 
 func _panel_style() -> StyleBoxFlat:
         var style := StyleBoxFlat.new()
@@ -103,7 +113,34 @@ func _panel_style() -> StyleBoxFlat:
 
 
 func _default_hint() -> String:
-        return Loc.t("Hover — info. Travel only through exits in the world (the yellow rune marks your location). Esc — close.")
+        return Loc.t("Hover — info, click a visited location to travel (the yellow rune marks your location). Esc — close.")
+
+
+## P13 BLOCK 2: панель «Путешествовать в <name>? 4 часа в пути. [Да/Нет]».
+func _build_travel_panel(parent: Control) -> void:
+        _travel_panel = PanelContainer.new()
+        _travel_panel.visible = false
+        _travel_panel.add_theme_stylebox_override("panel", _panel_style())
+        var box := VBoxContainer.new()
+        box.add_theme_constant_override("separation", 8)
+        _travel_panel.add_child(box)
+        _travel_label = Assets.make_label("", 15)
+        box.add_child(_travel_label)
+        var buttons := HBoxContainer.new()
+        buttons.alignment = BoxContainer.ALIGNMENT_END
+        buttons.add_theme_constant_override("separation", 10)
+        box.add_child(buttons)
+        var yes_btn := Button.new()
+        yes_btn.text = Loc.t("Yes")
+        yes_btn.custom_minimum_size = Vector2(120.0, 34.0)
+        yes_btn.pressed.connect(_on_travel_yes)
+        buttons.add_child(yes_btn)
+        var no_btn := Button.new()
+        no_btn.text = Loc.t("No")
+        no_btn.custom_minimum_size = Vector2(120.0, 34.0)
+        no_btn.pressed.connect(_on_travel_no)
+        buttons.add_child(no_btn)
+        parent.add_child(_travel_panel)
 
 
 # ---------- Схема мира ----------
@@ -161,15 +198,19 @@ func _hover_location(mouse_pos: Vector2) -> String:
 func _process(_delta: float) -> void:
         if _map_control == null:
                 return
-        # Tooltip при наведении: name + description.
+        # Tooltip при наведении: name + description + статус fast travel.
         if _hover_id.is_empty():
                 _info_label.text = _default_hint()
         else:
                 var raw: Dictionary = DB.get_location(_hover_id)
-                _info_label.text = "%s — %s" % [
-                        Loc.d("locations", _hover_id, "display_name", String(raw.get("display_name", _hover_id))),
-                        Loc.d("locations", _hover_id, "description", String(raw.get("description", ""))),
-                ]
+                var name := Loc.d("locations", _hover_id, "display_name", String(raw.get("display_name", _hover_id)))
+                var desc := Loc.d("locations", _hover_id, "description", String(raw.get("description", "")))
+                if String(_hover_id) == Game.current_location:
+                        _info_label.text = "%s — %s (%s)" % [name, desc, Loc.t("You are here")]
+                elif not LocationManager.is_visited(String(_hover_id)):
+                        _info_label.text = "%s — %s (%s)" % [name, desc, Loc.t("Not explored")]
+                else:
+                        _info_label.text = "%s — %s" % [name, desc]
         _map_control.queue_redraw()
 
 
@@ -180,10 +221,54 @@ func _on_map_gui_input(event: InputEvent) -> void:
         var clicked := _hover_location(mb.position)
         if clicked.is_empty():
                 return
-        # РЕШЕНИЕ P5: переход НЕТ (только через exit в мире) — показываем информацию.
+        # P13 BLOCK 2: посещённая и не текущая — подтверждение путешествия;
+        # остальное — информационный tooltip (решение P5 в части закрытых локаций).
+        var check := LocationManager.can_fast_travel(clicked, self)
         var raw: Dictionary = DB.get_location(clicked)
-        _info_label.text = Loc.t("%s — %s (travel through exits in the world)") % [
-                Loc.d("locations", clicked, "display_name", String(raw.get("display_name", clicked))),
-                Loc.d("locations", clicked, "description", String(raw.get("description", ""))),
-        ]
-        BlackBox.log("worldmap.click", {"id": clicked, "unlocked": LocationManager.is_unlocked(clicked)})
+        var name := Loc.d("locations", clicked, "display_name", String(raw.get("display_name", clicked)))
+        var desc := Loc.d("locations", clicked, "description", String(raw.get("description", "")))
+        if bool(check.get("ok", false)):
+                _travel_target = clicked
+                _travel_label.text = "%s %s? %s" % [
+                        Loc.t("Travel to"), name, Loc.t("4 hours in travel")]
+                _travel_panel.visible = true
+                _info_label.text = ""
+        else:
+                _travel_panel.visible = false
+                _travel_target = ""
+                var reason := String(check.get("reason", ""))
+                match reason:
+                        "already_here":
+                                _info_label.text = "%s — %s (%s)" % [name, desc, Loc.t("You are here")]
+                        "not_visited":
+                                _info_label.text = "%s — %s (%s)" % [name, desc, Loc.t("Not explored")]
+                        "in_battle":
+                                _info_label.text = Loc.t("Cannot travel during battle.")
+                        "modal_open":
+                                _info_label.text = Loc.t("Cannot travel while another window is open.")
+                        _:
+                                # not_unlocked/unknown — прежнее информационное поведение P5.
+                                _info_label.text = Loc.t("%s — %s (travel through exits in the world)") % [name, desc]
+        BlackBox.log("worldmap.click", {"id": clicked, "unlocked": LocationManager.is_unlocked(clicked),
+                        "visited": LocationManager.is_visited(clicked)})
+
+
+## P13 BLOCK 2: «Да» — fast_travel (self как ignore_modal), закрыть карту;
+## enter_location строит новую локацию и делает автосейв (мануал p.7).
+func _on_travel_yes() -> void:
+        var target := _travel_target
+        _travel_panel.visible = false
+        _travel_target = ""
+        if target.is_empty():
+                return
+        if LocationManager.fast_travel(target, self):
+                BlackBox.log("worldmap.travel", {"to": target})
+                _close()
+        else:
+                _info_label.text = Loc.t("Cannot travel during battle.")
+
+
+func _on_travel_no() -> void:
+        _travel_panel.visible = false
+        _travel_target = ""
+        _info_label.text = _default_hint()

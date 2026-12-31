@@ -17,6 +17,9 @@ var day: int = 1
 var difficulty: int = 1
 var current_location: String = START_LOCATION
 var world_flags: Dictionary = {}
+# P13 BLOCK 2: боевой флаг НЕ сериализуется (бой не переживает сейв/лоад) —
+# гейты fast travel/меню; start_battle/end_battle — единые точки смены.
+var in_battle: bool = false
 var party: Array[Character] = []
 var active_index: int = 0
 var formation: Array[Dictionary] = []
@@ -50,9 +53,12 @@ func new_game(seed: int = -1) -> void:
         # Открытые локации (P5): обе открыты для тестирования переходов;
         # story-разблокирование через диалоги — P8 (решение зафиксировано).
         world_flags["unlocked_locations"] = ["castle", "forest"]
+        # P13 BLOCK 2: посещённые локации (fast travel) — стартуем в замке.
+        world_flags["visited_locations"] = [START_LOCATION]
         # LocationManager — зеркало флагов (sync сразу, до первого enter).
         LocationManager.sync_from_flags()
         _loading_from_save = false
+        in_battle = false
         party.clear()
         for id in PARTY_IDS:
                 var new_char := make_character(id, 1)
@@ -208,10 +214,12 @@ func is_night() -> bool:
 # ---------- Бой (заглушка до этапа боя) ----------
 
 func start_battle(enemy_ids: Array) -> void:
+        in_battle = true
         Events.battle_started.emit(enemy_ids)
 
 
 func end_battle(result: String) -> void:
+        in_battle = false
         Events.battle_ended.emit(result)
 
 
@@ -285,6 +293,12 @@ func deserialize(data: Dictionary) -> void:
         var flags: Variant = data.get("world_flags", {})
         if flags is Dictionary:
                 world_flags = flags
+        # P13 BLOCK 2: миграция старых сейвов (P5-P12 без visited_locations) —
+        # текущая локация считается посещённой (иначе fast travel недоступен).
+        var visited: Variant = world_flags.get("visited_locations", null)
+        if not (visited is Array) or (visited as Array).is_empty():
+                world_flags["visited_locations"] = [current_location]
+        in_battle = false
         # LocationManager — зеркало флагов (sync сразу, до первого enter).
         LocationManager.sync_from_flags()
         party.clear()
