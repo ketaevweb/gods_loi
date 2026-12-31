@@ -16,6 +16,7 @@ const SCENARIOS: Dictionary = {
         "p9": "res://tests/playtest_p9.gd",
         "p11": "res://tests/playtest_p11.gd",
         "p12": "res://tests/playtest_p12.gd",
+        "p13": "res://tests/playtest_p13.gd",
 }
 
 

@@ -380,9 +380,10 @@ func _add_auto_consume(parent: Control) -> void:
         slider.value_changed.connect(func(v: float) -> void:
                 value_label.text = "%d%%" % int(v)
                 Settings.set_value("auto_consume_threshold", int(v)))
-        # Синхронизация disabled-состояния слайдера с чекбоксом.
+        # Синхронизация editable-состояния слайдера с чекбоксом (у HSlider в
+        # Godot 4.7 свойство editable, disabled у слайдера НЕТ — ошибка рантайма).
         var sync := func(on: bool) -> void:
-                slider.disabled = not on
+                slider.editable = on
         sync.call(check.button_pressed)
         check.toggled.connect(func(on: bool) -> void:
                 Settings.set_value("auto_consume_food", on)
