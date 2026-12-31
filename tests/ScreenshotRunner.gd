@@ -107,6 +107,14 @@ func _run_all() -> void:
         # P13 BLOCK 0: карьера Kael (3 колонки — полная верстка) + пересъёмка 70/71
         # с широкими карточками (без обрезки текста).
         await _shot_career_kael()             # 73
+        # P13: QoL 2.0 (в конце — меняют настройки/ui_scale; после них только _cleanup).
+        await _shot_inventory_toolbar()       # 80
+        await _shot_inventory_compare()       # 81
+        await _shot_inventory_search()        # 82
+        await _shot_fast_travel_confirm()     # 83
+        await _shot_controls_window()         # 84
+        await _shot_ui_scale_125()            # 85
+        await _shot_auto_consume()            # 86
 
 
 # ---------- P12: прокачка 2.0 ----------
@@ -200,6 +208,147 @@ func _shot_career_kael() -> void:
         stats.close()
         await _frames(2)
         Game.set_active(0)
+
+
+# ---------- P13: QoL 2.0 ----------
+
+func _clean_active_inventory() -> Character:
+        var ch: Character = Game.get_active_character()
+        for slot in ch.equipment.slots.keys():
+                ch.equipment.slots[String(slot)] = ""
+        ch.inventory.clear()
+        ch.add_to_inventory("sword_rusty")
+        ch.add_to_inventory("iron_sword")
+        ch.add_to_inventory("bread", 2)
+        ch.add_to_inventory("minor_heal_potion")
+        ch.add_to_inventory("rat_tail", 2)
+        return ch
+
+
+## 80: тулбар инвентаря — sort «Имя (А→Я)» + фильтр «Оружие» (P13 BLOCK 1).
+func _shot_inventory_toolbar() -> void:
+        _clean_active_inventory()
+        _world._open_inventory_window()
+        await _frames(4)
+        var inv: Node = ModalStack.top()
+        inv.set_sort("name_asc")
+        inv.set_filter("weapons")
+        await _frames(2)
+        await shot("80_inventory_sort_filter")
+        inv.close()
+        await _frames(2)
+
+
+## 81: панель «Сравнение» — Rusty sword надет, выбран Iron sword: урон +5..+8
+## зелёным, вес +0.5 красным; кнопка «Надеть» (P13 BLOCK 1.2).
+func _shot_inventory_compare() -> void:
+        var ch: Character = Game.get_active_character()
+        ch.equip_from_inventory("sword_rusty", "weapon")
+        _world._open_inventory_window()
+        await _frames(4)
+        var inv: Node = ModalStack.top()
+        inv.set_sort("name_asc")
+        inv.set_filter("all")
+        for i in range(inv._current_stacks.size()):
+                if String(inv._current_stacks[i].get("item_id", "")) == "iron_sword":
+                        inv._on_cell_pressed(i)
+                        break
+        await _frames(2)
+        await shot("81_inventory_compare")
+        inv.close()
+        await _frames(2)
+
+
+## 82: живой поиск «меч» (локаль ru: Железный/Ржавый меч) + weight bar (P13).
+func _shot_inventory_search() -> void:
+        var ch: Character = Game.get_active_character()
+        var rusty_id := String(ch.equipment.get_equipped("weapon"))
+        if not rusty_id.is_empty():
+                ch.equipment.slots["weapon"] = ""
+                ch.inventory.add_item(rusty_id, 1, null)  # вернуть в сумку для поиска
+        _world._open_inventory_window()
+        await _frames(4)
+        var inv: Node = ModalStack.top()
+        inv.set_search("меч")
+        await _frames(2)
+        await shot("82_inventory_search")
+        inv.set_search("")
+        inv.close()
+        await _frames(2)
+
+
+## 83: fast travel — WorldMap, клик по руне ПОСЕЩЁННОГО леса -> панель
+## «Путешествовать в Опушки Гринвуда? 4 часа в пути. [Да/Нет]» (P13 BLOCK 2).
+func _shot_fast_travel_confirm() -> void:
+        _world._open_world_map_window()
+        await _frames(3)
+        var win: Node = ModalStack.top()
+        # Лес должен быть посещённым: enter forest -> castle (с автосейвом).
+        ModalStack.pop()  # карта временно закрыта — переходы строят мир
+        await _frames(2)
+        LocationManager.parent = _world
+        LocationManager.enter_location("forest", false)
+        await _frames(3)
+        LocationManager.enter_location("castle", false)
+        await _frames(3)
+        _world._open_world_map_window()
+        await _frames(3)
+        win = ModalStack.top()
+        var raw: Dictionary = DB.get_location("forest")
+        var mb := InputEventMouseButton.new()
+        mb.button_index = MOUSE_BUTTON_LEFT
+        mb.pressed = true
+        mb.position = win._map_to_world(LocationData._vec2(raw.get("map_position", [0.5, 0.5])))
+        win._on_map_gui_input(mb)
+        await _frames(2)
+        await shot("83_fast_travel_confirm")
+        win._on_travel_no()
+        win._close()
+        await _frames(2)
+
+
+## 84: ControlsWindow — 16 действий, кнопки биндов, «Изменить» (P13 BLOCK 4).
+func _shot_controls_window() -> void:
+        var win: Node = (load("res://scripts/ui/ControlsWindow.gd") as GDScript).new()
+        Engine.get_main_loop().root.add_child(win)
+        ModalStack.push(win)
+        await _frames(3)
+        await shot("84_controls_window")
+        win.close()
+        await _frames(2)
+
+
+## 85: масштаб интерфейса 125% — StatsWindow крупнее (P13 BLOCK 5), затем 100%.
+func _shot_ui_scale_125() -> void:
+        Settings.set_value("ui_scale", 1.25)
+        Settings.apply_all()
+        _world._open_stats_window()
+        await _frames(4)
+        await shot("85_ui_scale_125")
+        var stats: Node = _world._stats_window
+        if stats != null:
+                stats.close()
+        await _frames(2)
+        Settings.set_value("ui_scale", 1.0)
+        Settings.apply_all()
+        await _frames(2)
+
+
+## 86: авто-подкрепление — food опущен ниже порога, хлеб съеден автоматически:
+## StatsWindow — шкала Food восстановлена (+15), инвентарь — хлеб -1 (P13 BLOCK 3).
+func _shot_auto_consume() -> void:
+        var ch: Character = Game.get_active_character()
+        ch.food = 20.0
+        ch.water = 40.0
+        Game.advance_time(10)  # дренаж -> ниже порога -> хлеб съеден автоматически
+        await _frames(2)
+        _world._open_stats_window()
+        await _frames(4)
+        await shot("86_auto_consume")
+        var stats: Node = _world._stats_window
+        if stats != null:
+                stats.close()
+        await _frames(2)
 
 
 # ---------- P11: боевая система 2.0 ----------
