@@ -39,8 +39,9 @@ func show_with_context(context: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
         if not event.is_action_pressed("pause"):
                 return
-        # В in_game закрываем только если окно верхнее; в main_menu окна в стеке нет.
-        if _context == "in_game" and ModalStack.top() != self:
+        # P13 BLOCK 4: ControlsWindow открыт поверх (main_menu ИЛИ in_game) —
+        # Esc закрывает его первым (в main_menu стека раньше не было).
+        if ModalStack.is_any_open() and ModalStack.top() != self:
                 return
         close()
         get_viewport().set_input_as_handled()
@@ -363,4 +364,18 @@ func _add_auto_consume(parent: Control) -> void:
 
 
 func _on_remap_pressed() -> void:
-        print("TODO: key remap")
+        # P13 BLOCK 4 (мануал p.6 «set your controls keys»): вместо print-заглушки
+        # P3 — ControlsWindow поверх Options (ModalStack в обоих контекстах).
+        if _controls_window != null:
+                return
+        _controls_window = (load("res://scripts/ui/ControlsWindow.gd") as GDScript).new()
+        add_child(_controls_window)
+        ModalStack.push(_controls_window)
+        _controls_window.connect("closed", _on_controls_closed)
+
+
+var _controls_window: Node = null
+
+
+func _on_controls_closed() -> void:
+        _controls_window = null

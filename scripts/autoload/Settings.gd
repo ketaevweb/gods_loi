@@ -157,36 +157,96 @@ func _linear_to_db_safe(linear: float) -> float:
 
 # ---------- Input Map (только код, без секции [input]) ----------
 
+# P13 BLOCK 4: перебиндиваемые действия (16, промпт; debug_* скрыты,
+# rotate_camera — мышь hardcoded). ALT-модификатор фиксирован ЗА ДЕЙСТВИЕМ
+# (stats/formation/quests/journal/world_map/local_map/camp — ALT+клавиша,
+# мануал p.8) — перебинд назначает клавишу, ALT сохраняется (решение P13).
+const REBINDABLE_ACTIONS: Array[String] = [
+        "move_up", "move_down", "move_left", "move_right", "interact",
+        "inventory", "stats", "formation", "quests", "journal", "world_map",
+        "local_map", "camp", "pause", "run", "help",
+]
+const ALT_ACTIONS: Array[String] = ["stats", "formation", "quests", "journal", "world_map", "local_map", "camp"]
+const DEFAULT_KEYBINDS: Dictionary = {
+        "move_up": [KEY_W, KEY_UP],
+        "move_down": [KEY_S, KEY_DOWN],
+        "move_left": [KEY_A, KEY_LEFT],
+        "move_right": [KEY_D, KEY_RIGHT],
+        "interact": [KEY_E],           # ЛКМ остаётся hardcoded (решение P13)
+        "inventory": [KEY_I, KEY_TAB],
+        "stats": [KEY_I],
+        "formation": [KEY_F],
+        "quests": [KEY_Q],
+        "journal": [KEY_J],
+        "world_map": [KEY_W],
+        "local_map": [KEY_M],
+        "camp": [KEY_C],
+        "pause": [KEY_ESCAPE],
+        "run": [KEY_SHIFT],
+        "help": [KEY_F1],
+}
+
+## Слияние дефолтов с оверрайдами values["keybinds"] ({action: [keycode,...]}).
+func effective_keybinds() -> Dictionary:
+        var overrides: Variant = values.get("keybinds", null)
+        var clean_overrides: Dictionary = overrides if overrides is Dictionary else {}
+        var out := {}
+        for action in DEFAULT_KEYBINDS:
+                if clean_overrides.has(action):
+                        var keys: Variant = clean_overrides[action]
+                        if keys is Array and not (keys as Array).is_empty():
+                                out[action] = (keys as Array).duplicate()
+                                continue
+                out[action] = (DEFAULT_KEYBINDS[action] as Array).duplicate()
+        return out
+
+
+## P13 BLOCK 4: назначить клавиши действию (замена ВСЕХ клавиш — UI даёт одну).
+## false — действие не ребиндовится/список пуст/невалидный keycode.
+func set_keybind(action: String, keys: Array) -> bool:
+        if not REBINDABLE_ACTIONS.has(action):
+                return false
+        if keys.is_empty():
+                return false
+        var clean: Array = []
+        for k in keys:
+                var code := int(k)
+                if code <= 0:
+                        return false
+                clean.append(code)
+        var overrides: Variant = values.get("keybinds", null)
+        var clean_overrides: Dictionary = overrides if overrides is Dictionary else {}
+        clean_overrides[action] = clean
+        set_value("keybinds", clean_overrides)
+        _register_input_map()
+        return true
+
+
+## P13 BLOCK 4: вернуть все клавиши к дефолтам.
+func reset_keybinds() -> void:
+        set_value("keybinds", {})
+        _register_input_map()
+
+
 func _register_input_map() -> void:
-                                                                # Движение: WASD + стрелки, physical_keycode — не зависит от раскладки.
-                                                                _define_action("move_up", [_key(KEY_W), _key(KEY_UP)])
-                                                                _define_action("move_down", [_key(KEY_S), _key(KEY_DOWN)])
-                                                                _define_action("move_left", [_key(KEY_A), _key(KEY_LEFT)])
-                                                                _define_action("move_right", [_key(KEY_D), _key(KEY_RIGHT)])
-                                                                # Взаимодействие: E + ЛКМ (курсор в оригинале, здесь дублируем клавишей).
-                                                                _define_action("interact", [_key(KEY_E), _mouse(MOUSE_BUTTON_LEFT)])
-                                                                # Интерфейс (мануал, p.8): ALT+F/Q/J/W/M/C/I.
-                                                                _define_action("inventory", [_key(KEY_I), _key(KEY_TAB)])
-                                                                _define_action("stats", [_key(KEY_I, true)])
-                                                                _define_action("formation", [_key(KEY_F, true)])
-                                                                _define_action("quests", [_key(KEY_Q, true)])
-                                                                _define_action("journal", [_key(KEY_J, true)])
-                                                                _define_action("world_map", [_key(KEY_W, true)])
-                                                                _define_action("local_map", [_key(KEY_M, true)])
-                                                                _define_action("camp", [_key(KEY_C, true)])
-                                                                # Меню и камера (мануал, p.6): Esc — меню/пауза, ПКМ — вращение камеры.
-                                                                _define_action("pause", [_key(KEY_ESCAPE)])
-                                                                _define_action("rotate_camera", [_mouse(MOUSE_BUTTON_RIGHT)])
-                                                                _define_action("run", [_key(KEY_SHIFT)])
-                                                                # F1 — справка (P9, BLOCK 4).
-                                                                _define_action("help", [_key(KEY_F1)])
-                                                                # Отладка уровней (только для разработки).
-                                                                _define_action("debug_levelup", [_key(KEY_F9)])
-                                                                # Отладка сейв/лоад слота 2 (P5: промпт — слот 2; UI слотов — P3).
-                                                                _define_action("debug_save", [_key(KEY_F10)])
-                                                                _define_action("debug_load", [_key(KEY_F11)])
-                                                                # Отладка времени (P5): F12 — +1 час для проверки дня/ночи (не в мануале).
-                                                                _define_action("debug_add_hour", [_key(KEY_F12)])
+        # P13: бинды из effective_keybinds (переживают перезапуск через
+        # settings.json и применяются СРАЗУ при set_keybind — без перезапуска).
+        var binds := effective_keybinds()
+        for action in binds:
+                var events: Array[InputEvent] = []
+                for code in binds[action]:
+                        events.append(_key(int(code), ALT_ACTIONS.has(String(action))))
+                # interact: E ребиндуема, ЛКМ остаётся hardcoded (решение P13).
+                if String(action) == "interact":
+                        events.append(_mouse(MOUSE_BUTTON_LEFT))
+                _define_action(action, events)
+        # Не подлежащие ребинду (hardcoded, решение P13).
+        _define_action("rotate_camera", [_mouse(MOUSE_BUTTON_RIGHT)])
+        _define_action("debug_levelup", [_key(KEY_F9)])
+        _define_action("debug_save", [_key(KEY_F10)])
+        _define_action("debug_load", [_key(KEY_F11)])
+        # Отладка времени (P5): F12 — +1 час для проверки дня/ночи (не в мануале).
+        _define_action("debug_add_hour", [_key(KEY_F12)])
 
 
 ## Перезарагистрация действия с нуля: erase -> add -> add_event.
