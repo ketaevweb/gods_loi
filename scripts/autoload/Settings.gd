@@ -19,6 +19,17 @@ const DEFAULTS: Dictionary = {
                                                                 "battle_anim_speed": 1.0,  # P11: скорость анимаций боя (0.5/1/2/4)
                                                                 "locale": "ru",            # P10: язык интерфейса ("ru" | "en")
                                                                 "level_up_mode": "auto",   # P12: распределение очков ("auto" | "manual")
+                                                                # P13 BLOCK 1: инвентарь — сортировка и фильтр (search эфемерный, НЕ сохраняется).
+                                                                "inventory_sort": "name_asc",   # name_asc|name_desc|type|weight_asc|weight_desc|value_asc|value_desc
+                                                                "inventory_filter": "all",      # all|weapons|armor|potions|ingredients|food|misc
+                                                                # P13 BLOCK 3: авто-подкрепление (порог в % шкалы food/water).
+                                                                "auto_consume_food": true,
+                                                                "auto_consume_threshold": 25,   # 10..50, шаг 5
+                                                                # P13 BLOCK 5: масштаб интерфейса (допустимые 0.75/1.0/1.25/1.5).
+                                                                "ui_scale": 1.0,
+                                                                # P13 BLOCK 4: оверрайды клавиш {action: [physical_keycode,...]};
+                                                                # отсутствует/пусто -> DEFAULT_KEYBINDS. См. set_keybind/reset_keybinds.
+                                                                "keybinds": {},
 }
 
 const SETTINGS_PATH: String = "user://settings.json"

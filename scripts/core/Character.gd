@@ -526,6 +526,16 @@ func get_weight_limit() -> float:
         return Inventory.get_weight_limit(self)
 
 
+## P13 BLOCK 1: надетый предмет слота (панель «Сравнение» инвентаря);
+## null — слот пуст. Equipment.get_equipped возвращает item_id (P4),
+## ItemData достаёт из DB.
+func get_equipped_in_slot(slot: String) -> ItemData:
+        var item_id := equipment.get_equipped(slot)
+        if item_id.is_empty():
+                return null
+        return DB.get_item_data(item_id)
+
+
 ## Добавить в сумку (с weight-гейтом); false — «Инвентарь полон» (вызывающий
 ## оставляет GroundItem на земле — мануал p.10).
 func add_to_inventory(item_id: String, count: int = 1) -> bool:

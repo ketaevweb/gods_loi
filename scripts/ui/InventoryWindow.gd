@@ -12,19 +12,51 @@
 #   2) Split делит стек пополам (стак 5 -> 3 + 2), ввод количества — P9;
 #   3) Properties — встроенная панель поверх сетки (не отдельное модальное окно);
 #   4) вес в «Load» = надетое + сумка (Inventory.get_total_load, см. BALANCE.md).
+# P13 BLOCK 1 — SMART INVENTORY (критика «ужасный инвентарь», мануал p.10):
+#   5) панель инструментов: Sort dropdown / Filter / поиск (живой, эфемерный) /
+#      «Сброс»; sort+filter сохраняются в Settings (inventory_sort/filter),
+#      search — НЕ сохраняется (эфемерный, решение P13);
+#   6) панель «Сравнение»: ЛКМ по экипируемому — «Экипировано / Выбранное /
+#      Разница» (плюсы зелёным, минусы красным, вес инвертирован: тяжелее =
+#      минус) + кнопка «Надеть» (эквивалент RMB → Equip); расходники —
+#      «Эффект: …»; не-экипируемое — панель скрыта (Properties как раньше);
+#   7) weight bar под «Load»: зелёный <50%, жёлтый 50–80%, оранжевый 80–95%,
+#      красный >95% от лимита;
+#   8) double-click — быстрое действие: potion/food/water → Use,
+#      экипируемое → Equip, ingredient/misc → ничего.
+#   Сортировка/фильтр — по display_name ТЕКУЩЕЙ локали (решение P13:
+#   locale=ru → «Ж…», locale=en → «I…»); Weight/Value — по СУММАРНОМУ весу/цене
+#   стека (weight × count / value × count — «что несёт и чего стоит стак»).
+#   Фильтр «Броня» = shield/armor/helmet/boots/gloves, «Прочее» = misc/artifact
+#   (решение P13). GRID_ROWS 8→6 — место под тулбар и «Сравнение».
 extends CanvasLayer
 
 signal closed
 signal drop_requested(item_id: String, count: int)
 
 const GRID_COLUMNS: int = 10
-const GRID_ROWS: int = 8
+const GRID_ROWS: int = 6
 const CELL_SIZE: Vector2 = Vector2(54.0, 54.0)
 const EMPTY_CELL_STYLE: Color = Color(0.09, 0.1, 0.12)
+
+# P13 BLOCK 1: сортировки/фильтры (порядок = порядок пунктов UI).
+const SORT_KEYS: Array[String] = ["name_asc", "name_desc", "type", "weight_asc", "weight_desc", "value_asc", "value_desc"]
+const SORT_LABELS: Dictionary = {
+        "name_asc": "Name (A-Z)", "name_desc": "Name (Z-A)", "type": "Type",
+        "weight_asc": "Weight (up)", "weight_desc": "Weight (down)",
+        "value_asc": "Value (up)", "value_desc": "Value (down)",
+}
+const FILTER_KEYS: Array[String] = ["all", "weapons", "armor", "potions", "ingredients", "food", "misc"]
+const FILTER_LABELS: Dictionary = {
+        "all": "All", "weapons": "Weapons", "armor": "Armor", "potions": "Potions",
+        "ingredients": "Ingredients", "food": "Food & Water", "misc": "Misc",
+}
+const ARMOR_TYPES: Array[String] = ["shield", "armor", "helmet", "boots", "gloves"]
 
 var _root: Control
 var _dim: ColorRect
 var _load_label: Label
+var _weight_bar: ProgressBar
 var _name_label: Label
 var _portrait_box: Control
 var _grid: GridContainer
@@ -34,17 +66,39 @@ var _menu_panel: PanelContainer
 var _menu_box: VBoxContainer
 var _menu_actions: Array[String] = []
 var _menu_stack_index: int = -1
+var _menu_stack: Dictionary = {}           # P13: стек, на который открыто меню
 var _props_panel: PanelContainer
 var _props_title: Label
 var _props_label: Label
 var _sub_window: Node = null  # EquipmentWindow/PreviewWindow, открытые из этого окна
 var _selected_stack: int = -1
 var _preview_dragging: bool = false
+# P13 BLOCK 1: тулбар и панель сравнения.
+var _sort_option: OptionButton
+var _filter_option: OptionButton
+var _search_edit: LineEdit
+var _compare_panel: PanelContainer
+var _compare_box: VBoxContainer
+var _compare_header: Label
+var _compare_equipped_label: Label
+var _compare_selected_label: Label
+var _compare_diff_label: RichTextLabel
+var _compare_equip_btn: Button
+var _current_stacks: Array[Dictionary] = []   # отображаемый (отфильтрованный/отсортированный) список
+var _sort_key: String = "name_asc"
+var _filter_key: String = "all"
+var _search_text: String = ""
 
 
 func _ready() -> void:
         layer = 42
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        _sort_key = String(Settings.get_value("inventory_sort"))
+        if not SORT_KEYS.has(_sort_key):
+                _sort_key = "name_asc"
+        _filter_key = String(Settings.get_value("inventory_filter"))
+        if not FILTER_KEYS.has(_filter_key):
+                _filter_key = "all"
         _build_ui()
         _refresh()
         Events.inventory_changed.connect(_refresh)
@@ -108,7 +162,7 @@ func _build_ui() -> void:
         column.add_theme_constant_override("separation", 8)
         margin.add_child(column)
 
-        # --- Шапка: портрет, имя/уровень, Load, Close ---
+        # --- Шапка: портрет, имя/уровень, Load + weight bar, Close ---
         var header := HBoxContainer.new()
         header.add_theme_constant_override("separation", 12)
         column.add_child(header)
@@ -124,6 +178,13 @@ func _build_ui() -> void:
         title_box.add_child(_name_label)
         _load_label = Assets.make_label(Loc.t("Load: 0.0 kg / 0.0 kg"), 16)
         title_box.add_child(_load_label)
+        # P13 BLOCK 1.3: weight bar под «Load» (цвет от доли лимита, см. load_bar_color).
+        _weight_bar = ProgressBar.new()
+        _weight_bar.min_value = 0.0
+        _weight_bar.max_value = 1.0
+        _weight_bar.show_percentage = false
+        _weight_bar.custom_minimum_size = Vector2(220.0, 8.0)
+        title_box.add_child(_weight_bar)
         var close_button := Button.new()
         close_button.text = "X"
         close_button.custom_minimum_size = Vector2(36.0, 36.0)
@@ -154,9 +215,41 @@ func _build_ui() -> void:
         right.add_theme_constant_override("separation", 4)
         right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         body.add_child(right)
-        var grid_hint := Assets.make_label(Loc.t("LMB — select, RMB — actions"), 13)
+        var grid_hint := Assets.make_label(Loc.t("LMB — select, double-click — quick action, RMB — menu"), 13)
         grid_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
         right.add_child(grid_hint)
+
+        # --- P13 BLOCK 1.1: тулбар (sort / filter / search / reset) ---
+        var toolbar := HBoxContainer.new()
+        toolbar.add_theme_constant_override("separation", 6)
+        right.add_child(toolbar)
+        _sort_option = OptionButton.new()
+        for key in SORT_KEYS:
+                _sort_option.add_item(Loc.t(String(SORT_LABELS.get(key, key))))
+        _sort_option.select(maxi(SORT_KEYS.find(_sort_key), 0))
+        _sort_option.custom_minimum_size = Vector2(150.0, 28.0)
+        _sort_option.item_selected.connect(_on_sort_selected)
+        toolbar.add_child(_sort_option)
+        _filter_option = OptionButton.new()
+        for key in FILTER_KEYS:
+                _filter_option.add_item(Loc.t(String(FILTER_LABELS.get(key, key))))
+        _filter_option.select(maxi(FILTER_KEYS.find(_filter_key), 0))
+        _filter_option.custom_minimum_size = Vector2(140.0, 28.0)
+        _filter_option.item_selected.connect(_on_filter_selected)
+        toolbar.add_child(_filter_option)
+        _search_edit = LineEdit.new()
+        _search_edit.placeholder_text = Loc.t("Search...")
+        _search_edit.custom_minimum_size = Vector2(120.0, 28.0)
+        _search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        _search_edit.text_changed.connect(_on_search_changed)
+        _search_edit.clear_button_enabled = true
+        toolbar.add_child(_search_edit)
+        var reset_btn := Button.new()
+        reset_btn.text = Loc.t("Reset")
+        reset_btn.custom_minimum_size = Vector2(84.0, 28.0)
+        reset_btn.pressed.connect(reset_views)
+        toolbar.add_child(reset_btn)
+
         var scroll := ScrollContainer.new()
         scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -168,6 +261,9 @@ func _build_ui() -> void:
         _grid.add_theme_constant_override("v_separation", 4)
         _grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         scroll.add_child(_grid)
+
+        # --- P13 BLOCK 1.2: панель «Сравнение» (под сеткой) ---
+        _build_compare_panel(right)
 
         # --- Низ: кнопки как на скриншоте стр. 11 ---
         var footer := HBoxContainer.new()
@@ -185,6 +281,44 @@ func _build_ui() -> void:
 
         _build_menu_panel()
         _build_props_panel()
+
+
+## P13 BLOCK 1.2: панель сравнения под сеткой: «Экипировано / Выбранное /
+## Разница» + кнопка «Надеть». Скрыта по умолчанию; для расходников — строка
+## «Эффект: …» вместо разницы; для не-экипируемого/не-расходника — скрыта.
+func _build_compare_panel(parent: Control) -> void:
+        _compare_panel = PanelContainer.new()
+        _compare_panel.visible = false
+        _compare_panel.add_theme_stylebox_override("panel", _panel_style())
+        _compare_box = VBoxContainer.new()
+        _compare_box.add_theme_constant_override("separation", 2)
+        _compare_panel.add_child(_compare_box)
+        var top := HBoxContainer.new()
+        top.add_theme_constant_override("separation", 8)
+        _compare_box.add_child(top)
+        _compare_header = Assets.make_label(Loc.t("Compare"), 15)
+        _compare_header.add_theme_color_override("font_color", Color(0.85, 0.8, 0.65))
+        _compare_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        top.add_child(_compare_header)
+        _compare_equip_btn = Button.new()
+        _compare_equip_btn.text = Loc.t("Put on")
+        _compare_equip_btn.custom_minimum_size = Vector2(96.0, 26.0)
+        _compare_equip_btn.pressed.connect(_on_compare_equip_pressed)
+        top.add_child(_compare_equip_btn)
+        _compare_equipped_label = Assets.make_label("", 13)
+        _compare_equipped_label.add_theme_color_override("font_color", Color(0.6, 0.62, 0.6))
+        _compare_equipped_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _compare_box.add_child(_compare_equipped_label)
+        _compare_selected_label = Assets.make_label("", 13)
+        _compare_selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _compare_box.add_child(_compare_selected_label)
+        _compare_diff_label = RichTextLabel.new()
+        _compare_diff_label.bbcode_enabled = true
+        _compare_diff_label.fit_content = true
+        _compare_diff_label.scroll_active = false
+        _compare_diff_label.custom_minimum_size = Vector2(0.0, 20.0)
+        _compare_box.add_child(_compare_diff_label)
+        parent.add_child(_compare_panel)
 
 
 ## Отдельный мини-мир превью: own_world_3d обязателен, иначе увидим тестовый мир.
@@ -316,18 +450,48 @@ func _refresh() -> void:
         # Перегруз — красный цвет подписи (визуальный сигнал перед P5-штрафами).
         _load_label.add_theme_color_override(
                 "font_color", Color(0.9, 0.35, 0.3) if load_value > limit else Color(0.9, 0.9, 0.9))
+        # P13 BLOCK 1.3: weight bar с цветом по доле лимита.
+        var ratio := 0.0
+        if limit > 0.0 and not is_inf(limit):
+                ratio = clampf(load_value / limit, 0.0, 1.0)
+        _weight_bar.value = ratio
+        _apply_weight_bar_color(ratio)
         _rebuild_grid(ch)
         if _preview_model != null:
                 _preview_model.rebuild(ch)
+
+
+## P13 BLOCK 1.3: цвет заливки weight bar: зелёный <50%, жёлтый 50–80%,
+## оранжевый 80–95%, красный >95%. Статическая — приёмо-тест проверяет пороги.
+static func load_bar_color(ratio: float) -> Color:
+        if ratio < 0.5:
+                return Color(0.35, 0.75, 0.35)
+        if ratio < 0.8:
+                return Color(0.85, 0.75, 0.3)
+        if ratio < 0.95:
+                return Color(0.9, 0.55, 0.25)
+        return Color(0.9, 0.35, 0.3)
+
+
+func _apply_weight_bar_color(ratio: float) -> void:
+        var fill := StyleBoxFlat.new()
+        fill.bg_color = load_bar_color(ratio)
+        fill.set_corner_radius_all(3)
+        _weight_bar.add_theme_stylebox_override("fill", fill)
 
 
 func _rebuild_grid(ch: Character) -> void:
         for child in _grid.get_children():
                 _grid.remove_child(child)
                 child.queue_free()
+        _current_stacks.clear()
         if ch == null:
+                if _selected_stack >= 0:
+                        _selected_stack = -1
+                _hide_compare()
                 return
-        var stacks := ch.inventory.get_all_stacks()
+        var stacks := _visible_stacks(ch)
+        _current_stacks = stacks
         var cells_needed: int = maxi(GRID_COLUMNS * GRID_ROWS, stacks.size())
         cells_needed = int(ceil(float(cells_needed) / float(GRID_COLUMNS))) * GRID_COLUMNS
         for i in range(cells_needed):
@@ -337,73 +501,315 @@ func _rebuild_grid(ch: Character) -> void:
                         _grid.add_child(_make_empty_cell())
         if _selected_stack >= stacks.size():
                 _selected_stack = -1
-
-
-func _make_cell(ch: Character, stack: Dictionary, stack_index: int) -> Button:
-        var item := DB.get_item_data(String(stack.get("item_id", "")))
-        var count := int(stack.get("count", 0))
-        var button := Button.new()
-        button.custom_minimum_size = CELL_SIZE
-        button.focus_mode = Control.FOCUS_NONE
-        button.clip_text = true
-        var count_text := "x%d" % count if count > 1 else ""
-        if item == null:
-                button.tooltip_text = Loc.t("??? (unknown item)")
-                _style_cell(button, Color(0.35, 0.3, 0.3))
-                button.text = count_text
+        if _selected_stack >= 0:
+                _show_compare(ch, _current_stacks[_selected_stack])
         else:
-                button.tooltip_text = item.loc_name()
-                var texture := Assets.load_tex(item.icon_path)
-                if texture != null:
-                        button.icon = texture
-                        button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-                        button.expand_icon = true
+                _hide_compare()
+
+
+# ---------- P13 BLOCK 1.1: сортировка / фильтр / поиск ----------
+
+## Отфильтрованный и отсортированный список стеков активного героя.
+func _visible_stacks(ch: Character) -> Array[Dictionary]:
+        var out: Array[Dictionary] = []
+        for stack in ch.inventory.get_all_stacks():
+                var item := DB.get_item_data(String(stack.get("item_id", "")))
+                if item == null:
+                        # Неизвестный предмет: показывается только в «Все» и без поиска.
+                        if _filter_key == "all" and _search_text.is_empty():
+                                out.append(stack)
+                        continue
+                if not filter_matches(item, _filter_key):
+                        continue
+                if not _search_text.is_empty() \
+                                and not item.loc_name().to_lower().contains(_search_text.to_lower()):
+                        continue
+                out.append(stack)
+        _sort_stacks(out)
+        return out
+
+
+## P13 BLOCK 1: соответствие предмета фильтру. «Броня» = shield/armor/helmet/
+## boots/gloves; «Прочее» = misc/artifact (решение P13). Статическая — тестируется.
+static func filter_matches(item: ItemData, filter: String) -> bool:
+        match filter:
+                "all":
+                        return true
+                "weapons":
+                        return item.item_type == "weapon"
+                "armor":
+                        return ARMOR_TYPES.has(item.item_type)
+                "potions":
+                        return item.item_type == "potion"
+                "ingredients":
+                        return item.item_type == "ingredient"
+                "food":
+                        return item.item_type == "food" or item.item_type == "water"
+                "misc":
+                        return item.item_type == "misc" or item.item_type == "artifact"
+        return true
+
+
+func _sort_stacks(stacks: Array[Dictionary]) -> void:
+        match _sort_key:
+                "name_asc":
+                        stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+                                return _stack_name(a).naturalnocasecmp_to(_stack_name(b)) < 0)
+                "name_desc":
+                        stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+                                return _stack_name(a).naturalnocasecmp_to(_stack_name(b)) > 0)
+                "type":
+                        stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+                                var ta := _stack_type(a)
+                                var tb := _stack_type(b)
+                                if ta != tb:
+                                        return ta < tb
+                                return _stack_name(a).naturalnocasecmp_to(_stack_name(b)) < 0)
+                "weight_asc":
+                        stacks.sort_custom(_stack_number_comparator("weight", true))
+                "weight_desc":
+                        stacks.sort_custom(_stack_number_comparator("weight", false))
+                "value_asc":
+                        stacks.sort_custom(_stack_number_comparator("value", true))
+                "value_desc":
+                        stacks.sort_custom(_stack_number_comparator("value", false))
+
+
+## Компаратор по суммарному весу/цене СТЕКА (weight|value × count), тай-брейк — имя.
+func _stack_number_comparator(field: String, ascending: bool) -> Callable:
+        return func(a: Dictionary, b: Dictionary) -> bool:
+                var va := _stack_total(a, field)
+                var vb := _stack_total(b, field)
+                if va != vb:
+                        return va < vb if ascending else va > vb
+                return _stack_name(a).naturalnocasecmp_to(_stack_name(b)) < 0
+
+
+func _stack_name(stack: Dictionary) -> String:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        if item == null:
+                return "???"
+        return item.loc_name()
+
+
+func _stack_type(stack: Dictionary) -> String:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        if item == null:
+                return "zzz"
+        return item.item_type
+
+
+func _stack_total(stack: Dictionary, field: String) -> float:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        if item == null:
+                return 0.0
+        # ItemData — Resource: weight/value объявлены полями, достаём item.get(field).
+        var per_unit: Variant = item.get(field)
+        return float(per_unit) * float(int(stack.get("count", 0)))
+
+
+# ---------- P13 BLOCK 1: публичные сеттеры (UI и приёмо-тесты) ----------
+
+func set_sort(key: String) -> void:
+        _sort_key = key if SORT_KEYS.has(key) else "name_asc"
+        Settings.set_value("inventory_sort", _sort_key)
+        _selected_stack = -1
+        _refresh_grid_and_compare()
+
+
+func set_filter(key: String) -> void:
+        _filter_key = key if FILTER_KEYS.has(key) else "all"
+        Settings.set_value("inventory_filter", _filter_key)
+        _selected_stack = -1
+        _refresh_grid_and_compare()
+
+
+func set_search(text: String) -> void:
+        _search_text = text
+        # Эфемерность поиска (решение P13): НЕ пишем в Settings.
+        _selected_stack = -1
+        _refresh_grid_and_compare()
+
+
+func reset_views() -> void:
+        set_sort("name_asc")
+        set_filter("all")
+        set_search("")
+        if _sort_option != null:
+                _sort_option.select(maxi(SORT_KEYS.find(_sort_key), 0))
+        if _filter_option != null:
+                _filter_option.select(maxi(FILTER_KEYS.find(_filter_key), 0))
+        if _search_edit != null:
+                _search_edit.text = ""
+
+
+func _refresh_grid_and_compare() -> void:
+        _rebuild_grid(Game.get_active_character())
+
+
+func _on_sort_selected(index: int) -> void:
+        set_sort(String(SORT_KEYS[clampi(index, 0, SORT_KEYS.size() - 1)]))
+
+
+func _on_filter_selected(index: int) -> void:
+        set_filter(String(FILTER_KEYS[clampi(index, 0, FILTER_KEYS.size() - 1)]))
+
+
+func _on_search_changed(text: String) -> void:
+        # Прямая запись (без set_search) — LineEdit сам держит текст; сброс выделения
+        # нужен только при изменении набора видимых стеков.
+        _search_text = text
+        _selected_stack = -1
+        _refresh_grid_and_compare()
+
+
+# ---------- P13 BLOCK 1.2: панель «Сравнение» ----------
+
+func _show_compare(ch: Character, stack: Dictionary) -> void:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        if item == null:
+                _hide_compare()
+                return
+        var count := int(stack.get("count", 0))
+        _compare_header.text = "%s — %s" % [Loc.t("Compare"), item.loc_name()]
+        if item.is_equippable():
+                # P13 (промпт): weapon/shield/armor/helmet/boots/gloves/artifact —
+                # сравнение с надетым аналогом preferred-слота (artifact -> artifact1/2).
+                var slot := ch.equipment.preferred_slot(item)
+                var equipped := ch.get_equipped_in_slot(slot)
+                _compare_selected_label.text = "%s: %s" % [
+                        Loc.t("Selected:"), _item_summary(item)]
+                if equipped != null:
+                        _compare_equipped_label.text = "%s: %s" % [
+                                Loc.t("Equipped:"), _item_summary(equipped)]
+                        _compare_diff_label.text = _diff_bbcode(item.compare_with(equipped))
+                        _compare_diff_label.visible = true
                 else:
-                        _style_cell(button, ItemData.color_for_type(item.item_type))
-                button.text = count_text
-        button.pressed.connect(_on_cell_pressed.bind(stack_index))
-        button.gui_input.connect(_on_cell_gui_input.bind(ch, stack, stack_index))
-        if stack_index == _selected_stack:
-                button.self_modulate = Color(1.35, 1.35, 1.1)
-        return button
+                        _compare_equipped_label.text = "%s %s" % [
+                                Loc.t("Slot is empty:"), Loc.t(String(Equipment.SLOT_LABELS.get(slot, slot)))]
+                        _compare_diff_label.visible = false
+                _compare_equip_btn.visible = _can_equip_now(ch, item)
+        elif item.is_usable():
+                # Расходник: эффект без сравнения (решение P13).
+                _compare_selected_label.text = "%s: %s (x%d)" % [Loc.t("Selected:"), item.loc_name(), count]
+                _compare_equipped_label.text = "%s %s" % [Loc.t("Effect:"), _use_effects_text(item)]
+                _compare_diff_label.visible = false
+                _compare_equip_btn.visible = false
+        else:
+                # Не-экипируемый/не-расходник: панель не нужна (Properties — RMB).
+                _hide_compare()
+                return
+        _compare_panel.visible = true
 
 
-## Пустая ячейка — тёмный квадрат (мануал: сетка инвентаря).
-func _make_empty_cell() -> Button:
-        var button := Button.new()
-        button.custom_minimum_size = CELL_SIZE
-        button.focus_mode = Control.FOCUS_NONE
-        button.disabled = true
-        _style_cell(button, EMPTY_CELL_STYLE)
-        return button
+func _hide_compare() -> void:
+        if _compare_panel != null:
+                _compare_panel.visible = false
 
 
-func _style_cell(button: Button, color: Color) -> void:
-        var normal := StyleBoxFlat.new()
-        normal.bg_color = color
-        normal.border_color = Color(0.2, 0.2, 0.22)
-        normal.set_border_width_all(1)
-        normal.set_corner_radius_all(4)
-        button.add_theme_stylebox_override("normal", normal)
-        button.add_theme_stylebox_override("disabled", normal)
-        var hover := StyleBoxFlat.new()
-        hover.bg_color = color.lightened(0.18)
-        hover.border_color = Color(0.62, 0.55, 0.35)
-        hover.set_border_width_all(1)
-        hover.set_corner_radius_all(4)
-        button.add_theme_stylebox_override("hover", hover)
-        var pressed := StyleBoxFlat.new()
-        pressed.bg_color = color.darkened(0.15)
-        pressed.border_color = Color(0.9, 0.82, 0.55)
-        pressed.set_border_width_all(2)
-        pressed.set_corner_radius_all(4)
-        button.add_theme_stylebox_override("pressed", pressed)
+func _can_equip_now(ch: Character, item: ItemData) -> bool:
+        return not item.soulbound and not ch.data.soulbound_items.has(item.id) \
+                        and ch.equipment.can_equip(item, ch.equipment.preferred_slot(item))
+
+
+## Краткая сводка предмета для панели сравнения (урон/бонусы/вес).
+func _item_summary(item: ItemData) -> String:
+        var parts: Array[String] = [item.loc_name()]
+        if item.item_type == "weapon":
+                parts.append("%s %s" % [Loc.t("Damage"), item.damage_text()])
+        if item.weapon_bonus_melee > 0:
+                parts.append("%s +%d" % [Loc.t("Melee bonus"), item.weapon_bonus_melee])
+        if item.weapon_bonus_magic > 0:
+                parts.append("%s +%d" % [Loc.t("Magic bonus"), item.weapon_bonus_magic])
+        parts.append("%s %.1f %s" % [Loc.t("Weight"), item.weight, Loc.t("kg")])
+        return ", ".join(parts)
+
+
+## P13 BLOCK 1: bbcode строки «Разница»: плюс — зелёный, минус — красный;
+## вес инвертирован (тяжелее = красный). Пустая разница — серое «без изменений».
+func _diff_bbcode(diff: Dictionary) -> String:
+        var segments: Array[String] = []
+        var dmin := int(diff.get("damage_min", 0))
+        var dmax := int(diff.get("damage_max", 0))
+        if dmin != 0 or dmax != 0:
+                var dmg_text := "%s..%s" % [_signed(dmin), _signed(dmax)] if dmin != dmax else _signed(dmin)
+                segments.append(_colored("%s %s" % [Loc.t("Damage"), dmg_text], dmin + dmax))
+        var melee := int(diff.get("bonus_melee", 0))
+        if melee != 0:
+                segments.append(_colored("%s %s" % [Loc.t("Melee bonus"), _signed(melee)], melee))
+        var magic := int(diff.get("bonus_magic", 0))
+        if magic != 0:
+                segments.append(_colored("%s %s" % [Loc.t("Magic bonus"), _signed(magic)], magic))
+        var weight_delta := float(diff.get("weight", 0.0))
+        if absf(weight_delta) >= 0.05:
+                # Тяжелее (+) — МИНУС (красный), легче (−) — зелёный (решение P13).
+                segments.append(_colored("%s %s %s" % [Loc.t("Weight"), _signed_snapped(weight_delta), Loc.t("kg")], -weight_delta))
+        var value_delta := int(diff.get("value", 0))
+        if value_delta != 0:
+                segments.append(_colored("%s %s" % [Loc.t("Value"), _signed(value_delta)], value_delta))
+        for stat in diff.get("stats", {}):
+                var delta := int(diff["stats"][stat])
+                if delta != 0:
+                        segments.append(_colored("%s %s" % [
+                                Loc.t(String(ItemData.STAT_LABELS.get(String(stat), String(stat)))), _signed(delta)], delta))
+        for def_type in diff.get("defences", {}):
+                var delta := int(diff["defences"][def_type])
+                if delta != 0:
+                        segments.append(_colored("%s %s %s" % [
+                                Loc.t(String(ItemData.DEFENCE_LABELS_RU.get(String(def_type), String(def_type)))),
+                                Loc.t("def"), _signed(delta)], delta))
+        if segments.is_empty():
+                return "[color=#8a8a8a]%s[/color]" % Loc.t("No changes")
+        return "[color=#8a8a8a]%s[/color] " % Loc.t("Difference:") + ", ".join(segments)
+
+
+func _colored(text: String, goodness: float) -> String:
+        if goodness > 0:
+                return "[color=#7dc87d]%s[/color]" % text
+        if goodness < 0:
+                return "[color=#e06a5a]%s[/color]" % text
+        return "[color=#8a8a8a]%s[/color]" % text
+
+
+func _signed(value: int) -> String:
+        return "+%d" % value if value >= 0 else "%d" % value
+
+
+func _signed_snapped(value: float) -> String:
+        var snapped := snappedf(value, 0.1)
+        return "+%.1f" % snapped if snapped >= 0.0 else "%.1f" % snapped
+
+
+func _use_effects_text(item: ItemData) -> String:
+        var effects: Array[String] = []
+        if item.heal_hp > 0:
+                effects.append("HP +%d" % item.heal_hp)
+        if item.heal_mp > 0:
+                effects.append("MP +%d" % item.heal_mp)
+        if item.food_value > 0.0:
+                effects.append("%s +%.0f%%" % [Loc.t("Food"), item.food_value])
+        if item.water_value > 0.0:
+                effects.append("%s +%.0f%%" % [Loc.t("Water"), item.water_value])
+        if not item.cure_statuses.is_empty():
+                effects.append("%s: %s" % [Loc.t("Cures"), ", ".join(item.cure_statuses)])
+        return ", ".join(effects)
+
+
+func _on_compare_equip_pressed() -> void:
+        var ch := Game.get_active_character()
+        if ch == null or _selected_stack < 0 or _selected_stack >= _current_stacks.size():
+                return
+        var item_id := String(_current_stacks[_selected_stack].get("item_id", ""))
+        var item := DB.get_item_data(item_id)
+        if item == null or not _can_equip_now(ch, item):
+                return
+        ch.equip_from_inventory(item_id, ch.equipment.preferred_slot(item))
 
 
 # ---------- Ввод ячеек и RMB-меню ----------
 
 func _on_cell_pressed(stack_index: int) -> void:
-        # ЛКМ — выбрать/подсветить (задел под будущие действия, промпт P4).
+        # ЛКМ — выбрать/подсветить + панель «Сравнение» (P13).
         _menu_panel.visible = false
         _selected_stack = stack_index
         _refresh()
@@ -412,6 +818,10 @@ func _on_cell_pressed(stack_index: int) -> void:
 func _on_cell_gui_input(event: InputEvent, ch: Character, stack: Dictionary, stack_index: int) -> void:
         var mb := event as InputEventMouseButton
         if mb == null or not mb.pressed:
+                return
+        if mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click:
+                # P13 BLOCK 1.4: double-click — быстрое действие (Use/Equip).
+                _quick_action(ch, stack)
                 return
         if mb.button_index == MOUSE_BUTTON_RIGHT:
                 # ФИКС P5 (минор приёмки P4.6): меню привязывается к ЯЧЕЙКЕ
@@ -427,6 +837,20 @@ func _on_cell_gui_input(event: InputEvent, ch: Character, stack: Dictionary, sta
                 _open_cell_menu(ch, stack, stack_index, anchor)
 
 
+## P13 BLOCK 1.4: двойной ЛКМ — potion/food/water → Use; экипируемое → Equip;
+## ingredient/misc → ничего (RMB как раньше). Условия Equip — как в RMB-меню.
+func _quick_action(ch: Character, stack: Dictionary) -> void:
+        var item := DB.get_item_data(String(stack.get("item_id", "")))
+        if item == null:
+                return
+        if item.item_type == "potion" or item.item_type == "food" or item.item_type == "water":
+                if item.is_usable():
+                        ch.use_item(item.id)
+                return
+        if item.is_equippable() and _can_equip_now(ch, item):
+                ch.equip_from_inventory(item.id, ch.equipment.preferred_slot(item))
+
+
 ## RMB-меню действий (решение P4: собственная панель вместо PopupMenu).
 ## anchor_pos — точка привязки (центр верхнего края ячейки); <= 0 — курсор.
 func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int, anchor_pos: Vector2 = Vector2(-1, -1)) -> void:
@@ -434,6 +858,7 @@ func _open_cell_menu(ch: Character, stack: Dictionary, stack_index: int, anchor_
         var item := DB.get_item_data(String(stack.get("item_id", "")))
         if item == null:
                 return
+        _menu_stack = stack.duplicate(true)
         # Пересобираем панель меню под этот стек.
         if _menu_box != null:
                 _menu_panel.remove_child(_menu_box)
@@ -500,10 +925,11 @@ func _on_menu_action(action_index: int) -> void:
         var ch := Game.get_active_character()
         if ch == null:
                 return
-        var stacks := ch.inventory.get_all_stacks()
-        if _menu_stack_index < 0 or _menu_stack_index >= stacks.size():
+        # P13: стек, на который открыто меню (индексы — по ОТОБРАЖАЕМОМУ списку,
+        # который мог пересобраться после сортировки/фильтра — берём снятый слепок).
+        var stack := _menu_stack
+        if stack.is_empty():
                 return
-        var stack := stacks[_menu_stack_index]
         var item_id := String(stack.get("item_id", ""))
         var count := int(stack.get("count", 0))
         match _menu_actions[action_index]:
@@ -588,4 +1014,5 @@ func _on_sub_window_closed() -> void:
 
 
 func _on_active_changed(_index: int) -> void:
+        _selected_stack = -1
         _refresh()
