@@ -104,6 +104,9 @@ func _run_all() -> void:
         await _shot_levelup_window()          # 70
         await _shot_choose_perk()             # 71
         await _shot_career_tree()             # 72
+        # P13 BLOCK 0: карьера Kael (3 колонки — полная верстка) + пересъёмка 70/71
+        # с широкими карточками (без обрезки текста).
+        await _shot_career_kael()             # 73
 
 
 # ---------- P12: прокачка 2.0 ----------
@@ -174,6 +177,29 @@ func _shot_career_tree() -> void:
         await _frames(2)
         stats.close()
         await _frames(2)
+
+
+## 73: карьерное дерево Kael (P13 BLOCK 0.2: 3 колонки mage/fighter/archer —
+## доказательство полной верстки; per-job_defs решение, см. PROGRESSION.md §4).
+func _shot_career_kael() -> void:
+        Game.set_active(3)  # Kael
+        _world._open_stats_window()
+        await _frames(4)
+        var stats: Node = _world._stats_window
+        if stats == null:
+                return
+        stats._on_jobs_pressed()
+        await _frames(4)
+        if stats._career_window == null:
+                stats.close()
+                await _frames(2)
+                return
+        await shot("73_career_kael")
+        stats._career_window.close()
+        await _frames(2)
+        stats.close()
+        await _frames(2)
+        Game.set_active(0)
 
 
 # ---------- P11: боевая система 2.0 ----------

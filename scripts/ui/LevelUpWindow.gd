@@ -18,6 +18,21 @@ signal closed
 const LAYER: int = 43
 const STAT_ORDER: Array[String] = ["str", "dex", "int", "vit", "luck"]
 const STAT_LABELS: Dictionary = {"str": "Str", "dex": "Dex", "int": "Int", "vit": "Vit", "luck": "Luck"}
+# P13 BLOCK 0.1: карточки перков без обрезки текста (70/71: 4 из 6 карточек
+# читались не полностью — Button.text не умеет autowrap). Теперь карточка —
+# Button с детским VBox (имя 14 + описание 12 с autowrap), ширина 220,
+# высота — детерминированный расчёт через Font.get_multiline_string_size
+# (headless-safe, без await layout). Приёмо-тест: test_p13_block0 —
+# все 20 перков x EN/RU помещаются в 3 строки описания.
+const CARD_WIDTH: float = 220.0
+const CARD_PAD: float = 8.0
+const CARD_NAME_SIZE: int = 14
+const CARD_DESC_SIZE: int = 12
+const CARD_MAX_LINES: int = 3
+const COLOR_NAME: Color = Color(0.9, 0.88, 0.8)
+const COLOR_DESC: Color = Color(0.72, 0.72, 0.68)
+const COLOR_GOLD: Color = Color(0.9, 0.82, 0.55)
+const COLOR_DIM: Color = Color(0.45, 0.45, 0.45)
 
 var character: Character
 
@@ -29,6 +44,8 @@ var _plus_buttons: Dictionary = {}        # stat -> Button ([+])
 var _perk_header: Label
 var _perk_row: HBoxContainer
 var _perk_buttons: Dictionary = {}        # perk_id -> Button
+var _perk_name_labels: Dictionary = {}    # P13: perk_id -> Label (имя, золото при выборе)
+var _perk_desc_labels: Dictionary = {}    # P13: perk_id -> Label (описание с autowrap)
 var _perk_chosen_id: String = ""
 var _offered_perks: Array[String] = []    # 3 (или меньше) детерминированных варианта
 var _auto_btn: Button
@@ -163,18 +180,19 @@ func _build_ui() -> void:
                 _perk_row = HBoxContainer.new()
                 _perk_row.add_theme_constant_override("separation", 8)
                 column.add_child(_perk_row)
+                # P13 BLOCK 0.1: ЕДИНАЯ высота карточек ряда = максимум содержимого
+                # среди предложенных перков; ширина 220. Панель расширяется под ряд
+                # (3×220 + разделители + поля).
+                var row_height := 0.0
                 for pid in _offered_perks:
-                        var card := Button.new()
-                        card.text = "%s\n%s" % [
-                                Loc.d("perks", pid, "display_name", String(pid)),
-                                Loc.d("perks", pid, "description", ""),
-                        ]
-                        card.custom_minimum_size = Vector2(150.0, 64.0)
-                        card.clip_text = true
-                        card.tooltip_text = Loc.d("perks", pid, "description", "")
-                        card.pressed.connect(_on_perk_pressed.bind(pid))
+                        var desc := Loc.d("perks", pid, "description", "")
+                        row_height = maxf(row_height, card_min_height(desc))
+                for pid in _offered_perks:
+                        var card := _make_perk_card(pid, row_height)
                         _perk_row.add_child(card)
                         _perk_buttons[pid] = card
+                panel.custom_minimum_size = Vector2(
+                                3.0 * CARD_WIDTH + 2.0 * 8.0 + 2.0 * 16.0 + 2.0 * 8.0, 0.0)
 
         _warning_label = Assets.make_label("", 13)
         _warning_label.add_theme_color_override("font_color", Color(0.9, 0.5, 0.4))
@@ -247,6 +265,71 @@ func _on_plus_pressed(stat: String) -> void:
         _refresh()
 
 
+## P13 BLOCK 0.1: высота содержимого карточки (имя + описание с autowrap
+## при ширине CARD_WIDTH - 2*CARD_PAD). Статическая — приёмо-тест вызывает
+## её для всех 20 перков (EN+RU); окно строит карточки по той же метрике,
+## поэтому «высота карточки >= высоте содержимого» выполняется по построению.
+static func card_min_height(desc_text: String) -> float:
+        var font: Font = ThemeDB.fallback_font
+        var inner_w: float = CARD_WIDTH - 2.0 * CARD_PAD
+        var name_h: float = font.get_height(CARD_NAME_SIZE)
+        var desc_h: float = font.get_height(CARD_DESC_SIZE)
+        var lines := 1
+        if not desc_text.is_empty():
+                var size: Vector2 = font.get_multiline_string_size(
+                                desc_text, HORIZONTAL_ALIGNMENT_LEFT, inner_w, CARD_DESC_SIZE)
+                lines = maxi(1, int(round(size.y / desc_h)))
+        return ceilf(2.0 * CARD_PAD + name_h + 2.0 + float(lines) * desc_h)
+
+
+## P13: строк описания при ширине карточки (для авто-теста «<= 3 строк»).
+static func card_desc_lines(desc_text: String) -> int:
+        var font: Font = ThemeDB.fallback_font
+        var inner_w: float = CARD_WIDTH - 2.0 * CARD_PAD
+        if desc_text.is_empty():
+                return 0
+        var size: Vector2 = font.get_multiline_string_size(
+                        desc_text, HORIZONTAL_ALIGNMENT_LEFT, inner_w, CARD_DESC_SIZE)
+        return maxi(1, int(round(size.y / font.get_height(CARD_DESC_SIZE))))
+
+
+## P13 BLOCK 0.1: карточка перка — Button с детским VBox (имя + autowrap-
+## описание). Children с MOUSE_FILTER_IGNORE — клики получает кнопка;
+## clip_text не нужен (текст не в Button), tooltip — safety net с полным текстом.
+func _make_perk_card(pid: String, row_height: float) -> Button:
+        var name_text := Loc.d("perks", pid, "display_name", String(pid))
+        var desc_text := Loc.d("perks", pid, "description", "")
+        var card := Button.new()
+        card.custom_minimum_size = Vector2(CARD_WIDTH, row_height)
+        card.tooltip_text = "%s — %s" % [name_text, desc_text]
+        card.pressed.connect(_on_perk_pressed.bind(pid))
+        var margin := MarginContainer.new()
+        margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+        margin.add_theme_constant_override("margin_left", int(CARD_PAD))
+        margin.add_theme_constant_override("margin_right", int(CARD_PAD))
+        margin.add_theme_constant_override("margin_top", int(CARD_PAD))
+        margin.add_theme_constant_override("margin_bottom", int(CARD_PAD))
+        card.add_child(margin)
+        var box := VBoxContainer.new()
+        box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        box.add_theme_constant_override("separation", 2)
+        margin.add_child(box)
+        var name_label := Assets.make_label(name_text, CARD_NAME_SIZE)
+        name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        name_label.add_theme_color_override("font_color", COLOR_NAME)
+        name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        box.add_child(name_label)
+        var desc_label := Assets.make_label(desc_text, CARD_DESC_SIZE)
+        desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        desc_label.add_theme_color_override("font_color", COLOR_DESC)
+        desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        box.add_child(desc_label)
+        _perk_name_labels[pid] = name_label
+        _perk_desc_labels[pid] = desc_label
+        return card
+
+
 ## До 3 случайных (Game.rng — детерминизм) из доступных; меньше — все.
 func _pick_offered_perks(pool: Array[String]) -> Array[String]:
         if pool.size() <= 3:
@@ -269,15 +352,24 @@ func _on_perk_pressed(pid: String) -> void:
         if not character.choose_perk(pid):
                 return
         _perk_chosen_id = pid
+        # P13: подсветка через нодки-лейблы (Button.text больше не используется):
+        # выбранная — золото, остальные — приглушённые; сам Button — modulate.
         for card_id in _perk_buttons:
                 var card: Button = _perk_buttons[card_id]
                 card.disabled = true
+                var name_l: Label = _perk_name_labels.get(card_id)
+                var desc_l: Label = _perk_desc_labels.get(card_id)
                 if card_id == pid:
-                        # Золотая подсветка выбранного: font_color-override у
-                        # disabled-кнопки приглушается disabled-стилем —
-                        # подсвечиваем font_disabled_color + modulate.
-                        card.add_theme_color_override("font_disabled_color", Color(0.9, 0.82, 0.55))
                         card.self_modulate = Color(1.25, 1.15, 0.85)
+                        if name_l != null:
+                                name_l.add_theme_color_override("font_color", COLOR_GOLD)
+                        if desc_l != null:
+                                desc_l.add_theme_color_override("font_color", COLOR_GOLD)
+                else:
+                        if name_l != null:
+                                name_l.add_theme_color_override("font_color", COLOR_DIM)
+                        if desc_l != null:
+                                desc_l.add_theme_color_override("font_color", COLOR_DIM)
         _warning_label.text = ""
 
 
