@@ -10,6 +10,12 @@ const DAWN_HOUR: int = 6             # солнце встаёт в 6:00 (ман
 const START_GOLD: int = 100
 const START_LOCATION: String = "castle"
 const PARTY_IDS: Array[String] = ["vivien", "ervin", "lyra", "kael"]
+# P13 BLOCK 3 (мануал p.35 FOOD AND CAMPING «еда/вода убывают»): пассивный
+# расход за ЧАС игрового времени (решение P13: 1%/1.5% — полная шкала еды
+# ~4 дня, воды ~2.8 дня; баланс P9 не задет — бой время не тратит).
+# Лагерь (CampWindow) списывает СВОЙ расход и зовёт advance_time(..., false).
+const FOOD_DRAIN_PER_HOUR: float = 1.0
+const WATER_DRAIN_PER_HOUR: float = 1.5
 
 var gold: int = START_GOLD
 var time_minutes: int = START_HOUR_MINUTES
@@ -177,7 +183,30 @@ func add_gold(amount: int) -> void:
 
 # ---------- Время (мануал, p.8: рассвет 06:00, сумерки после 19:00) ----------
 
-func advance_time(minutes: int) -> void:
+## P13 BLOCK 3: пассивный расход еды/воды + авто-подкрепление (мануал p.35,
+## критика «непонятно, когда есть/пить»). drain_supplies=false — вызывающий
+## сам учёл расход (лагерь P9: свой FOOD_DRAIN/WATER_DRAIN + съеденное) или
+## тест гейта. В time_locked-локациях время не идёт — расхода нет (решение P13:
+## подземелья не морят голодом). Мёртвые (hp <= 0) не едят и не пьют.
+func _drain_supplies(minutes: int) -> void:
+        var hours := float(minutes) / 60.0
+        var food_drain := FOOD_DRAIN_PER_HOUR * hours
+        var water_drain := WATER_DRAIN_PER_HOUR * hours
+        for ch in party:
+                if ch.hp <= 0:
+                        continue
+                ch.food = maxf(ch.food - food_drain, 0.0)
+                ch.water = maxf(ch.water - water_drain, 0.0)
+        # Авто-подкрепление: ПОСЛЕ дренажа (шаклы просели — едим). Отключается
+        # опцией; порог в Settings.auto_consume_threshold (% шкалы, 10..50).
+        if bool(Settings.get_value("auto_consume_food")):
+                var threshold := float(int(Settings.get_value("auto_consume_threshold")))
+                for ch in party:
+                        if ch.hp > 0:
+                                ch.try_auto_consume(threshold)
+
+
+func advance_time(minutes: int, drain_supplies: bool = true) -> void:
         # time_locked-локации (подземелья будущего): время не идёт (решение P5).
         # Доступ через LocationManager (в тестах сцены может не быть — null).
         var scene: LocationScene = LocationManager.current_scene
@@ -189,6 +218,9 @@ func advance_time(minutes: int) -> void:
         while time_minutes >= MINUTES_PER_DAY:
                 time_minutes -= MINUTES_PER_DAY
                 day += 1
+        # P13 BLOCK 3: расход припасов и авто-подкрепление (см. _drain_supplies).
+        if drain_supplies:
+                _drain_supplies(minutes)
         # BlackBox: логируем только переход суток (иначе спам от каждого шага времени).
         if day > prev_day:
                 BlackBox.log("time.day_change", {"day": day})

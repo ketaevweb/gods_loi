@@ -161,7 +161,7 @@ func rest() -> Dictionary:
         for ch in alive:
                 ch.hp = ch.max_hp
                 ch.mp = ch.max_mp
-        Game.advance_time(until_morning)
+        Game.advance_time(until_morning, false)  # P13: лагерь сам списал расход — пассивный дренаж не дублируем
         Events.inventory_changed.emit()
         var loc_name := _location_display_name()
         QuestManager.journal_add(Loc.t("Rested at %s until Day %d, 06:00.") % [loc_name, Game.day], "event")

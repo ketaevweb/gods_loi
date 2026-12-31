@@ -121,6 +121,8 @@ func _build_ui() -> void:
         _add_speed_option(list)
         # P12: распределение очков характеристик при level-up (auto/manual).
         _add_level_up_mode_option(list)
+        # P13 BLOCK 3: авто-подкрепление (есть/пить при пороге).
+        _add_auto_consume(list)
 
         # Audio.
         _add_section(list, Loc.t("Audio"))
@@ -316,6 +318,48 @@ func _on_language_selected(index: int) -> void:
 func _on_difficulty_selected(index: int) -> void:
         # Мануал p.8: сменить сложность можно вне боя (set_difficulty_locked — P6).
         Settings.set_value("difficulty", index)
+
+
+## P13 BLOCK 3: «Автоматически есть и пить» (CheckButton) + «Порог еды/воды»
+## (HSlider 10–50%, шаг 5) — слайдер disabled при выключенной опции (промпт).
+func _add_auto_consume(parent: Control) -> void:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 8)
+        parent.add_child(row)
+        var label := Assets.make_label(Loc.t("Auto eat and drink"), 15)
+        label.custom_minimum_size = Vector2(220.0, 0.0)
+        row.add_child(label)
+        var check := CheckButton.new()
+        check.button_pressed = bool(Settings.get_value("auto_consume_food"))
+        row.add_child(check)
+        # Слайдер порога на ОТДЕЛЬНОЙ строке, ссылка — для disabled-состояния.
+        var threshold_row := HBoxContainer.new()
+        threshold_row.add_theme_constant_override("separation", 8)
+        parent.add_child(threshold_row)
+        var t_label := Assets.make_label(Loc.t("Food/water threshold"), 15)
+        t_label.custom_minimum_size = Vector2(220.0, 0.0)
+        threshold_row.add_child(t_label)
+        var slider := HSlider.new()
+        slider.min_value = 10.0
+        slider.max_value = 50.0
+        slider.step = 5.0
+        slider.value = float(int(Settings.get_value("auto_consume_threshold")))
+        slider.custom_minimum_size = Vector2(260.0, 20.0)
+        slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        threshold_row.add_child(slider)
+        var value_label := Assets.make_label("%d%%" % int(slider.value), 15)
+        value_label.custom_minimum_size = Vector2(52.0, 0.0)
+        threshold_row.add_child(value_label)
+        slider.value_changed.connect(func(v: float) -> void:
+                value_label.text = "%d%%" % int(v)
+                Settings.set_value("auto_consume_threshold", int(v)))
+        # Синхронизация disabled-состояния слайдера с чекбоксом.
+        var sync := func(on: bool) -> void:
+                slider.disabled = not on
+        sync.call(check.button_pressed)
+        check.toggled.connect(func(on: bool) -> void:
+                Settings.set_value("auto_consume_food", on)
+                sync.call(on))
 
 
 func _on_remap_pressed() -> void:

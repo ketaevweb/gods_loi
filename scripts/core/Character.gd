@@ -640,6 +640,65 @@ func use_item(item_id: String) -> bool:
         return true
 
 
+# P13 BLOCK 3: приоритет авто-подкрепления (решение P13, промпт):
+# еда — хлеб (+15%) -> сушёное мясо (+35%) -> паёк (+30%); вода — малая фляга
+# (+25%) -> полная (+50%) — «сначала маленькое, чтобы не тратить большое».
+const AUTO_CONSUME_FOOD_IDS: Array[String] = ["bread", "dried_meat", "trail_ration"]
+const AUTO_CONSUME_WATER_IDS: Array[String] = ["waterskin_small", "waterskin_full"]
+const AUTO_CONSUME_MAX_ITEMS: int = 3  # защита от бесконечного цикла на шкалу
+
+
+## P13 BLOCK 3: авто-подкрепление (мануал p.35, критика «непонятно, когда
+## есть/пить»). Вызывается из Game.advance_time (после пассивного дренажа)
+## для КАЖДОГО живого героя партии (решение P13: все, не только активный).
+## Если food (water) < threshold (% шкалы) — ест/пьёт первый доступный
+## предмет приоритета, пока шкала не поднимется выше порога (или припасы
+## кончатся). Журнал НЕ пишется (спам — решение P13), только BlackBox.
+## Возвращает {"consumed": [{item_id, count}], "skipped": [{item_type, reason}]}.
+func try_auto_consume(threshold: float) -> Dictionary:
+        var consumed: Array[Dictionary] = []
+        var skipped: Array[Dictionary] = []
+        var guard := 0
+        while food < threshold and guard < AUTO_CONSUME_MAX_ITEMS:
+                guard += 1
+                var food_id := ""
+                for fid in AUTO_CONSUME_FOOD_IDS:
+                        if inventory.count_item(fid) > 0:
+                                food_id = fid
+                                break
+                if food_id.is_empty():
+                        skipped.append({"item_type": "food", "reason": "no_food_items"})
+                        break
+                if not use_item(food_id):
+                        skipped.append({"item_type": "food", "reason": "use_failed"})
+                        break
+                consumed.append({"item_id": food_id, "count": 1})
+                BlackBox.log("auto_consume", {
+                        "char_id": data.id, "item_id": food_id, "count": 1,
+                        "food_after": food, "water_after": water,
+                })
+        guard = 0
+        while water < threshold and guard < AUTO_CONSUME_MAX_ITEMS:
+                guard += 1
+                var water_id := ""
+                for wid in AUTO_CONSUME_WATER_IDS:
+                        if inventory.count_item(wid) > 0:
+                                water_id = wid
+                                break
+                if water_id.is_empty():
+                        skipped.append({"item_type": "water", "reason": "no_water_items"})
+                        break
+                if not use_item(water_id):
+                        skipped.append({"item_type": "water", "reason": "use_failed"})
+                        break
+                consumed.append({"item_id": water_id, "count": 1})
+                BlackBox.log("auto_consume", {
+                        "char_id": data.id, "item_id": water_id, "count": 1,
+                        "food_after": food, "water_after": water,
+                })
+        return {"consumed": consumed, "skipped": skipped}
+
+
 # ---------- Заклинания (P7: книга заклинаний, мануал стр. 26-30) ----------
 
 ## Проверка возможности каста. in_battle=false добавляет требование
