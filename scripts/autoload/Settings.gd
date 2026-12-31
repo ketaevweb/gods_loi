@@ -34,6 +34,8 @@ const DEFAULTS: Dictionary = {
 
 const SETTINGS_PATH: String = "user://settings.json"
 const DIFFICULTY_NAMES: Array[String] = ["Easy", "Normal", "Hard"]
+# P13 BLOCK 5: допустимые масштабы интерфейса (OptionButton в Options → Video).
+const UI_SCALE_VALUES: Array[float] = [0.75, 1.0, 1.25, 1.5]
 
 ## P9 (техдолг P3): запись файла откладывается на DEBOUNCE_DELAY секунд.
 ## Слайдеры дёргают set_value десятки раз в секунду — раньше каждый вызов
@@ -135,8 +137,25 @@ func apply_all() -> void:
                                                                 _apply_volume("Music", float(get_value("vol_music")))
                                                                 _apply_volume("SFX", float(get_value("vol_sfx")))
                                                                 _apply_volume("Voice", float(get_value("vol_voice")))
+                                                                # P13 BLOCK 5: масштаб интерфейса — Window.content_scale_factor (Godot 4,
+                                                                # режим stretch canvas_items масштабирует ВСЁ содержимое, включая
+                                                                # CanvasLayer-окна). Значение читается и в headless (для теста).
+                                                                _apply_ui_scale()
                                                                 # Остальные опции (post_process, battle_cam_anim, edge_scroll, footsteps,
                                                                 # brightness, difficulty, mouse_sens, locale) читаются системами по мере надобности.
+
+
+## P13 BLOCK 5: применить ui_scale к корневому окну. Невалидное значение
+## (не из UI_SCALE_VALUES, напр. битый settings.json) — ОТКАЗ: сброс к 1.0
+## (решение P13: OptionButton не даст невалидных, файл мог быть правлен руками).
+func _apply_ui_scale() -> void:
+                                                                var us := float(get_value("ui_scale"))
+                                                                if not UI_SCALE_VALUES.has(us):
+                                                                        us = 1.0
+                                                                        values["ui_scale"] = us
+                                                                var win := get_window()
+                                                                if win != null:
+                                                                        win.content_scale_factor = us
 
 
 func _apply_volume(bus_name: String, linear: float) -> void:

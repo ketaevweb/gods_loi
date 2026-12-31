@@ -134,6 +134,8 @@ func _build_ui() -> void:
         # Video.
         _add_section(list, Loc.t("Video"))
         _add_slider(list, Loc.t("Brightness"), "brightness", BRIGHTNESS_MIN, BRIGHTNESS_MAX, BRIGHTNESS_STEP)
+        # P13 BLOCK 5: масштаб интерфейса (доступность, критика «мелкий шрифт»).        
+        _add_ui_scale(list)
 
         # Difficulty (мануал p.8: менять можно вне боя).
         _add_section(list, Loc.t("Difficulty"))
@@ -272,6 +274,30 @@ func _add_level_up_mode_option(parent: Control) -> void:
         var current := String(Settings.get_value("level_up_mode"))
         option.select(1 if current == "manual" else 0)
         option.item_selected.connect(func(i: int) -> void: Settings.set_value("level_up_mode", modes[i]))
+        row.add_child(option)
+
+
+## P13 BLOCK 5: масштаб интерфейса — OptionButton 75/100/125/150%.
+## Применение немедленное через Settings.apply_all() (content_scale_factor).
+func _add_ui_scale(parent: Control) -> void:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 8)
+        parent.add_child(row)
+        var label := Assets.make_label(Loc.t("Interface scale"), 15)
+        label.custom_minimum_size = Vector2(220.0, 0.0)
+        row.add_child(label)
+        var option := OptionButton.new()
+        for value in Settings.UI_SCALE_VALUES:
+                option.add_item("%d%%" % int(round(float(value) * 100.0)))
+        var current := float(Settings.get_value("ui_scale"))
+        var index := 1
+        for i in range(Settings.UI_SCALE_VALUES.size()):
+                if absf(float(Settings.UI_SCALE_VALUES[i]) - current) < 0.01:
+                        index = i
+        option.select(index)
+        option.item_selected.connect(func(i: int) -> void:
+                Settings.set_value("ui_scale", float(Settings.UI_SCALE_VALUES[i]))
+                Settings.apply_all())
         row.add_child(option)
 
 

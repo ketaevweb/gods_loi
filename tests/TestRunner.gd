@@ -78,6 +78,7 @@ const MODULES: Array[String] = [
         "res://tests/test_p13_fast_travel.gd",
         "res://tests/test_p13_auto_consume.gd",
         "res://tests/test_p13_keybinds.gd",
+        "res://tests/test_p13_ui_scale.gd",
 ]
 
 
